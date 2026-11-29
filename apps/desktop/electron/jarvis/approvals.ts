@@ -255,7 +255,9 @@ export function floorVerdict(
   }
 
   const kind = riskClass(toolName);
-  if ((kind === "network" || kind === "external") && context.looksLikeSecret(allText(input))) {
+  // Leaves the computer: network tools and MCP servers. Other extension tools run here.
+  const outbound = kind === "network" || toolName.startsWith("mcp__");
+  if (outbound && context.looksLikeSecret(allText(input))) {
     return { kind: "human", reason: mainT("approval.reason.secretOut") };
   }
   return { kind: "none" };

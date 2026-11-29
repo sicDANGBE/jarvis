@@ -43,7 +43,7 @@ test("automatic approval: the reviewer allows, blocks or asks the user", async (
     if (!request.toolNames.includes("bash")) return { text: "Reviewer thread" };
     const last = request.messages.at(-1);
     if (last?.role === "tool") return { text: `Outil : ${last.content}` };
-    const ask = last?.content ?? "";
+    const ask = (last?.content ?? "").toLowerCase();
     const command = ask.includes("sûr")
       ? "echo sûr-1"
       : ask.includes("efface")

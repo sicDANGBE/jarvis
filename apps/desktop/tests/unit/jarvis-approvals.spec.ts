@@ -119,6 +119,10 @@ test("floor rules hold in every mode, full access included", () => {
       decision("mcp__mail__send", { body: "token: ghp_abcdefghijklmnopqrstuvwxyz" }, mode),
     ).toMatchObject({ kind: "ask", floor: true });
   }
+  // A local extension tool does not send anything off the computer: a hash is not a secret risk.
+  expect(
+    decision("pr_review_record", { head: "9ecadfa09412a4eac8641d936f84aa315f75f583" }, "full").kind,
+  ).toBe("allow");
   // Writing in the home folder or the system temp folder is fine.
   expect(decision("write", { path: "/tmp/x.txt" }, "full").kind).toBe("allow");
   expect(decision("write", { path: "notes.md" }, "full").kind).toBe("allow");
