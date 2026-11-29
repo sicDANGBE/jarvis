@@ -40,6 +40,9 @@ import {
 } from "./jarvis/local-config";
 import { CONFIG_SCHEMA_FILE, installConfigSchema } from "./jarvis/config-schema";
 import { SecretGrants } from "./jarvis/secret-grants";
+import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
+import { createSafeStorageCipher, type SecretCipher } from "./jarvis/secret-vault";
+import { TEST_ONLY_CIPHER } from "./jarvis/vault-service";
 import { createSecretsExtension, type SecretUseRequest } from "./jarvis/secrets-extension";
 import type { SecretGrantAnswer } from "../contracts/vault";
 import {
@@ -1258,6 +1261,27 @@ const secretsExtension = createSecretsExtension({
   ask: askSecretUse,
 });
 
+// Provider credentials (issue #15): encrypted by the system keyring in auth.json.enc instead of
+// Pi's plain auth.json, which is imported once and removed. Without a secure keyring, Pi keeps
+// its plain file and the reason is logged.
+function providerCredentialStore(): EncryptedCredentialStore | undefined {
+  let cipher: SecretCipher;
+  try {
+    cipher =
+      !app.isPackaged && process.env.JARVIS_VAULT_TEST_CIPHER === "1"
+        ? TEST_ONLY_CIPHER
+        : createSafeStorageCipher(safeStorage);
+  } catch (error) {
+    console.warn("[jarvis] provider credentials stay in auth.json:", error);
+    return undefined;
+  }
+  return new EncryptedCredentialStore({
+    encryptedPath: path.join(agentDirSetup.agentDir, "auth.json.enc"),
+    legacyPath: path.join(agentDirSetup.agentDir, "auth.json"),
+    cipher,
+  });
+}
+
 // Settings › Application (issue #43): the local configuration, editable in development builds by an
 // administrator. A saved file applies at the next start.
 let appConfigSaved = false;
@@ -1367,6 +1391,16 @@ app
     protocol.handle(DESKTOP_EXTENSION_SCHEME, (request) =>
       extensionViews.assetResponse(request.url),
     );
+    const credentialStore = providerCredentialStore();
+    if (credentialStore) {
+      // Keys typed into models.json (custom endpoints, the agency gateway) move to the store.
+      await moveModelsJsonKeys(path.join(agentDirSetup.agentDir, "models.json"), credentialStore)
+        .then((moved) => {
+          if (moved.length > 0)
+            console.info(`[jarvis] keys moved to the keyring: ${moved.join(", ")}`);
+        })
+        .catch((error: unknown) => console.error("[jarvis] models.json keys not moved", error));
+    }
     const driverOptions: NonNullable<
       ConstructorParameters<typeof DesktopAppStore>[0]["driverOptions"]
     > = {
@@ -1385,6 +1419,7 @@ app
         jarvisSystemInstructions(agencyConfig?.systemPrompt, vaultService.knownNames()),
       // Models the agency allows (issue #4); every model when the configuration lists none.
       isModelAllowed: modelAllowed,
+      ...(credentialStore ? { credentialStore } : {}),
       builtinExtensions: [
         {
           name: "jarvis-secrets",

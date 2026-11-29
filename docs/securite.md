@@ -212,6 +212,25 @@ Coffre-fort et révocables une à une ; supprimer un secret retire ses autorisat
 en bout fait exécuter `echo {{secret:…}}` par un vrai agent Pi et vérifie que la valeur
 n'apparaît ni dans les requêtes au modèle, ni dans la conversation, ni dans aucun fichier.
 
+**Identifiants des fournisseurs de modèles (issue #15).** Pi range par défaut les clés d'API et
+jetons OAuth en clair dans `auth.json`. Jarvis lui fournit à la place un magasin d'identifiants
+(`CredentialStore` de pi-ai,
+[`electron/jarvis/encrypted-credential-store.ts`](../apps/desktop/electron/jarvis/encrypted-credential-store.ts))
+qui les garde dans `~/.config/Jarvis/agent/auth.json.enc`, chiffré par `safeStorage` (droits
+`0600`). Le driver le passe à chaque runtime de modèles qu'il construit, sessions comprises.
+
+- Au premier chargement, un `auth.json` en clair (copié de `~/.pi/agent` ou laissé par une version
+  précédente) est importé puis supprimé.
+- Au démarrage, les clés écrites en clair dans `models.json` (points d'accès personnalisés,
+  passerelle de l'agence) sont déplacées dans le magasin ; `models.json` garde la valeur
+  `unused`. Pi préfère l'identifiant stocké à la clé de `models.json`. Les références `$VARIABLE`
+  et `!commande` ne sont pas des secrets et restent.
+- Un point d'accès enregistré depuis Réglages › Fournisseurs met sa clé dans le magasin, pas dans
+  `models.json`.
+
+Un test de bout en bout vérifie que le fournisseur reçoit toujours sa clé et qu'aucune clé ne
+reste en clair dans le dossier de l'agent.
+
 **Socle commun.**
 
 - Les valeurs sont chiffrées au repos par `safeStorage` d'Electron, adossé au trousseau du système
@@ -239,8 +258,12 @@ n'apparaît ni dans les requêtes au modèle, ni dans la conversation, ni dans a
 - La sortie en direct d'une commande (mises à jour partielles) n'est pas masquée ; seul le résultat
   final l'est. Le fichier temporaire où Pi garde une sortie bash trop longue n'est pas masqué.
 - Un processus lancé par l'outil voit la valeur (arguments, environnement) pendant son exécution.
-- Les identifiants des fournisseurs de modèles et des serveurs MCP restent aujourd'hui gérés par
-  Pi (`~/.config/Jarvis/agent/auth.json`, `mcp.json`), hors du coffre et non chiffrés par Jarvis.
+- Les jetons OAuth des serveurs MCP (`mcp-auth.json`) et les valeurs écrites dans `mcp.json`
+  (en-têtes, variables d'environnement) restent en clair : Pi n'expose pas de quoi les remplacer
+  sans recopier sa logique interne (issue #15). Préférez `${VARIABLE}` dans `mcp.json`.
+- Sans trousseau sécurisé, Pi garde les identifiants des fournisseurs dans `auth.json` en clair
+  (la raison est journalisée) ; un `auth.json.enc` existant reste alors illisible et il faut se
+  reconnecter.
 - Le masquage ne reconnaît que trois formes exactes. Il ne détecte pas une valeur encodée
   autrement (hexadécimal, base64 décalé, JSON échappé), tronquée ou découpée entre deux morceaux
   d'un flux.

@@ -1,5 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve } from "node:path";
+import type { CredentialStore } from "@earendil-works/pi-ai";
 import {
   CredentialSynchronizationError,
   DefaultPackageManager,
@@ -119,6 +120,8 @@ export interface RuntimeSupervisorOptions {
    * runtime snapshots and cannot be made the default. Read on every call.
    */
   readonly isModelAllowed?: ModelAllowed;
+  /** Provider credentials instead of `auth.json` (see SessionSupervisor's option). */
+  readonly credentialStore?: CredentialStore;
 }
 
 export type ModelAllowed = (provider: string, modelId: string) => boolean;
@@ -135,6 +138,7 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
   private readonly agentDir: string;
   private readonly modelsJsonPath: string;
   private readonly authPath: string;
+  private readonly credentialStore: CredentialStore | undefined;
   private readonly builtinExtensions: readonly BuiltinExtension[];
   private readonly isBuiltinExtensionEnabled: BuiltinExtensionEnabled;
   private readonly isModelAllowed: ModelAllowed;
@@ -146,6 +150,7 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
     this.agentDir = deps.agentDir;
     this.modelsJsonPath = deps.modelsJsonPath;
     this.authPath = deps.authPath;
+    this.credentialStore = options.credentialStore;
     this.builtinExtensions = options.builtinExtensions ?? [];
     this.isBuiltinExtensionEnabled = options.isBuiltinExtensionEnabled ?? (() => true);
     this.customProviderStore = deps.customProviderStore;
@@ -222,7 +227,34 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
   }
 
   async listCustomProviders(): Promise<readonly CustomProviderEntry[]> {
-    return this.customProviderStore.list();
+    const entries = await this.customProviderStore.list();
+    if (!this.credentialStore) return entries;
+    // Keys kept in the host's credential store are shown as if they were in models.json.
+    return Promise.all(
+      entries.map(async (entry) => {
+        if (entry.apiKey !== undefined) return entry;
+        const stored = await this.credentialStore?.read(entry.providerId);
+        return stored?.type === "api_key" && stored.key ? { ...entry, apiKey: stored.key } : entry;
+      }),
+    );
+  }
+
+  /**
+   * With a host credential store, a literal key goes there and models.json keeps the placeholder;
+   * a `$VAR` or `!command` reference names no secret and stays in models.json.
+   */
+  private async storeCustomProviderKey(input: CustomProviderInput): Promise<CustomProviderInput> {
+    if (!this.credentialStore) return input;
+    const key = input.apiKey?.trim();
+    if (!key || key.startsWith("$") || key.startsWith("!")) {
+      await this.credentialStore.delete(input.providerId);
+      return input;
+    }
+    await this.credentialStore.modify(input.providerId, () =>
+      Promise.resolve({ type: "api_key" as const, key }),
+    );
+    const { apiKey: _stored, ...rest } = input;
+    return rest;
   }
 
   async setCustomProvider(
@@ -241,7 +273,7 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
         `Provider ID "${input.providerId}" conflicts with a built-in provider. Pick a unique ID.`,
       );
     }
-    await this.customProviderStore.set(input);
+    await this.customProviderStore.set(await this.storeCustomProviderKey(input));
     await this.reloadResources(context);
     await this.autoEnableModelsForAuthenticatedProviders(context, [input.providerId]);
     return this.buildSnapshot(context);
@@ -253,6 +285,7 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
   ): Promise<RuntimeSnapshot> {
     const context = await this.ensureContext(workspace);
     await this.customProviderStore.delete(providerId);
+    await this.credentialStore?.delete(providerId);
     await this.reloadResources(context);
     return this.buildSnapshot(context);
   }
@@ -686,7 +719,9 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
     readonly acceptedNative: ExtensionNativeProviderRegistration[];
   }> {
     const runtime = await ModelRuntime.create({
-      authPath: this.authPath,
+      ...(this.credentialStore
+        ? { credentials: this.credentialStore }
+        : { authPath: this.authPath }),
       modelsPath: this.modelsJsonPath,
       refreshOnCreate: false,
     });

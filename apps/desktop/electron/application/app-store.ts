@@ -191,6 +191,7 @@ export interface DesktopAppStoreOptions {
     PiSdkDriverConfig,
     | "appendSystemPrompt"
     | "isModelAllowed"
+    | "credentialStore"
     | "builtinExtensions"
     | "desktopExtensions"
     | "onTurnCaptureBoundary"

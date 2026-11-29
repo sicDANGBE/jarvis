@@ -1,6 +1,8 @@
 import { access, realpath, stat, unlink } from "node:fs/promises";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
+import type { CredentialStore } from "@earendil-works/pi-ai";
 import {
+  getAgentDir,
   ModelRegistry,
   ModelRuntime,
   SessionManager,
@@ -179,6 +181,11 @@ export interface PiSdkDriverOptions {
   readonly appendSystemPrompt?: () => readonly string[];
   /** Host policy on models; a refused model cannot be selected for a session. */
   readonly isModelAllowed?: (provider: string, modelId: string) => boolean;
+  /**
+   * Where provider credentials live instead of the agent directory's `auth.json` (for example an
+   * encrypted store). Every model runtime the driver builds, sessions included, reads it.
+   */
+  readonly credentialStore?: CredentialStore;
   /** Opens MCP sign-in pages; pi opens the platform browser when omitted. */
   readonly openUrl?: (url: string) => void;
   /** Read each time a session loads or reloads its extensions; defaults to enabled. */
@@ -337,6 +344,7 @@ export class SessionSupervisor {
     options?: PiCreateAgentSessionOptions,
   ) => Promise<AgentSessionRuntime>;
   private readonly agentDir: string | undefined;
+  private readonly credentialStore: CredentialStore | undefined;
   private readonly builtinExtensions: readonly InlineExtension[];
   private readonly piAddons: readonly InlineExtension[];
   private readonly desktopExtensions: PiDesktopExtensionObserver | undefined;
@@ -380,6 +388,25 @@ export class SessionSupervisor {
     this.appendSystemPrompt = options.appendSystemPrompt;
     this.isModelAllowed = options.isModelAllowed;
     this.agentDir = options.agentDir;
+    this.credentialStore = options.credentialStore;
+  }
+
+  /**
+   * Creates a pi session. With a host credential store, the session gets its own model runtime
+   * reading that store (still one per session, so it stays bound to its workspace's providers);
+   * otherwise pi builds one from the agent directory's `auth.json`.
+   */
+  private async createSessionRuntime(
+    options: PiCreateAgentSessionOptions,
+  ): Promise<AgentSessionRuntime> {
+    if (!this.credentialStore || options.modelRuntime) {
+      return this.createAgentSessionRuntimeImpl(options);
+    }
+    const modelRuntime = await ModelRuntime.create({
+      credentials: this.credentialStore,
+      modelsPath: join(this.agentDir ?? getAgentDir(), "models.json"),
+    });
+    return this.createAgentSessionRuntimeImpl({ ...options, modelRuntime });
   }
 
   /**
@@ -789,7 +816,7 @@ export class SessionSupervisor {
         : {}),
     };
 
-    const runtime = await this.createAgentSessionRuntimeImpl(createOptions);
+    const runtime = await this.createSessionRuntime(createOptions);
     const session = runtime.session;
 
     const record = this.createRecord(
@@ -927,7 +954,7 @@ export class SessionSupervisor {
         : {}),
     };
 
-    const runtime = await this.createAgentSessionRuntimeImpl(createOptions);
+    const runtime = await this.createSessionRuntime(createOptions);
     const session = runtime.session;
 
     const title = options.title ?? sourceRecord.title;
@@ -1790,7 +1817,7 @@ export class SessionSupervisor {
 
     let runtime: AgentSessionRuntime;
     try {
-      runtime = await this.createAgentSessionRuntimeImpl(
+      runtime = await this.createSessionRuntime(
         this.baseCreateOptions(
           workspace,
           SessionManager.open(sessionFile),

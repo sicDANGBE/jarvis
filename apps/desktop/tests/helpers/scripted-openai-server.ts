@@ -9,6 +9,8 @@ export interface ScriptedChatMessage {
 export interface ScriptedChatRequest {
   readonly messages: readonly ScriptedChatMessage[];
   readonly toolNames: readonly string[];
+  /** The request's Authorization header, to check which key the provider received. */
+  readonly authorization?: string;
 }
 
 /** One model reply: plain text, or a single tool call that pi runs before asking again. */
@@ -49,6 +51,7 @@ export async function startScriptedOpenAiServer(
         toolNames: (payload.tools ?? []).flatMap((tool) =>
           tool.function?.name ? [tool.function.name] : [],
         ),
+        ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}),
       };
       requests.push(scripted);
       const next = reply(scripted);

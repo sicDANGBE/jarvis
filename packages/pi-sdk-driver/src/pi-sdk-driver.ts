@@ -39,6 +39,7 @@ export interface PiSdkDriverConfig extends PiSdkDriverOptions, RuntimeSupervisor
 export class PiSdkDriver implements SessionDriver {
   private readonly supervisor: SessionSupervisor;
   private readonly agentDir: string;
+  private readonly credentialStore: PiSdkDriverConfig["credentialStore"];
   private readonly generateThreadTitleOverride:
     | ((
         workspace: WorkspaceRef,
@@ -50,6 +51,7 @@ export class PiSdkDriver implements SessionDriver {
   constructor(options: PiSdkDriverConfig = {}) {
     const deps = createRuntimeDependencies(options);
     this.agentDir = deps.agentDir;
+    this.credentialStore = options.credentialStore;
     this.generateThreadTitleOverride = options.generateThreadTitleOverride;
 
     this.supervisor = new SessionSupervisor({ ...options, agentDir: deps.agentDir });
@@ -206,14 +208,17 @@ export class PiSdkDriver implements SessionDriver {
         (override) =>
           override !== undefined
             ? override
-            : generateThreadTitle(workspace, options, {
-                agentDir: this.agentDir,
-              }),
+            : generateThreadTitle(workspace, options, this.titleDeps()),
       );
     }
-    return generateThreadTitle(workspace, options, {
+    return generateThreadTitle(workspace, options, this.titleDeps());
+  }
+
+  private titleDeps() {
+    return {
       agentDir: this.agentDir,
-    });
+      ...(this.credentialStore ? { credentialStore: this.credentialStore } : {}),
+    };
   }
 }
 

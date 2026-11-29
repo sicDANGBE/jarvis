@@ -161,13 +161,13 @@ créer le moindre runtime ; Pi et ses processus enfants l'utilisent
 (rien n'est déplacé ni modifié côté Pi en terminal). Les sessions ne sont pas copiées : les
 discussions déjà connues gardent le chemin complet de leur fichier et restent accessibles.
 
-| Fichier         | Contenu                                                          |
-| --------------- | ---------------------------------------------------------------- |
-| `settings.json` | Réglages globaux de Pi (modèle par défaut, modèles activés…).    |
-| `auth.json`     | Identifiants des fournisseurs (OAuth ou clés d'API).             |
-| `models.json`   | Fournisseurs personnalisés (points d'accès compatibles OpenAI…). |
-| `mcp.json`      | Serveurs MCP globaux ; `.pi/mcp.json` pour ceux d'un projet.     |
-| Sessions JSONL  | Historique des conversations, propriété de Pi.                   |
+| Fichier         | Contenu                                                                                                                                         |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `settings.json` | Réglages globaux de Pi (modèle par défaut, modèles activés…).                                                                                   |
+| `auth.json.enc` | Identifiants des fournisseurs (OAuth ou clés d'API), chiffrés par le trousseau (issue #15) ; un `auth.json` en clair est importé puis supprimé. |
+| `models.json`   | Fournisseurs personnalisés (points d'accès compatibles OpenAI…).                                                                                |
+| `mcp.json`      | Serveurs MCP globaux ; `.pi/mcp.json` pour ceux d'un projet.                                                                                    |
+| Sessions JSONL  | Historique des conversations, propriété de Pi.                                                                                                  |
 
 Les accès aux API privées de Pi sont isolés dans
 [`packages/pi-sdk-driver/src/compat`](../packages/pi-sdk-driver/src/compat) (réglages globaux,

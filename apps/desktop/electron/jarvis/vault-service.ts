@@ -17,7 +17,7 @@ import {
 } from "./secret-vault";
 
 /** Chiffrement factice, réservé aux tests automatisés d'une application non packagée. */
-const TEST_ONLY_CIPHER: SecretCipher = {
+export const TEST_ONLY_CIPHER: SecretCipher = {
   encrypt: (plain) => Buffer.from([...Buffer.from(plain)].map((byte) => byte ^ 0x5a)),
   decrypt: (data) => Buffer.from([...data].map((byte) => byte ^ 0x5a)).toString(),
 };

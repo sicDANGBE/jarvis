@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import type { CredentialStore } from "@earendil-works/pi-ai";
 import {
   SessionManager,
   SettingsManager,
@@ -20,6 +21,7 @@ export interface GenerateThreadTitleOptions {
 
 interface ThreadTitleGeneratorDeps {
   readonly agentDir: string;
+  readonly credentialStore?: CredentialStore;
 }
 
 const MAX_THREAD_TITLE_LENGTH = 36;
@@ -48,7 +50,9 @@ export async function generateThreadTitle(
   });
   const resourceLoader = createThreadTitleResourceLoader();
   const modelRuntime = await ModelRuntime.create({
-    authPath: join(deps.agentDir, "auth.json"),
+    ...(deps.credentialStore
+      ? { credentials: deps.credentialStore }
+      : { authPath: join(deps.agentDir, "auth.json") }),
     modelsPath: join(deps.agentDir, "models.json"),
     refreshOnCreate: false,
   });
