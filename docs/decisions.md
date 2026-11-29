@@ -27,6 +27,8 @@ dans le code et ce qui reste à préciser. L'état actuel du code est décrit da
 | [D18](#d18--voix-et-reconnaissance-de-texte)                    | Voix et reconnaissance de texte                     | 2026-11-27 |
 | [D19](#d19--identité-visuelle-et-menu-utilisateur)              | Identité visuelle et menu utilisateur               | 2026-11-27 |
 | [D20](#d20--messagerie-et-agenda)                               | Messagerie et agenda                                | 2026-11-27 |
+| [D21](#d21--validation-des-actions-de-lagent)                   | Validation des actions de l'agent                   | 2026-11-29 |
+| [D22](#d22--bac-à-sable-des-commandes)                          | Bac à sable des commandes                           | 2026-11-29 |
 
 ## D1 — Source de la configuration
 
@@ -361,6 +363,15 @@ délégué à la protection des données (DPO) et un juriste :
 modification, avec rotation selon la durée configurée ; un écran pour le consulter ; une mention
 visible quand la traçabilité est active. La remontée vers le serveur reste à décider.
 
+**Précisions (2026-11-29).** Le journal est un fichier JSONL quotidien en ajout seul
+(`~/.config/Jarvis/audit/`, droits `0600`), dont chaque ligne porte l'empreinte SHA-256 de la
+précédente. Une modification ou une suppression est ainsi détectée au démarrage et à la
+consultation. Il consigne les décisions d'approbation ([D21](#d21--validation-des-actions-de-lagent)),
+les verdicts du relecteur, les refus du bac à sable ([D22](#d22--bac-à-sable-des-commandes)) et les
+accès aux secrets (nom seulement). Un échec d'écriture est soit signalé (`best-effort`), soit
+bloquant pour les actions conséquentes (`fail-closed`), selon la configuration. L'écran « Activité »
+le rend consultable et exportable. Issue [#31](https://github.com/sicDANGBE/jarvis/issues/31).
+
 **À préciser.** La remontée des traces vers le serveur, qui peut les consulter (l'utilisateur,
 un administrateur), la valeur par défaut quand la traçabilité est activée.
 
@@ -509,6 +520,13 @@ Pour la phase de test, c'est celui de l'**API Albert** (Whisper). Ce service ét
 hôte doit être autorisé dans la configuration de développement (`egress.hosts`), et chaque envoi est
 signalé par la passerelle réseau.
 
+**Précisions (2026-11-29).** En production, la reconnaissance vocale passe par les **serveurs
+Whisper du bureau** (intranet). Un moteur embarqué (whisper.cpp) a été étudié puis **écarté**
+(issue [#56](https://github.com/sicDANGBE/jarvis/issues/56)). Mesuré sur CPU, il atteint le temps
+réel avec le modèle `small` (environ 2 s pour 10 s de parole). Ces mesures servent à
+dimensionner les serveurs : tranches de moins de 30 s découpées sur les silences, fenêtre audio
+ajustée à la tranche, recherche en faisceau, `large-v3-turbo` si les serveurs ont un GPU.
+
 **À préciser.** La taille des tranches, le point d'accès de synthèse vocale et celui de l'OCR.
 
 ## D19 — Identité visuelle et menu utilisateur
@@ -566,3 +584,56 @@ dossiers, messages, événements, contacts) : l'interface et les outils de l'age
 que du modèle commun.
 
 **À préciser.** L'ordre de prise en charge au-delà d'IMAP/SMTP/CalDAV.
+
+## D21 — Validation des actions de l'agent
+
+**Décision.** Les actions conséquentes de l'agent (exécution, écriture, réseau, outils MCP, secrets)
+sont soumises à une **validation configurable** :
+
+- cinq modes, choisis par discussion : **lecture seule**, **demander** (par défaut),
+  **personnalisé** (outils et préfixes de commande autorisés), **approbation automatique** et
+  **accès complet** ;
+- les modes et listes sont des réglages administrés ([D15](#d15--réglages-administrés-et-paramètres-de-lapplication)) ;
+  l'utilisateur ne peut que **restreindre** ce que l'agence autorise ;
+- des **règles plancher** s'appliquent dans tous les modes, accès complet compris. Sont toujours
+  refusés : l'accès aux fichiers de Jarvis (coffre, `auth.json`, traces, audit), `sudo` et l'écriture
+  hors de `$HOME`. Demandent toujours un humain : les fichiers qui s'exécutent plus tard (hooks Git,
+  CI, `.envrc`, `.npmrc`…), les tâches planifiées, compétences et extensions, l'envoi d'un secret,
+  l'exécution d'un fichier téléchargé par l'agent ;
+- en **approbation automatique**, un **second modèle relecteur** juge chaque action. Il ne peut que
+  transformer une demande d'accord en autorisation. Il ne voit jamais le contenu lu par l'agent. Une
+  erreur ou un doute ramène à l'humain. Après 5 refus consécutifs, le mode est suspendu pour le tour.
+  Un mode observation permet de l'évaluer avant activation.
+
+**Conséquences.** Une extension intégrée de Pi intercepte chaque appel d'outil (événement
+`tool_call`) ; la décision est prise dans le process main ; chaque décision va au journal d'audit
+([D12](#d12--traçabilité-des-actions)). Issues [#53](https://github.com/sicDANGBE/jarvis/issues/53) et
+[#54](https://github.com/sicDANGBE/jarvis/issues/54).
+
+**À préciser.** Le mode par défaut de chaque profil d'agent ([D17](#d17--profils-dagent)), le modèle
+relecteur de la première version.
+
+## D22 — Bac à sable des commandes
+
+**Décision.** L'outil `bash` de Pi, les serveurs MCP lancés en stdio et les commandes proposées
+s'exécutent dans un **bac à sable sans root**, porté par un lanceur Rust embarqué
+(`jarvis-sandbox`), en deux couches :
+
+1. **toujours** : Landlock (fichiers ; réseau TCP limité au port du proxy, noyau ≥ 6.7) et
+   seccomp (pas d'UDP ni de socket raw ; pas de réseau du tout sur un noyau plus ancien) ;
+2. **quand les user namespaces sont permis** (profil AppArmor installé par l'administrateur) :
+   bubblewrap embarqué, avec un réseau isolé dont la seule sortie est le proxy, et un `/tmp` et un
+   `$HOME` privés.
+
+Le réseau du bac à sable passe par un proxy du process main qui applique la politique de la
+passerelle et avertit l'utilisateur. Le coffre, `~/.config/Jarvis`, `~/.ssh` et `~/.gnupg` sont
+inaccessibles.
+
+**Conséquences.** La limite « processus enfants » de la passerelle réseau est levée pour ces
+commandes. Les conteneurs (Docker, Podman, OpenShell) et firejail sont écartés, car ils demandent
+root ou une installation. Le risque résiduel de la couche 1 seule (connexion TCP vers une adresse IP
+littérale sur le port du proxy) est documenté dans [securite.md](securite.md) une fois le bac à
+sable livré. Issue [#55](https://github.com/sicDANGBE/jarvis/issues/55).
+
+**À préciser.** Le périmètre du terminal intégré en mode développeur ; le bac à sable sous macOS et
+Windows.
