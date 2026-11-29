@@ -9,6 +9,7 @@ import {
   makeWorkspace,
   seedAgentDir,
 } from "../helpers/electron-app";
+import { startScriptedMcpServer } from "../helpers/scripted-mcp-server";
 import { startScriptedOpenAiServer } from "../helpers/scripted-openai-server";
 
 const ENDPOINT_KEY = "sk-endpoint-5f4e3d2c1b";
@@ -109,5 +110,44 @@ test("keeps provider keys encrypted and still uses them", async () => {
   } finally {
     await harness.close();
     await server.close();
+  }
+});
+
+// Issue #15: an MCP server's key typed in mcp.json moves to the vault, bound to that server;
+// the server still receives it, and no key is left in clear in the agent directory.
+test("moves MCP keys to the vault and still sends them to their server", async () => {
+  test.setTimeout(120_000);
+  const MCP_KEY = "mcp-key-7e6d5c4b3a";
+  const userDataDir = await makeUserDataDir();
+  const agentDir = join(userDataDir, "agent");
+  const mcp = await startScriptedMcpServer({ expectedAuthorization: `Bearer ${MCP_KEY}` });
+  await seedAgentDir(agentDir, { withOpenAiAuth: false, withDefaultModel: false });
+  await writeFile(
+    join(agentDir, "mcp.json"),
+    JSON.stringify({
+      mcpServers: {
+        docs: { url: mcp.url, headers: { Authorization: `Bearer ${MCP_KEY}` }, exposure: "direct" },
+      },
+    }),
+  );
+  const harness = await launchDesktop(userDataDir, {
+    agentDir,
+    initialWorkspaces: [await makeWorkspace("mcp-keys")],
+    scrubProviderEnv: true,
+    testMode: "background",
+    envOverrides: { JARVIS_VAULT_TEST_CIPHER: "1" },
+  });
+  try {
+    const window = await harness.firstWindow();
+    await createNamedThread(window, "MCP thread");
+    // The session's MCP extension connects with the key read from the vault.
+    await expect.poll(() => mcp.methods).toContain("tools/list");
+    expect(mcp.authorizations).toContain(`Bearer ${MCP_KEY}`);
+    const config = await readFile(join(agentDir, "mcp.json"), "utf8");
+    expect(config).toContain("{{secret:mcp-docs-headers-authorization}}");
+    expect(await agentFilesContaining(agentDir, MCP_KEY)).toEqual([]);
+  } finally {
+    await harness.close();
+    await mcp.close();
   }
 });

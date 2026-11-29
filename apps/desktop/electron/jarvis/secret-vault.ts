@@ -148,6 +148,12 @@ export class SecretVault {
     return removed;
   }
 
+  /** La valeur d'un secret, pour le process main seulement (serveurs MCP liés, issue #15). */
+  value(name: string): string | undefined {
+    this.assertLoaded();
+    return this.secrets.get(name)?.value;
+  }
+
   /**
    * Remplace `{{secret:nom}}` par la valeur, uniquement pour les noms autorisés pour cet outil.
    * Une référence inconnue ou non autorisée fait échouer l'appel (pas de substitution partielle).

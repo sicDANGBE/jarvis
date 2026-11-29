@@ -65,6 +65,7 @@ import {
   type BuiltinExtensionEnabled,
 } from "./builtin-extensions.js";
 import { piAddonExtensions } from "./pi-addon-extensions.js";
+import type { McpSecretOptions } from "./mcp-secrets.js";
 import {
   acquireLeaseFile,
   currentLeaseIdentity,
@@ -202,6 +203,8 @@ export interface PiSdkDriverOptions {
   readonly credentialStore?: CredentialStore;
   /** Opens MCP sign-in pages; pi opens the platform browser when omitted. */
   readonly openUrl?: (url: string) => void;
+  /** Encrypted MCP OAuth state and vault references in `mcp.json` (issue #15). */
+  readonly mcpSecrets?: McpSecretOptions;
   /** Read each time a session loads or reloads its extensions; defaults to enabled. */
   readonly isBuiltinExtensionEnabled?: BuiltinExtensionEnabled;
   /**
@@ -400,7 +403,10 @@ export class SessionSupervisor {
       options.builtinExtensions ?? [],
       options.isBuiltinExtensionEnabled ?? (() => true),
     );
-    this.piAddons = piAddonExtensions(options.openUrl ? { openUrl: options.openUrl } : {});
+    this.piAddons = piAddonExtensions({
+      ...(options.openUrl ? { openUrl: options.openUrl } : {}),
+      ...(options.mcpSecrets ? { mcpSecrets: options.mcpSecrets } : {}),
+    });
     this.desktopExtensions = options.desktopExtensions;
     this.extensionFlagValuesForSession = options.extensionFlagValuesForSession;
     this.onTurnCaptureBoundary = options.onTurnCaptureBoundary;

@@ -203,6 +203,7 @@ export interface DesktopAppStoreOptions {
     | "desktopExtensions"
     | "onTurnCaptureBoundary"
     | "openUrl"
+    | "mcpSecrets"
     | "turnCaptureTimeoutMs"
   >;
   readonly generateThreadTitleOverride?: (

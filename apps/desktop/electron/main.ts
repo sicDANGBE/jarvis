@@ -13,7 +13,12 @@ import {
   type MenuItemConstructorOptions,
   type MessageBoxOptions,
 } from "electron";
-import { PI_VERSION, createSideConversation, isValidHttpBaseUrl } from "@jarvis/pi-sdk-driver";
+import {
+  PI_VERSION,
+  createSideConversation,
+  isValidHttpBaseUrl,
+  type McpSecretOptions,
+} from "@jarvis/pi-sdk-driver";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
@@ -46,12 +51,17 @@ import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
 import { SideConversations } from "./jarvis/side-conversations";
 import { detectDesktopTools } from "./jarvis/desktop-tools";
+import { EncryptedTextBackend, McpSecretBindings, moveMcpJsonSecrets } from "./jarvis/mcp-secrets";
 import { takeReleaseNotice } from "./jarvis/release-notice";
 import { buildUsageReport } from "./jarvis/usage-report";
 import { runCommand, validateCommand } from "./jarvis/run-command";
 import type { AuthState } from "../contracts/auth";
 import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
-import { createSafeStorageCipher, type SecretCipher } from "./jarvis/secret-vault";
+import {
+  createSafeStorageCipher,
+  type SecretCipher,
+  type SecretVault,
+} from "./jarvis/secret-vault";
 import { mainT, setMainLocale } from "./i18n/main-messages";
 import { TEST_ONLY_CIPHER } from "./jarvis/vault-service";
 import { createSecretsExtension, type SecretUseRequest } from "./jarvis/secrets-extension";
@@ -1371,6 +1381,46 @@ function providerCredentialStore(): EncryptedCredentialStore | undefined {
   });
 }
 
+// MCP credentials (issue #15): OAuth tokens encrypted in mcp-auth.json.enc, plain keys of the
+// global mcp.json moved into the vault and bound to their server. Without a keyring, Pi keeps
+// its plain files and the reason is logged.
+function mcpSecretOptions(): McpSecretOptions | undefined {
+  const cipher = keyringCipher();
+  if (!cipher) {
+    console.warn("[jarvis] no secure keyring: MCP credentials stay in mcp-auth.json");
+    return undefined;
+  }
+  const bindings = new McpSecretBindings(
+    path.join(configuredUserDataDir, "mcp-secrets.enc"),
+    cipher,
+  );
+  let vault: SecretVault | undefined;
+  return {
+    credentialsBackend: new EncryptedTextBackend({
+      encryptedPath: path.join(agentDirSetup.agentDir, "mcp-auth.json.enc"),
+      legacyPath: path.join(agentDirSetup.agentDir, "mcp-auth.json"),
+      cipher,
+    }),
+    // Before each session's MCP extension: open the vault and move any key typed in mcp.json.
+    ready: async () => {
+      vault = await vaultService.opened();
+      if (!vault) return;
+      const moved = await moveMcpJsonSecrets({
+        mcpJsonPath: path.join(agentDirSetup.agentDir, "mcp.json"),
+        vault,
+        bindings,
+      }).catch((error: unknown) => {
+        console.error("[jarvis] mcp.json keys not moved", error);
+        return [];
+      });
+      if (moved.length > 0)
+        console.info(`[jarvis] MCP keys moved to the vault: ${moved.join(", ")}`);
+    },
+    resolveSecret: (name, server) =>
+      bindings.allows(name, server) ? vault?.value(name) : undefined,
+  };
+}
+
 /** Working directory of side conversations (issue #21): private and empty, never read. */
 function sideConversationDir(): string {
   const dir = path.join(configuredUserDataDir, "side-conversations");
@@ -1490,6 +1540,7 @@ app
     // Reopen the previous OIDC session; the sign-in screen follows its state as it changes.
     authSession?.restore().catch((error: unknown) => console.error("[jarvis] OIDC restore", error));
     const credentialStore = providerCredentialStore();
+    const mcpSecrets = mcpSecretOptions();
     if (credentialStore) {
       // Keys typed into models.json (custom endpoints, the agency gateway) move to the store.
       await moveModelsJsonKeys(path.join(agentDirSetup.agentDir, "models.json"), credentialStore)
@@ -1512,6 +1563,7 @@ app
           extensionViews.invalidateRuntime(target, generation),
       },
       openUrl: openMcpSignInUrl,
+      ...(mcpSecrets ? { mcpSecrets } : {}),
       // Jarvis's own instructions (French answers by default), issue #10.
       appendSystemPrompt: () =>
         jarvisSystemInstructions(agencyConfig?.systemPrompt, vaultService.knownNames()),

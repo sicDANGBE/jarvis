@@ -232,6 +232,27 @@ qui les garde dans `~/.config/Jarvis/agent/auth.json.enc`, chiffré par `safeSto
 Un test de bout en bout vérifie que le fournisseur reçoit toujours sa clé et qu'aucune clé ne
 reste en clair dans le dossier de l'agent.
 
+**Identifiants des serveurs MCP (issue #15).** L'extension MCP de Pi accepte un magasin
+d'identifiants et un chargeur de `mcp.json` ; le driver
+([`mcp-secrets.ts`](../packages/pi-sdk-driver/src/mcp-secrets.ts)) lui donne ceux de Pi, sans les
+recopier, avec ce que fournit Jarvis
+([`electron/jarvis/mcp-secrets.ts`](../apps/desktop/electron/jarvis/mcp-secrets.ts)) :
+
+- les jetons OAuth (connexion par `/mcp`) sont gardés dans `~/.config/Jarvis/agent/mcp-auth.json.enc`,
+  chiffré par `safeStorage` ; un `mcp-auth.json` en clair est importé puis supprimé ;
+- avant chaque démarrage de session, les en-têtes et variables d'environnement sensibles
+  (`Authorization`, `*token*`, `*key*`, `*secret*`, `*password*`…) et `oauth.clientSecret` écrits
+  en clair dans le `mcp.json` global passent dans le coffre (`mcp-<serveur>-<champ>`) ; le fichier
+  ne garde que `{{secret:nom}}`. Les références `${VARIABLE}` et `!commande` restent ;
+- chaque secret ainsi rangé est **lié** au serveur (nom et URL, ou commande) ; ces liaisons sont
+  chiffrées (`~/.config/Jarvis/mcp-secrets.enc`). Au chargement, une référence n'est remplacée
+  que pour le serveur auquel elle est liée, en mémoire, et sa valeur est traitée comme un littéral
+  (ni `$VARIABLE`, ni `!commande`). Un agent ou un dépôt qui écrirait une référence vers son propre
+  serveur n'obtient rien, et un `mcp.json` **de projet** n'atteint jamais le coffre.
+
+Un test de bout en bout vérifie que le serveur MCP reçoit toujours sa clé et qu'elle ne reste
+nulle part en clair dans le dossier de l'agent.
+
 **Socle commun.**
 
 - Les valeurs sont chiffrées au repos par `safeStorage` d'Electron, adossé au trousseau du système
@@ -259,10 +280,11 @@ reste en clair dans le dossier de l'agent.
 - La sortie en direct d'une commande (mises à jour partielles) n'est pas masquée ; seul le résultat
   final l'est. Le fichier temporaire où Pi garde une sortie bash trop longue n'est pas masqué.
 - Un processus lancé par l'outil voit la valeur (arguments, environnement) pendant son exécution.
-- Les jetons OAuth des serveurs MCP (`mcp-auth.json`) et les valeurs écrites dans `mcp.json`
-  (en-têtes, variables d'environnement) restent en clair : Pi n'expose pas de quoi les remplacer
-  sans recopier sa logique interne (issue #15). Préférez `${VARIABLE}` dans `mcp.json`.
-- Sans trousseau sécurisé, Pi garde les identifiants des fournisseurs dans `auth.json` en clair
+- Le magasin OAuth et le chargeur `mcp.json` de Pi ne sont pas exportés par son paquet : le driver
+  les charge depuis son dossier `dist`. Une version de Pi qui les déplacerait casserait ce
+  chargement (les tests du driver le détectent).
+- Une clé MCP écrite à la main dans `mcp.json` reste en clair jusqu'au démarrage de session suivant.
+- Sans trousseau sécurisé, Pi garde les identifiants des fournisseurs et des serveurs MCP en clair
   (la raison est journalisée) ; un `auth.json.enc` existant reste alors illisible et il faut se
   reconnecter.
 - Le masquage ne reconnaît que trois formes exactes. Il ne détecte pas une valeur encodée

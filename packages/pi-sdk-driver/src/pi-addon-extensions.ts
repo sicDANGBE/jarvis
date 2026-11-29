@@ -2,12 +2,18 @@ import {
   createCodemodeExtension,
   createMcpExtension,
   createToolSearchExtension,
+  type ExtensionAPI,
   type InlineExtension,
+  type McpExtensionOptions,
 } from "@earendil-works/pi-coding-agent";
+
+import { mcpExtensionSecretOptions, type McpSecretOptions } from "./mcp-secrets.js";
 
 export interface PiAddonExtensionOptions {
   /** Opens an MCP server's sign-in page; pi opens the platform browser when omitted. */
   readonly openUrl?: (url: string) => void;
+  /** Encrypted MCP OAuth state and vault references in `mcp.json` (issue #15). */
+  readonly mcpSecrets?: McpSecretOptions;
 }
 
 /**
@@ -20,8 +26,15 @@ const PI_ADDONS = [
     name: "mcp",
     displayName: "MCP servers",
     description: "Connects the MCP servers in mcp.json and adds /mcp",
-    create: (options: PiAddonExtensionOptions) =>
-      createMcpExtension(options.openUrl ? { openUrl: options.openUrl } : {}),
+    create: (options: PiAddonExtensionOptions) => {
+      const base = options.openUrl ? { openUrl: options.openUrl } : {};
+      const secrets = options.mcpSecrets;
+      if (!secrets?.credentialsBackend && !secrets?.resolveSecret) return createMcpExtension(base);
+      return async (pi: ExtensionAPI) => {
+        const extra = await mcpExtensionSecretOptions(secrets);
+        await createMcpExtension({ ...base, ...extra } as McpExtensionOptions)(pi);
+      };
+    },
   },
   {
     name: "codemode",
