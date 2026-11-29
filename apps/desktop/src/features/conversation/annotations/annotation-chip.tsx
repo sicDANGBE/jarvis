@@ -1,5 +1,6 @@
 import { ChatIcon, CloseIcon } from "../../../ui/icons";
 import type { TranscriptAnnotation } from "./annotation-prompt";
+import { useTranslation } from "../../../i18n";
 
 /** "N annotations" above the composer; hovering or focusing it lists each quote and comment. */
 export function AnnotationChip({
@@ -9,8 +10,9 @@ export function AnnotationChip({
   readonly annotations: readonly TranscriptAnnotation[];
   readonly onRemove: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   if (annotations.length === 0) return null;
-  const label = `${annotations.length} annotation${annotations.length === 1 ? "" : "s"}`;
+  const label = t("conversation.annotations.count", { count: annotations.length });
   return (
     <div className="annotation-chip" data-testid="annotation-chip">
       <button className="annotation-chip__button" type="button">
@@ -29,7 +31,7 @@ export function AnnotationChip({
                 ) : null}
               </div>
               <button
-                aria-label={`Remove annotation ${index + 1}`}
+                aria-label={t("conversation.annotations.remove", { n: index + 1 })}
                 className="annotation-chip__remove"
                 type="button"
                 onClick={() => onRemove(annotation.id)}

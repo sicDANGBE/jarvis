@@ -1,4 +1,5 @@
 import { Component, Fragment, type ReactNode } from "react";
+import { translate, useTranslation, type MessageKey, type Translate } from "../i18n";
 import type { DesktopAppView, StateHydrationFailure } from "./desktop-app-state";
 
 export type DesktopStartupSurfaceState =
@@ -16,45 +17,62 @@ export interface DesktopStartupCopy {
   readonly status: "loading" | "failed" | "crashed";
 }
 
-const LOADING_COPY: DesktopStartupCopy = {
-  title: "Loading sessions",
-  body: "The desktop shell is restoring folder and thread state from the main process.",
+/** Message keys for each startup copy; translated when the copy is read. */
+interface StartupCopyKeys {
+  readonly title: MessageKey;
+  readonly body: MessageKey;
+  readonly status: DesktopStartupCopy["status"];
+}
+
+const LOADING_COPY: StartupCopyKeys = {
+  title: "app.startup.loading.title",
+  body: "app.startup.loading.body",
   status: "loading",
 };
 
-const STATE_FAILED_COPY: DesktopStartupCopy = {
-  title: "Couldn't restore sessions",
-  body: "The desktop shell couldn't read folder and thread state. Retry, or relaunch the app.",
+const STATE_FAILED_COPY: StartupCopyKeys = {
+  title: "app.startup.failed.title",
+  body: "app.startup.stateFailed.body",
   status: "failed",
 };
 
-const BRIDGE_FAILED_COPY: DesktopStartupCopy = {
-  title: "Couldn't restore sessions",
-  body: "The desktop shell isn't connected. Quit Jarvis and reopen it.",
+const BRIDGE_FAILED_COPY: StartupCopyKeys = {
+  title: "app.startup.failed.title",
+  body: "app.startup.bridgeFailed.body",
   status: "failed",
 };
 
-const CRASHED_COPY: DesktopStartupCopy = {
-  title: "Something went wrong",
-  body: "The desktop window hit an unexpected error. Retry to remount, or relaunch the app.",
+const CRASHED_COPY: StartupCopyKeys = {
+  title: "app.startup.crashed.title",
+  body: "app.startup.crashed.body",
   status: "crashed",
 };
 
-export function startupSurfaceCopy(state: DesktopStartupSurfaceState): DesktopStartupCopy {
-  if (state.kind === "loading") {
-    return LOADING_COPY;
-  }
-  if (state.kind === "crashed") {
-    return CRASHED_COPY;
-  }
-  if (state.failure.code === "bridge-unavailable") {
-    return BRIDGE_FAILED_COPY;
-  }
-  return STATE_FAILED_COPY;
+function translateCopy(copy: StartupCopyKeys, t: Translate): DesktopStartupCopy {
+  return { title: t(copy.title), body: t(copy.body), status: copy.status };
 }
 
-export function rendererBoundaryCopy(): DesktopStartupCopy {
-  return CRASHED_COPY;
+/** The product name on the startup card; a brand, not copy. */
+const BRAND_NAME = "jarvis";
+
+export function startupSurfaceCopy(
+  state: DesktopStartupSurfaceState,
+  t: Translate = translate,
+): DesktopStartupCopy {
+  if (state.kind === "loading") {
+    return translateCopy(LOADING_COPY, t);
+  }
+  if (state.kind === "crashed") {
+    return translateCopy(CRASHED_COPY, t);
+  }
+  if (state.failure.code === "bridge-unavailable") {
+    return translateCopy(BRIDGE_FAILED_COPY, t);
+  }
+  return translateCopy(STATE_FAILED_COPY, t);
+}
+
+export function rendererBoundaryCopy(t: Translate = translate): DesktopStartupCopy {
+  return translateCopy(CRASHED_COPY, t);
 }
 
 interface DesktopStartupSurfaceProps {
@@ -64,7 +82,8 @@ interface DesktopStartupSurfaceProps {
 }
 
 export function DesktopStartupSurface({ state, onRetry, onRelaunch }: DesktopStartupSurfaceProps) {
-  const copy = startupSurfaceCopy(state);
+  const { t } = useTranslation();
+  const copy = startupSurfaceCopy(state, t);
   const retrying = state.kind === "failed" ? state.retrying : false;
   const showActions = copy.status !== "loading";
   const showRelaunch =
@@ -81,7 +100,7 @@ export function DesktopStartupSurface({ state, onRetry, onRelaunch }: DesktopSta
         data-retrying={retrying ? "true" : "false"}
         data-failure={state.kind === "failed" ? state.failure.code : undefined}
       >
-        <div className="loading-card__eyebrow">jarvis</div>
+        <div className="loading-card__eyebrow">{BRAND_NAME}</div>
         <h1>{copy.title}</h1>
         <p>{copy.body}</p>
         {showActions ? (
@@ -93,7 +112,7 @@ export function DesktopStartupSurface({ state, onRetry, onRelaunch }: DesktopSta
               disabled={retrying}
               onClick={onRetry}
             >
-              {retrying ? "Retrying…" : "Retry"}
+              {retrying ? t("app.startup.retrying") : t("app.startup.retry")}
             </button>
             {showRelaunch ? (
               <button
@@ -102,7 +121,7 @@ export function DesktopStartupSurface({ state, onRetry, onRelaunch }: DesktopSta
                 type="button"
                 onClick={onRelaunch}
               >
-                Relaunch jarvis
+                {t("app.startup.relaunch")}
               </button>
             ) : null}
           </div>

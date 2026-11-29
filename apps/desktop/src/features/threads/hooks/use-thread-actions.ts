@@ -12,6 +12,7 @@ import {
   nonCompletedBindingForSession,
   type ScheduledTaskRecord,
 } from "../../../../contracts/scheduled-tasks";
+import { useTranslation } from "../../../i18n";
 import type { ScheduledEditorState } from "../../scheduled-tasks/scheduled-task-editor";
 import {
   buildThreadActions,
@@ -118,6 +119,7 @@ export function useThreadActions({
   const setPinned = (target: WorkspaceSessionTarget, pinned: boolean) =>
     mutate((desktopApi) => desktopApi.setSessionPinned(target, pinned));
 
+  const { t } = useTranslation();
   const platform = api?.platform ?? "linux";
   const handlers: ThreadActionHandlers = {
     platform,
@@ -185,7 +187,7 @@ export function useThreadActions({
       setRenameDraft("");
     },
     actionsFor: (subject) =>
-      buildThreadActions(subject, handlers).map((action) => ({
+      buildThreadActions(subject, handlers, t).map((action) => ({
         ...action,
         run: () => {
           setOpenMenu(null);

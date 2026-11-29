@@ -456,7 +456,7 @@ export function Sidebar(props: SidebarProps) {
     <aside className="sidebar" id="primary-sidebar" style={sidebarWidthStyle}>
       <PaneResizeHandle
         className="sidebar__resize-handle"
-        label="Sidebar width"
+        label={t("threads.sidebar.width")}
         controls="primary-sidebar"
         edge="right"
         bounds={sidebarWidthBounds}
@@ -544,8 +544,8 @@ export function Sidebar(props: SidebarProps) {
               <FolderIcon />
             </button>
             <button
-              aria-label="Connect SSH workspace"
-              title="Connect SSH workspace"
+              aria-label={t("threads.ssh.connectWorkspace")}
+              title={t("threads.ssh.connectWorkspace")}
               className="icon-button"
               type="button"
               onClick={() => setSshDialogOpen(true)}
@@ -570,7 +570,7 @@ export function Sidebar(props: SidebarProps) {
                 );
               }}
             >
-              Open first folder
+              {t("threads.sidebar.openFirstFolder")}
             </button>
           </div>
         ) : (
@@ -836,6 +836,7 @@ function WorkspaceFolderContent(
     onSetSessionPinned,
     dragHandleProps,
   } = props;
+  const { t } = useTranslation();
   // Folder grouping lists threads under each folder, so the row folds them
   // like Codex; with no threads to fold, the row just selects the folder.
   const toggleCollapsed = threads?.length ? onToggleCollapsed : undefined;
@@ -881,9 +882,9 @@ function WorkspaceFolderContent(
         <span className="workspace-row__actions">
           {onNewThread ? (
             <button
-              aria-label={`New thread in ${workspace.name}`}
+              aria-label={t("threads.workspace.newThreadIn", { name: workspace.name })}
               className="icon-button workspace-row__action-button"
-              title="New thread"
+              title={t("nav.newThread")}
               type="button"
               onClick={() => {
                 // The new thread lands in this folder, so open it to keep the row in view.
@@ -901,7 +902,7 @@ function WorkspaceFolderContent(
             ref={wsMenu.workspaceMenuId === workspace.id ? wsMenu.workspaceMenuWrapRef : undefined}
           >
             <button
-              aria-label={`Workspace actions for ${workspace.name}`}
+              aria-label={t("threads.workspace.actionsFor", { name: workspace.name })}
               aria-haspopup="menu"
               className="icon-button workspace-row__menu-button"
               aria-expanded={wsMenu.workspaceMenuId === workspace.id}
@@ -927,7 +928,7 @@ function WorkspaceFolderContent(
                     })
                   }
                 >
-                  Open folder
+                  {t("threads.openFolder")}
                 </button>
                 {linkedWorktree ? (
                   <button
@@ -942,7 +943,7 @@ function WorkspaceFolderContent(
                       )
                     }
                   >
-                    Remove worktree
+                    {t("threads.workspace.removeWorktree")}
                   </button>
                 ) : (
                   <button
@@ -954,7 +955,7 @@ function WorkspaceFolderContent(
                       )
                     }
                   >
-                    Create permanent worktree
+                    {t("threads.workspace.createWorktree")}
                   </button>
                 )}
                 <button
@@ -964,7 +965,7 @@ function WorkspaceFolderContent(
                     wsMenu.runWorkspaceMenuAction(event, () => wsMenu.startRename(workspace))
                   }
                 >
-                  Edit name
+                  {t("threads.workspace.editName")}
                 </button>
                 <button
                   className="workspace-menu__item workspace-menu__item--danger"
@@ -973,7 +974,7 @@ function WorkspaceFolderContent(
                     wsMenu.runWorkspaceMenuAction(event, () => wsMenu.removeWorkspace(workspace))
                   }
                 >
-                  Remove
+                  {t("threads.workspace.remove")}
                 </button>
               </div>
             ) : null}
@@ -990,7 +991,7 @@ function WorkspaceFolderContent(
           }}
         >
           <input
-            aria-label={`Rename ${workspace.name}`}
+            aria-label={t("threads.workspace.renameLabel", { name: workspace.name })}
             className="workspace-rename__input"
             ref={wsMenu.workspaceRenameInputRef}
             value={wsMenu.workspaceRenameDraft}
@@ -1010,13 +1011,13 @@ function WorkspaceFolderContent(
               type="button"
               onClick={wsMenu.cancelRename}
             >
-              Cancel
+              {t("threads.common.cancel")}
             </button>
             <button
               className="workspace-rename__button workspace-rename__button--primary"
               type="submit"
             >
-              Save
+              {t("threads.common.save")}
             </button>
           </div>
         </form>
@@ -1304,7 +1305,7 @@ function ThreadGroupingControl({
         ref={buttonRef}
         aria-expanded={open}
         aria-haspopup="menu"
-        aria-label="Customize Sidebar"
+        aria-label={t("threads.sidebar.customize")}
         className="icon-button"
         type="button"
         onClick={() => {
@@ -1319,14 +1320,14 @@ function ThreadGroupingControl({
       </button>
       {open ? null : (
         <span className="shortcut-tooltip" role="tooltip">
-          Customize Sidebar
+          {t("threads.sidebar.customize")}
         </span>
       )}
       {open
         ? createPortal(
             <div ref={menuRef}>
               <div
-                aria-label="Customize Sidebar"
+                aria-label={t("threads.sidebar.customize")}
                 className="workspace-menu thread-grouping__menu"
                 role="menu"
                 style={menuStyle}
@@ -1639,13 +1640,16 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
     },
     ref,
   ) {
+    const { t } = useTranslation();
     const indicatorVariant = sessionIndicatorVariant(thread);
     const tree = useContext(ThreadListContext);
     const threadKey = sessionThreadKey(thread);
     const children = thread.children ?? [];
     const childrenOpen = !tree?.collapsed.has(threadKey);
     const pinned = Boolean(thread.session.pinnedAt);
-    const actionContext = showContext ? ` in ${thread.contextLabel}` : "";
+    const actionContext = showContext
+      ? t("threads.row.inContext", { label: thread.contextLabel })
+      : "";
     const shortcut = tree?.shortcuts?.get(sessionThreadKey(thread));
     const shortcutBadge = overlay ? undefined : shortcut;
     const menuOpen =
@@ -1691,7 +1695,10 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             <button
               type="button"
               className="session-row__tree-toggle"
-              aria-label={`${childrenOpen ? "Collapse" : "Expand"} children of ${thread.session.title}`}
+              aria-label={t(
+                childrenOpen ? "threads.row.collapseChildren" : "threads.row.expandChildren",
+                { title: thread.session.title },
+              )}
               aria-expanded={childrenOpen}
               onClick={(event) => {
                 event.stopPropagation();
@@ -1733,7 +1740,11 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
           </button>
           <span className="session-row__trailing">
             {thread.environment.kind === "worktree" ? (
-              <span className="session-row__workspace-icon" aria-hidden="true" title="Worktree">
+              <span
+                className="session-row__workspace-icon"
+                aria-hidden="true"
+                title={t("threads.worktree")}
+              >
                 <WorktreeIcon />
               </span>
             ) : null}
@@ -1749,7 +1760,10 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             <span className="session-row__action-cluster">
               {!archived ? (
                 <button
-                  aria-label={`${pinned ? "Unpin" : "Pin"} ${thread.session.title}${actionContext}`}
+                  aria-label={t(pinned ? "threads.row.unpin" : "threads.row.pin", {
+                    title: thread.session.title,
+                    context: actionContext,
+                  })}
                   aria-pressed={pinned}
                   className="icon-button session-row__action session-row__pin-action"
                   type="button"
@@ -1763,7 +1777,10 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
               ) : null}
               <span className="shortcut-tooltip-wrap session-row__tooltip-wrap">
                 <button
-                  aria-label={`${archived ? "Restore" : "Archive"} ${thread.session.title}${actionContext}`}
+                  aria-label={t(archived ? "threads.row.restore" : "threads.row.archive", {
+                    title: thread.session.title,
+                    context: actionContext,
+                  })}
                   className="icon-button session-row__action"
                   type="button"
                   onClick={(event) => {
@@ -1775,7 +1792,9 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
                 </button>
                 {threadMenu && !overlay && !menuOpen ? (
                   <span className="shortcut-tooltip session-row__tooltip" role="tooltip">
-                    <span>{archived ? "Restore thread" : "Archive thread"}</span>
+                    <span>
+                      {archived ? t("threads.action.restore") : t("threads.action.archive")}
+                    </span>
                     {archived ? null : <kbd>{archiveThreadShortcut(threadMenu.platform)}</kbd>}
                   </span>
                 ) : null}
@@ -1801,7 +1820,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             }}
           >
             <input
-              aria-label={`Rename thread ${thread.session.title}`}
+              aria-label={t("threads.row.renameLabel", { title: thread.session.title })}
               className="workspace-rename__input"
               // Mounts when a rename starts, including after the sidebar or a
               // collapsed group opens to reveal the row.
@@ -1822,13 +1841,13 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
                 type="button"
                 onClick={threadMenu.cancelRename}
               >
-                Cancel
+                {t("threads.common.cancel")}
               </button>
               <button
                 className="workspace-rename__button workspace-rename__button--primary"
                 type="submit"
               >
-                Save
+                {t("threads.common.save")}
               </button>
             </div>
           </form>
@@ -1838,7 +1857,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             className="session-tree__children"
             data-parent-session-id={thread.session.id}
             role="group"
-            aria-label={`Children of ${thread.session.title}`}
+            aria-label={t("threads.row.children", { title: thread.session.title })}
           >
             {children.map((child) => (
               <HistoryThreadRow

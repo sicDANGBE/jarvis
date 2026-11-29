@@ -13,6 +13,7 @@ import type {
   WorktreeRecord,
 } from "../../../../contracts/desktop-state";
 import type { PiDesktopApi } from "../../../../contracts/ipc";
+import { useTranslation } from "../../../i18n";
 
 interface UseWorkspaceMenuParams {
   readonly api: PiDesktopApi | undefined;
@@ -52,6 +53,7 @@ export interface WorkspaceMenuState {
 
 export function useWorkspaceMenu(params: UseWorkspaceMenuParams): WorkspaceMenuState {
   const { api, setSnapshot, updateSnapshot } = params;
+  const { t } = useTranslation();
 
   const [workspaceMenuId, setWorkspaceMenuId] = useState<string | null>(null);
   const [workspaceRenameId, setWorkspaceRenameId] = useState<string | null>(null);
@@ -142,7 +144,7 @@ export function useWorkspaceMenu(params: UseWorkspaceMenuParams): WorkspaceMenuS
 
   const removeWorkspace = (workspace: WorkspaceRecord) => {
     const confirmed = window.confirm(
-      `Remove ${workspace.name} from Jarvis? This will not delete any files.`,
+      t("threads.workspace.confirmRemove", { name: workspace.name }),
     );
     setWorkspaceMenuId(null);
     setWorkspaceRenameId(null);
@@ -174,7 +176,7 @@ export function useWorkspaceMenu(params: UseWorkspaceMenuParams): WorkspaceMenuS
 
   const removeWorktree = (workspaceId: string, worktree: WorktreeRecord) => {
     const confirmed = window.confirm(
-      `Remove worktree ${worktree.name}? This removes the git worktree from disk.`,
+      t("threads.workspace.confirmRemoveWorktree", { name: worktree.name }),
     );
     if (!confirmed || !api) {
       return;

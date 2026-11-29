@@ -7,12 +7,13 @@ Inventaire de ce qui existe dans le code aujourd'hui, écran par écran. Légend
 - 📐 **Spécifié** : décrit dans la [spécification](specification.md), sans code.
 
 > **Langue de l'interface.** Le **français est la langue par défaut** (décision D2), quelle que
-> soit la langue du système ; l'anglais et le chinois restent proposés dans **Apparence**. Le
-> catalogue français ([`fr.ts`](../apps/desktop/src/i18n/messages/fr.ts)) couvre toutes les clés,
-> mais une partie de l'interface (barre latérale, conversation, atelier) a encore des textes écrits
-> en dur en anglais : leur passage au catalogue est suivi dans l'issue
-> [#8](https://github.com/sicDANGBE/jarvis/issues/8). Les libellés anglais cités ci-dessous sont
-> ceux de ces écrans.
+> soit la langue du système ; l'anglais reste proposé dans **Apparence** (le chinois a été retiré).
+> Tous les écrans passent par les catalogues
+> ([`fr.ts`](../apps/desktop/src/i18n/messages/fr.ts), [`en.ts`](../apps/desktop/src/i18n/messages/en.ts)),
+> et le test `renderer-copy` refuse un nouveau texte en dur. Les dialogues natifs, notifications
+> et menus du process main suivent la langue de l'interface
+> ([`main-messages.ts`](../apps/desktop/electron/i18n/main-messages.ts), garde `main-copy`). Les
+> libellés anglais cités ci-dessous sont ceux de la version anglaise.
 
 ## Structure générale de la fenêtre
 
@@ -146,7 +147,7 @@ Code : [`src/features/settings`](../apps/desktop/src/features/settings). Rubriqu
 | Rubrique                                               | Contenu                                                                                                                                                                                                                                                                  | État |
 | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
 | General                                                | Portée des réglages de modèle (globale ou par dépôt), commandes `/` des compétences, shell du terminal                                                                                                                                                                   | ✅   |
-| Appearance                                             | Langue (système, anglais, chinois), thème clair/sombre, palettes de couleurs                                                                                                                                                                                             | ✅   |
+| Appearance                                             | Langue (système, français, anglais), thème clair/sombre, palettes de couleurs                                                                                                                                                                                            | ✅   |
 | Notifications                                          | Fin de tâche en arrière-plan, échecs, demandes d'action ; accès aux notifications (écran pensé pour macOS)                                                                                                                                                               | ✅   |
 | Application                                            | Réglages administrés (accès Internet, envoi des traces) avec provenance et verrou ; formulaire de `jarvis-config.json` (tuiles, étiquettes, interrupteurs, listes ; JSON avancé), validé, réservé au développement et à l'administrateur, sauvegarde `.bak`, redémarrage | ✅   |
 | Coffre-fort                                            | Secrets de l'utilisateur (nom et date, jamais la valeur) et autorisations d'usage révocables                                                                                                                                                                             | ✅   |

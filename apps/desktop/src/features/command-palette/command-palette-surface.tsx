@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import type { WorkspaceRecord, WorkspaceSessionTarget } from "../../../contracts/desktop-state";
 import type { PiDesktopApi } from "../../../contracts/ipc";
 import { sessionLastInteractedAt } from "../../../contracts/thread-recency";
+import { useTranslation, type MessageKey } from "../../i18n";
 import { formatRelativeTime } from "../../lib/string-utils";
 import { ChatIcon, FileIcon, FolderIcon, ModelIcon } from "../../ui/icons";
 import type { ComposerModelOption } from "../conversation/composer-commands";
@@ -52,6 +53,18 @@ interface CommandPaletteSurfaceProps {
   readonly onSelectModel: (provider: string, modelId: string) => void;
 }
 
+/** Section and filter labels by id; palette-sections keeps the English ones for its specs. */
+const SECTION_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
+  all: "commandPalette.section.all",
+  chats: "commandPalette.section.chats",
+  workspaces: "commandPalette.section.workspaces",
+  actions: "commandPalette.section.actions",
+  recents: "commandPalette.section.recents",
+  "open-files": "commandPalette.section.openFiles",
+  files: "commandPalette.section.files",
+  models: "commandPalette.models.section",
+};
+
 type FileListing =
   | { readonly status: "loading" }
   | { readonly status: "ready"; readonly files: readonly string[] }
@@ -73,6 +86,13 @@ export function CommandPaletteSurface({
   onOpenFile,
   onSelectModel,
 }: CommandPaletteSurfaceProps) {
+  const { t, locale } = useTranslation();
+  const translateLabel = <T extends { readonly id: string; readonly label: string }>(
+    entry: T,
+  ): T => {
+    const labelKey = SECTION_LABEL_KEYS[entry.id];
+    return labelKey ? { ...entry, label: t(labelKey) } : entry;
+  };
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<CommandFilter>("all");
   const [listing, setListing] = useState<FileListing>({ status: "loading" });
@@ -118,7 +138,11 @@ export function CommandPaletteSurface({
         .filter(Boolean)
         .join(" · "),
       icon: <ChatIcon />,
-      hint: isCurrent ? "Current" : thread.session.status === "running" ? "Running" : undefined,
+      hint: isCurrent
+        ? t("commandPalette.hint.currentThread")
+        : thread.session.status === "running"
+          ? t("commandPalette.hint.running")
+          : undefined,
       run: () => {
         onClose();
         onOpenThread(target);
@@ -153,8 +177,10 @@ export function CommandPaletteSurface({
   let sections: readonly PaletteSection[];
   let emptyText: string;
   if (mode === "files") {
-    label = "Go to file";
-    placeholder = fileScope ? `Search files in ${fileScope.label}` : "Search files";
+    label = t("commandPalette.files.label");
+    placeholder = fileScope
+      ? t("commandPalette.files.placeholderIn", { name: fileScope.label })
+      : t("commandPalette.files.placeholder");
     sections =
       fileScope && files
         ? buildFileSections({
@@ -177,19 +203,21 @@ export function CommandPaletteSurface({
           })
         : [];
     emptyText = !fileScope
-      ? "Open a thread to search its files."
+      ? t("commandPalette.files.noThread")
       : listing.status === "loading"
-        ? "Loading files…"
+        ? t("commandPalette.files.loading")
         : listing.status === "error"
-          ? "Couldn't load files."
+          ? t("commandPalette.files.error")
           : query !== fileQuery
-            ? "Searching…"
+            ? t("commandPalette.files.searching")
             : query.trim()
-              ? "No matching files."
-              : `Type to search ${(files?.length ?? 0).toLocaleString()} files.`;
+              ? t("commandPalette.files.noMatches")
+              : t("commandPalette.files.typeToSearch", {
+                  files: (files?.length ?? 0).toLocaleString(locale),
+                });
   } else if (mode === "models") {
-    label = "Switch model";
-    placeholder = "Switch model";
+    label = t("commandPalette.models.label");
+    placeholder = label;
     sections = buildListSection({
       id: "models",
       label: "Models",
@@ -201,7 +229,7 @@ export function CommandPaletteSurface({
         hint:
           option.providerId === modelScope?.currentProvider &&
           option.modelId === modelScope.currentModelId
-            ? "Current"
+            ? t("commandPalette.hint.currentModel")
             : undefined,
         run: () => {
           onClose();
@@ -209,10 +237,12 @@ export function CommandPaletteSurface({
         },
       })),
     });
-    emptyText = modelScope?.options.length ? "No matching models." : "No models available.";
+    emptyText = modelScope?.options.length
+      ? t("commandPalette.models.noMatches")
+      : t("commandPalette.models.none");
   } else {
-    label = "Command palette";
-    placeholder = "Search chats, workspaces and actions";
+    label = t("commandPalette.commands.label");
+    placeholder = t("commandPalette.commands.placeholder");
     sections = buildCommandSections({
       query,
       filter,
@@ -220,18 +250,20 @@ export function CommandPaletteSurface({
       workspaces: workspaceCandidates,
       actions: actionCandidates,
     });
-    emptyText = query.trim() ? "No matches." : "Nothing here yet.";
+    emptyText = query.trim()
+      ? t("commandPalette.commands.noMatches")
+      : t("commandPalette.commands.empty");
   }
 
   return (
     <CommandPalette
       activeFilter={mode === "commands" ? filter : undefined}
       emptyText={emptyText}
-      filters={mode === "commands" ? COMMAND_FILTERS : undefined}
+      filters={mode === "commands" ? COMMAND_FILTERS.map(translateLabel) : undefined}
       label={label}
       placeholder={placeholder}
       query={query}
-      sections={sections}
+      sections={sections.map(translateLabel)}
       settling={mode === "files" && query !== fileQuery}
       onBack={mode === "models" ? () => onModeChange("commands") : undefined}
       onClose={onClose}

@@ -39,10 +39,10 @@ export function OpenInEditorButton({ state, onOpenFolder }: OpenInEditorButtonPr
       <button
         aria-expanded={state.menuOpen}
         aria-haspopup="menu"
-        aria-label="Choose editor"
+        aria-label={t("threads.editor.choose")}
         className="open-in-editor__trigger"
         data-testid="open-in-editor-menu-trigger"
-        title="Choose editor"
+        title={t("threads.editor.choose")}
         type="button"
         onClick={state.toggleMenu}
       >
@@ -52,11 +52,11 @@ export function OpenInEditorButton({ state, onOpenFolder }: OpenInEditorButtonPr
         <div className="open-in-editor__menu" data-testid="open-in-editor-menu" role="menu">
           {state.loading ? (
             <p className="open-in-editor__empty" data-testid="open-in-editor-loading">
-              Looking for editors…
+              {t("editor.looking")}
             </p>
           ) : state.editors.length === 0 ? (
             <p className="open-in-editor__empty" data-testid="open-in-editor-empty">
-              No supported editor found on this computer.
+              {t("threads.editor.none")}
             </p>
           ) : (
             state.editors.map((editor) => (
@@ -97,7 +97,7 @@ export function OpenInEditorButton({ state, onOpenFolder }: OpenInEditorButtonPr
                 onOpenFolder();
               }}
             >
-              <span className="open-in-editor__item-label">Open folder</span>
+              <span className="open-in-editor__item-label">{t("threads.openFolder")}</span>
             </button>
           ) : null}
           {state.error ? <p className="open-in-editor__error">{state.error}</p> : null}

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import type { HostUiResponse } from "@jarvis/session-driver";
+import { useTranslation } from "../../i18n";
 import { trapDialogFocus } from "../../ui/dialog-focus";
 import { focusComposerAfter } from "./focus-composer";
 import { ChevronDownIcon, ChevronRightIcon, CloseIcon } from "../../ui/icons";
@@ -10,7 +11,6 @@ import type {
 
 const ANSI_ESCAPE_PATTERN = /\u001B\[[0-?]*[ -/]*[@-~]/g;
 const DOCK_SEGMENT_SEPARATOR = "--------------------";
-const GENERIC_ACTIVE_LABEL = "Extension UI active";
 
 interface ExtensionDockBlock {
   readonly key: string;
@@ -18,6 +18,7 @@ interface ExtensionDockBlock {
 }
 
 export interface ExtensionDockModel {
+  /** Empty when no status or widget line has text; the dock then shows a generic label. */
   readonly summaryText: string;
   readonly bodyText: string;
   /** The widget lines alone: a hidden dock shows again when these change, not on a status tick. */
@@ -101,6 +102,8 @@ export function ExtensionDock({
   readonly onToggle: () => void;
   readonly onDismiss?: () => void;
 }) {
+  const { t } = useTranslation();
+  const summaryText = dock.summaryText || t("extensions.dock.activeFallback");
   return (
     <div
       className={`extension-dock ${expanded ? "extension-dock--expanded" : ""}`}
@@ -112,12 +115,12 @@ export function ExtensionDock({
           aria-expanded={expanded}
           className="extension-dock__toggle"
           data-testid="extension-dock-toggle"
-          title={dock.summaryText}
+          title={summaryText}
           type="button"
           onClick={onToggle}
         >
           <span className="extension-dock__summary" data-testid="extension-dock-summary">
-            {dock.summaryText}
+            {summaryText}
           </span>
           <span className="extension-dock__chevron" aria-hidden="true">
             {expanded ? <ChevronDownIcon /> : <ChevronRightIcon />}
@@ -125,10 +128,10 @@ export function ExtensionDock({
         </button>
         {onDismiss ? (
           <button
-            aria-label="Hide extension status"
+            aria-label={t("extensions.dock.hide")}
             className="extension-dock__dismiss icon-button"
             data-testid="extension-dock-dismiss"
-            title="Hide until the extension changes it"
+            title={t("extensions.dock.hideTitle")}
             type="button"
             onClick={(event) => focusComposerAfter(event.currentTarget, onDismiss)}
           >
@@ -156,6 +159,7 @@ export function ExtensionDialog({
   readonly dialog: SessionExtensionDialogRecord;
   readonly onRespond: (response: HostUiResponse) => void;
 }) {
+  const { t } = useTranslation();
   const [draft, setDraft] = useState("");
   const titleId = useId();
   const bodyId = useId();
@@ -254,7 +258,7 @@ export function ExtensionDialog({
           <input
             autoFocus
             className="skills-search"
-            placeholder={dialog.placeholder ?? "Enter a value"}
+            placeholder={dialog.placeholder ?? t("extensions.dialog.placeholder")}
             value={draft}
             onChange={(event) => setDraft(event.target.value)}
           />
@@ -277,7 +281,7 @@ export function ExtensionDialog({
             type="button"
             onClick={respondWithCancel}
           >
-            Cancel
+            {t("extensions.dialog.cancel")}
           </button>
           {dialog.kind === "confirm" ? (
             <button
@@ -286,7 +290,7 @@ export function ExtensionDialog({
               type="button"
               onClick={respondWithSubmit}
             >
-              Confirm
+              {t("extensions.dialog.confirm")}
             </button>
           ) : null}
           {dialog.kind === "input" || dialog.kind === "editor" ? (
@@ -296,7 +300,7 @@ export function ExtensionDialog({
               type="button"
               onClick={respondWithSubmit}
             >
-              Submit
+              {t("extensions.dialog.submit")}
             </button>
           ) : null}
         </div>
@@ -336,7 +340,7 @@ function resolveDockSummaryText(
     }
   }
 
-  return GENERIC_ACTIVE_LABEL;
+  return "";
 }
 
 function buildDockBodyText(

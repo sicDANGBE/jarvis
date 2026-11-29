@@ -82,6 +82,14 @@ français.
 **Précisions (2026-11-26).** On **garde le catalogue anglais** pour le moment, à côté du
 français par défaut. Le catalogue `zh-CN` n'a plus d'usage.
 
+**Mise en œuvre (2026-11-29).** Le catalogue `zh-CN` est retiré. Tous les écrans du renderer
+passent par les catalogues (garde `renderer-copy` étendue à tout `src/app` et `src/features`). Le
+process main a son propre petit catalogue
+([`electron/i18n/main-messages.ts`](../apps/desktop/electron/i18n/main-messages.ts)) pour les
+dialogues natifs, notifications et menus ; il suit la langue que le renderer lui transmet, et la
+garde `main-copy` y refuse un texte en dur. Restent en anglais : les messages d'erreur levés par
+le process main et les descriptions d'outils données à l'agent (issue #9).
+
 **À préciser.** Le maintien ou non d'un sélecteur de langue dans les réglages.
 
 ## D3 — Mode développeur

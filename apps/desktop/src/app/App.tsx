@@ -13,6 +13,12 @@ import {
 } from "../../contracts/scheduled-tasks";
 import { updateSnapshot, useDesktopAppState } from "./desktop-app-state";
 import { DesktopStartupSurface, toStartupSurfaceState } from "./desktop-recovery";
+import {
+  CheckoutUnavailableNotice,
+  EmptyWorkspaceCanvas,
+  SchemaSkewNotice,
+  StartupDiagnosticsNotice,
+} from "./app-notices";
 import { buildFileWorkbenchContexts } from "./file-workbench-contexts";
 import { canTogglePrimarySidebar } from "./app-shell-utils";
 import { useDesktopCommands } from "./use-desktop-commands";
@@ -1054,22 +1060,7 @@ export default function App() {
           ) : null}
         </Topbar>
 
-        {snapshot.startupDiagnostics.length > 0 ? (
-          <div className="startup-diagnostics" role="status" data-testid="startup-diagnostics">
-            <strong>Some saved workspaces could not be refreshed.</strong>
-            <span>
-              {snapshot.startupDiagnostics
-                .map((diagnostic) => {
-                  const workspaceName = diagnostic.workspacePath
-                    ?.split(/[\\/]/)
-                    .filter(Boolean)
-                    .at(-1);
-                  return workspaceName ? `${workspaceName} is unavailable.` : diagnostic.message;
-                })
-                .join(" ")}
-            </span>
-          </div>
-        ) : null}
+        <StartupDiagnosticsNotice diagnostics={snapshot.startupDiagnostics} />
 
         <>
           {snapshot.activeView === "scheduled" ? (
@@ -1140,37 +1131,16 @@ export default function App() {
                 onSubmit={newThread.startThread}
               />
             ) : (
-              <section className="canvas canvas--empty">
-                <div className="empty-panel">
-                  <div className="session-header__eyebrow">Workspace</div>
-                  <h1>Open a folder to start</h1>
-                  <p>Add a project folder before creating a new thread.</p>
-                </div>
-              </section>
+              <EmptyWorkspaceCanvas bodyKey="app.empty.addFolderFirst" />
             )
           ) : selectedWorkspace && selectedSession ? (
             <>
               <section className="canvas canvas--thread">
                 <div className="conversation conversation--thread">
                   {showSchemaSkewNotice ? (
-                    <div
-                      className="schema-skew-notice"
-                      role="status"
-                      data-testid="schema-skew-notice"
-                    >
-                      <span className="schema-skew-notice__text">
-                        This session was written by a newer version of pi — some content may not
-                        display. Update Jarvis (or open it with the pi CLI) to see everything.
-                      </span>
-                      <button
-                        type="button"
-                        className="schema-skew-notice__dismiss"
-                        aria-label="Dismiss notice"
-                        onClick={() => dismissSchemaSkewNotice(selectedSessionKey)}
-                      >
-                        Dismiss
-                      </button>
-                    </div>
+                    <SchemaSkewNotice
+                      onDismiss={() => dismissSchemaSkewNotice(selectedSessionKey)}
+                    />
                   ) : null}
 
                   <ConversationTimeline
@@ -1308,37 +1278,23 @@ export default function App() {
               ) : null}
             </>
           ) : selectedWorkspace ? (
-            <section className="canvas canvas--empty">
-              <div className="empty-panel">
-                <div className="session-header__eyebrow">Workspace</div>
-                <h1>{selectedWorkspace.name}</h1>
-                <p>Create a thread for this folder, then jump between sessions from the sidebar.</p>
-                <div className="empty-panel__actions">
-                  <button
-                    className="button button--primary"
-                    type="button"
-                    onClick={() =>
-                      newThread.openSurface(
-                        selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id,
-                      )
-                    }
-                  >
-                    <NewThreadLabel />
-                  </button>
-                </div>
+            <EmptyWorkspaceCanvas title={selectedWorkspace.name} bodyKey="app.empty.createThread">
+              <div className="empty-panel__actions">
+                <button
+                  className="button button--primary"
+                  type="button"
+                  onClick={() =>
+                    newThread.openSurface(
+                      selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id,
+                    )
+                  }
+                >
+                  <NewThreadLabel />
+                </button>
               </div>
-            </section>
+            </EmptyWorkspaceCanvas>
           ) : (
-            <section className="canvas canvas--empty">
-              <div className="empty-panel">
-                <div className="session-header__eyebrow">Workspace</div>
-                <h1>Open a folder to start</h1>
-                <p>
-                  Add project folders, group sessions under them, and jump between threads from the
-                  sidebar.
-                </p>
-              </div>
-            </section>
+            <EmptyWorkspaceCanvas bodyKey="app.empty.noFolders" />
           )}
         </>
         {sidePanelVisible && selectedWorkspace && selectedSession ? (
@@ -1403,9 +1359,7 @@ export default function App() {
                       workspace={filesWorkspace}
                     />
                   ) : (
-                    <p className="workbench__unavailable" role="status">
-                      This file checkout is unavailable.
-                    </p>
+                    <CheckoutUnavailableNotice />
                   ),
                 terminal: () => (
                   <TerminalPanel

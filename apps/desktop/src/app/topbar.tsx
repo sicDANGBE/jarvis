@@ -52,7 +52,7 @@ export function Topbar({
           className="topbar__workspace"
           title={checkoutLabel ? `${rootWorkspace?.name ?? ""} · ${checkoutLabel}` : undefined}
         >
-          {rootWorkspace ? rootWorkspace.name : "Open a folder to begin"}
+          {rootWorkspace ? rootWorkspace.name : t("newThread.openFolder")}
         </span>
         {sessionTitle ? (
           <>
@@ -80,7 +80,7 @@ export function Topbar({
           <div className="shortcut-tooltip-wrap topbar__tooltip-wrap">
             <button
               type="button"
-              aria-label="Toggle side panel"
+              aria-label={t("app.topbar.toggleSidePanel")}
               aria-pressed={panelVisible}
               aria-controls="task-workbench"
               data-testid="toggle-side-panel"
@@ -91,7 +91,9 @@ export function Topbar({
               <SidePanelIcon />
             </button>
             <span className="shortcut-tooltip topbar__tooltip" role="tooltip">
-              <span>{panelVisible ? "Hide side panel" : "Show side panel"}</span>
+              <span>
+                {panelVisible ? t("app.topbar.hideSidePanel") : t("app.topbar.showSidePanel")}
+              </span>
               <kbd>{getSidePanelToggleShortcutLabel(api.platform)}</kbd>
             </span>
           </div>

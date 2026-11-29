@@ -88,6 +88,9 @@ export function CustomizePage({
     [extensions, normalizedQuery],
   );
 
+  const searchLabel =
+    tab === "skills" ? t("extensions.searchSkills") : t("extensions.searchExtensions");
+
   const handleTabKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
     event.preventDefault();
@@ -156,8 +159,8 @@ export function CustomizePage({
           <label className="resource-search">
             <SearchIcon />
             <input
-              aria-label={`Search ${tab}`}
-              placeholder={`Search ${tab}`}
+              aria-label={searchLabel}
+              placeholder={searchLabel}
               spellCheck={false}
               type="search"
               value={query}
@@ -179,9 +182,7 @@ export function CustomizePage({
           {!workspace ? (
             <div className="settings-group resource-empty">
               <div className="resource-empty__title">{t("customize.openFolderFirst")}</div>
-              <p className="resource-empty__body">
-                Skills and extensions are discovered per workspace, plus your user folders.
-              </p>
+              <p className="resource-empty__body">{t("extensions.noWorkspaceBody")}</p>
             </div>
           ) : tab === "skills" ? (
             <SkillsTab

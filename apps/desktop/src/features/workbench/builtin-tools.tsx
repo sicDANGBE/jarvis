@@ -1,11 +1,14 @@
 import type { ComponentType, ReactNode } from "react";
 import { BUILTIN_TOOL_KINDS, type BuiltinToolKind } from "../../../contracts/workbench";
+import type { MessageKey } from "../../i18n";
 import { DiffIcon, FileIcon, TerminalIcon } from "../../ui/icons";
 
 interface BuiltinToolDefinition {
+  /** English name, for surfaces that do not read the catalogs yet. */
   readonly label: string;
+  readonly labelKey: MessageKey;
   /** Shown in the tool chooser. */
-  readonly description: string;
+  readonly descriptionKey: MessageKey;
   readonly Icon: ComponentType;
   /** Key that toggles the tool with the platform modifier, when it has one. */
   readonly shortcutKey?: string;
@@ -13,16 +16,23 @@ interface BuiltinToolDefinition {
 
 /** Presentation for every built-in tool; a missing kind fails the build. */
 export const BUILTIN_TOOLS = {
-  files: { label: "Files", description: "Browse files in this checkout", Icon: FileIcon },
+  files: {
+    label: "Files",
+    labelKey: "workbench.tools.files.label",
+    descriptionKey: "workbench.tools.files.description",
+    Icon: FileIcon,
+  },
   changes: {
     label: "Review",
-    description: "Review uncommitted, branch or turn changes",
+    labelKey: "workbench.review.title",
+    descriptionKey: "workbench.tools.changes.description",
     Icon: DiffIcon,
     shortcutKey: "R",
   },
   terminal: {
     label: "Terminal",
-    description: "Run commands in this task's checkout",
+    labelKey: "workbench.tools.terminal.label",
+    descriptionKey: "workbench.tools.terminal.description",
     Icon: TerminalIcon,
     shortcutKey: "J",
   },

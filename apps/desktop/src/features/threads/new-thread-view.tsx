@@ -156,10 +156,7 @@ export function NewThreadView({
         <div className="empty-panel">
           <div className="session-header__eyebrow">{t("nav.newThread")}</div>
           <h1>{t("newThread.openFolder")}</h1>
-          <p>
-            Select a repository from the sidebar first, then start a local or worktree-backed
-            thread.
-          </p>
+          <p>{t("threads.newThread.selectRepository")}</p>
         </div>
       </section>
     );
@@ -175,7 +172,7 @@ export function NewThreadView({
           <div className="new-thread__eyebrow">{t("nav.newThread")}</div>
           <h1 className="new-thread__title">{t("newThread.title")}</h1>
           <label className="new-thread__workspace-picker">
-            <span className="sr-only">Workspace</span>
+            <span className="sr-only">{t("threads.newThread.workspace")}</span>
             <select
               className="new-thread__workspace"
               value={workspace.id}
@@ -309,16 +306,16 @@ function NewThreadComposerFooter({
                 type="button"
                 onClick={() => onSelectEnvironment("local")}
               >
-                <span>{remote ? remote.host : "Local"}</span>
+                <span>{remote ? remote.host : t("threads.newThread.local")}</span>
               </button>
               <button
                 className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
                 disabled={Boolean(remote)}
-                title={remote ? "Remote worktree creation is not available yet" : undefined}
+                title={remote ? t("threads.newThread.remoteWorktreeUnavailable") : undefined}
                 type="button"
                 onClick={() => onSelectEnvironment("worktree")}
               >
-                <span>Worktree</span>
+                <span>{t("threads.worktree")}</span>
               </button>
             </div>
             <span className="new-thread__hint-separator">·</span>

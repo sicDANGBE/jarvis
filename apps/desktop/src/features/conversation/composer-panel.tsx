@@ -202,7 +202,7 @@ export function ComposerPanel({
           selectedMentionIndex={selectedMentionIndex}
           onSelectMention={onSelectMention}
           onEnableMentionExtension={onEnableMentionExtension}
-          textareaLabel="Composer"
+          textareaLabel={t("conversation.composer.label")}
           textareaTestId="composer"
           textareaPlaceholder={t("composer.placeholder")}
           pinnedCards={pinnedCards}
@@ -233,7 +233,7 @@ export function ComposerPanel({
                 </div>
                 <div className="composer__actions">
                   <button
-                    aria-label="Attach files"
+                    aria-label={t("composer.attachFiles")}
                     className="icon-button composer__attach"
                     type="button"
                     onClick={onPickAttachments}
@@ -241,7 +241,11 @@ export function ComposerPanel({
                     <PlusIcon />
                   </button>
                   <button
-                    aria-label={primaryActionIsStop ? "Stop run" : "Send message"}
+                    aria-label={
+                      primaryActionIsStop
+                        ? t("conversation.composer.stopRun")
+                        : t("conversation.composer.sendMessage")
+                    }
                     className="button button--primary button--cta-icon"
                     data-testid="send"
                     type="button"
@@ -262,11 +266,11 @@ export function ComposerPanel({
       {preparingTaskDraft ? (
         <div className="composer__footer-row">
           <p className="composer__hint" role="status" data-testid="composer-prepare-task-status">
-            Preparing task… Your current draft is saved before opening it.
+            {t("conversation.composer.preparingTask")}
           </p>
           {selectedSession.status === "running" ? (
             <button
-              aria-label="Stop run"
+              aria-label={t("conversation.composer.stopRun")}
               className="button button--primary button--cta-icon"
               data-testid="stop-while-preparing-task"
               onClick={onStop}

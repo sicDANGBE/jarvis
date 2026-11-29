@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
+import { useTranslation } from "../../i18n";
 import { SettingsSwitch } from "../settings/settings-controls";
 
 /** Drill-in page for one skill or extension, in the style of Codex's Hooks detail. */
@@ -24,6 +25,7 @@ export function ResourceDetail({
   readonly onBack: () => void;
   readonly children: ReactNode;
 }) {
+  const { t } = useTranslation();
   const backButtonRef = useRef<HTMLButtonElement>(null);
   useEffect(() => {
     // The row that opened this page is gone, so keyboard focus starts here instead of the body.
@@ -62,7 +64,7 @@ export function ResourceDetail({
           <SettingsSwitch
             checked={enabled}
             disabled={!onToggle}
-            label="Enabled"
+            label={t("extensions.enabled")}
             onChange={(next) => onToggle?.(next)}
           />
         </div>

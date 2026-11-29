@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from "react";
 import type { SessionTranscriptPin } from "@jarvis/session-driver";
 import type { TranscriptMessage } from "../../../contracts/timeline-types";
 import { ExtensionCardItem, type RunExtensionAction } from "../conversation/extension-card";
+import { useTranslation } from "../../i18n";
 import { ChevronDownIcon, ChevronRightIcon, CloseIcon } from "../../ui/icons";
 import { focusComposerAfter } from "./focus-composer";
 import { splitPinnedCards, visiblePinnedCards, type PinnedCard } from "./pinned-cards-model";
@@ -70,6 +71,7 @@ export function PinnedCards({
   readonly onDismiss: (pin: PinnedCard) => void;
   readonly onAction: RunExtensionAction;
 }) {
+  const { t } = useTranslation();
   if (pins.length === 0) return null;
   return (
     <div className="pinned-cards" data-testid="pinned-cards">
@@ -87,10 +89,14 @@ export function PinnedCards({
                 {canCollapse ? (
                   <button
                     aria-expanded={!collapsed}
-                    aria-label={`${collapsed ? "Expand" : "Collapse"} ${pin.card.title}`}
+                    aria-label={
+                      collapsed
+                        ? t("extensions.pin.expandCard", { title: pin.card.title })
+                        : t("extensions.pin.collapseCard", { title: pin.card.title })
+                    }
                     className="pinned-card__control icon-button"
                     data-testid="pinned-card-toggle"
-                    title={collapsed ? "Expand" : "Collapse"}
+                    title={collapsed ? t("extensions.pin.expand") : t("extensions.pin.collapse")}
                     type="button"
                     onClick={() => onToggle(pin)}
                   >
@@ -98,10 +104,10 @@ export function PinnedCards({
                   </button>
                 ) : null}
                 <button
-                  aria-label={`Hide ${pin.card.title}`}
+                  aria-label={t("extensions.pin.hideCard", { title: pin.card.title })}
                   className="pinned-card__control icon-button"
                   data-testid="pinned-card-dismiss"
-                  title="Hide until it changes"
+                  title={t("extensions.pin.hideTitle")}
                   type="button"
                   onClick={(event) => focusComposerAfter(event.currentTarget, () => onDismiss(pin))}
                 >

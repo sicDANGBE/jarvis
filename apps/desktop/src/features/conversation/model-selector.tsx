@@ -44,8 +44,8 @@ export function ModelSelector({
   disabled,
   dropdownPlacement = "above",
   showEmptyModelControl = false,
-  unselectedModelLabel = "Choose model",
-  emptyModelLabel = "Choose model",
+  unselectedModelLabel,
+  emptyModelLabel,
   emptyModelTitle = MODEL_OPTIONS_EMPTY_TITLE,
   onSetModel,
   onSetThinking,
@@ -80,8 +80,8 @@ export function ModelSelector({
     provider && modelId
       ? `${provider}:${modelId}`
       : hasAvailableModelOptions
-        ? unselectedModelLabel
-        : emptyModelLabel;
+        ? (unselectedModelLabel ?? t("conversation.model.choose"))
+        : (emptyModelLabel ?? t("conversation.model.choose"));
   const noMatchingModels =
     hasAvailableModelOptions && modelFilter.trim().length > 0 && groupedModels.length === 0;
 
@@ -135,7 +135,7 @@ export function ModelSelector({
               <div className="model-selector__filter">
                 <input
                   className="model-selector__filter-input"
-                  placeholder="Filter models..."
+                  placeholder={t("conversation.model.filter")}
                   value={modelFilter}
                   onChange={(e) => setModelFilter(e.target.value)}
                   autoFocus
@@ -160,7 +160,9 @@ export function ModelSelector({
                       >
                         <span className="model-selector__item-label">{option.label}</span>
                         {isActive ? (
-                          <span className="model-selector__item-meta">active</span>
+                          <span className="model-selector__item-meta">
+                            {t("conversation.model.active")}
+                          </span>
                         ) : null}
                       </button>
                     );
@@ -170,10 +172,12 @@ export function ModelSelector({
               {groupedModels.length === 0 ? (
                 <>
                   <div className="model-selector__group-title">
-                    {noMatchingModels ? "No matching models" : emptyModelTitle}
+                    {noMatchingModels ? t("conversation.model.noMatch") : emptyModelTitle}
                   </div>
                   {noMatchingModels ? (
-                    <div className="model-selector__empty">Try a different filter.</div>
+                    <div className="model-selector__empty">
+                      {t("conversation.model.tryDifferentFilter")}
+                    </div>
                   ) : null}
                 </>
               ) : null}
@@ -186,7 +190,7 @@ export function ModelSelector({
           <button
             className="model-selector__badge"
             type="button"
-            aria-label="Thinking level"
+            aria-label={t("conversation.model.thinkingLevel")}
             disabled={disabled}
             onClick={() => setOpen(open === "thinking" ? "none" : "thinking")}
           >
@@ -201,7 +205,9 @@ export function ModelSelector({
               className={`model-selector__dropdown ${dropdownPlacement === "below" ? "model-selector__dropdown--below" : ""}`}
               onWheel={(event) => event.stopPropagation()}
             >
-              <div className="model-selector__group-title">Thinking Level</div>
+              <div className="model-selector__group-title">
+                {t("conversation.model.thinkingLevelTitle")}
+              </div>
               {THINKING_OPTIONS.map((option) => {
                 const isActive = option.value === thinkingLevel;
                 return (

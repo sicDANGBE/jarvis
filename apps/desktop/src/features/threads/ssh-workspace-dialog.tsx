@@ -3,6 +3,10 @@ import { createPortal } from "react-dom";
 import { sshWorkspaceUri } from "@jarvis/session-driver";
 import type { PiDesktopApi } from "../../../contracts/ipc";
 import type { SshDirectoryListing } from "../../../contracts/ssh";
+import { useTranslation } from "../../i18n";
+
+/** An example absolute path, not copy: it reads the same in every language. */
+const REMOTE_PATH_EXAMPLE = "/root/project";
 
 export function SshWorkspaceDialog({
   onConnect,
@@ -13,6 +17,7 @@ export function SshWorkspaceDialog({
   readonly onClose: () => void;
   readonly api: Pick<PiDesktopApi, "listSshHosts" | "browseSshDirectory">;
 }) {
+  const { t } = useTranslation();
   const [host, setHost] = useState("");
   const [path, setPath] = useState("");
   const [busy, setBusy] = useState(false);
@@ -61,8 +66,7 @@ export function SshWorkspaceDialog({
     setError("");
     setBusy(true);
     try {
-      if (!path.trim().startsWith("/"))
-        throw new Error("Enter the absolute project path on the remote machine.");
+      if (!path.trim().startsWith("/")) throw new Error(t("threads.ssh.absolutePathRequired"));
       await onConnect(sshWorkspaceUri(host.trim(), path.trim()));
       onClose();
     } catch (failure) {
@@ -82,17 +86,17 @@ export function SshWorkspaceDialog({
         className="ssh-workspace-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label="Connect SSH workspace"
+        aria-label={t("threads.ssh.connectWorkspace")}
         onSubmit={(event) => {
           void submit(event).catch(console.error);
         }}
       >
-        <h2>Connect remote workspace</h2>
-        <p>Choose a host from your SSH config, then select its project folder.</p>
+        <h2>{t("threads.ssh.title")}</h2>
+        <p>{t("threads.ssh.intro")}</p>
         <label>
-          SSH host
+          {t("threads.ssh.host")}
           <select
-            aria-label="SSH host"
+            aria-label={t("threads.ssh.host")}
             autoFocus
             required
             value={host}
@@ -106,7 +110,7 @@ export function SshWorkspaceDialog({
             disabled={busy || loadingHosts}
           >
             <option value="" disabled>
-              {loadingHosts ? "Reading SSH config…" : "Select SSH host"}
+              {loadingHosts ? t("threads.ssh.readingConfig") : t("threads.ssh.selectHost")}
             </option>
             {hosts.map((alias) => (
               <option key={alias} value={alias}>
@@ -115,16 +119,14 @@ export function SshWorkspaceDialog({
             ))}
           </select>
         </label>
-        {!loadingHosts && hosts.length === 0 ? (
-          <p>No named hosts found. Add a Host entry to ~/.ssh/config and reopen this dialog.</p>
-        ) : null}
+        {!loadingHosts && hosts.length === 0 ? <p>{t("threads.ssh.noHosts")}</p> : null}
         <label>
-          Remote project folder
+          {t("threads.ssh.remoteFolder")}
           <input
             required
             value={path}
             onChange={(event) => setPath(event.target.value)}
-            placeholder="/root/project"
+            placeholder={REMOTE_PATH_EXAMPLE}
             disabled={busy || !host || browsing}
           />
         </label>
@@ -137,7 +139,7 @@ export function SshWorkspaceDialog({
               void browse(host, path).catch(console.error);
             }}
           >
-            Browse path
+            {t("threads.ssh.browsePath")}
           </button>
           <button
             type="button"
@@ -147,7 +149,7 @@ export function SshWorkspaceDialog({
               void browse(host, "").catch(console.error);
             }}
           >
-            Home
+            {t("threads.ssh.home")}
           </button>
           <button
             type="button"
@@ -157,12 +159,12 @@ export function SshWorkspaceDialog({
               if (listing?.parent) void browse(host, listing.parent).catch(console.error);
             }}
           >
-            Up
+            {t("threads.ssh.up")}
           </button>
         </div>
-        {browsing ? <p role="status">Reading remote folders…</p> : null}
+        {browsing ? <p role="status">{t("threads.ssh.readingFolders")}</p> : null}
         {listing && !browsing ? (
-          <div className="ssh-workspace-folders" aria-label="Remote folders">
+          <div className="ssh-workspace-folders" aria-label={t("threads.ssh.remoteFolders")}>
             <p className="ssh-workspace-current-path">{listing.path}</p>
             {listing.directories.map((name) => (
               <button
@@ -178,29 +180,22 @@ export function SshWorkspaceDialog({
                 {name}
               </button>
             ))}
-            {listing.directories.length === 0 ? (
-              <p>No subfolders. You can connect to this folder.</p>
-            ) : null}
-            {listing.truncated ? (
-              <p>Showing the first 500 folders. Paste a path to navigate directly.</p>
-            ) : null}
+            {listing.directories.length === 0 ? <p>{t("threads.ssh.noSubfolders")}</p> : null}
+            {listing.truncated ? <p>{t("threads.ssh.truncated")}</p> : null}
           </div>
         ) : null}
-        <p>
-          A small Jarvis host is installed in your remote user directory. Pi and Node.js must
-          already be installed there.
-        </p>
+        <p>{t("threads.ssh.hostNotice")}</p>
         {error ? <p role="alert">{error}</p> : null}
         <div className="ssh-workspace-dialog__actions">
           <button type="button" className="button" disabled={busy} onClick={onClose}>
-            Cancel
+            {t("threads.common.cancel")}
           </button>
           <button
             type="submit"
             className="button button--primary"
             disabled={busy || browsing || !host || !path.trim()}
           >
-            {busy ? "Connecting…" : "Connect"}
+            {busy ? t("threads.ssh.connecting") : t("threads.ssh.connect")}
           </button>
         </div>
       </form>

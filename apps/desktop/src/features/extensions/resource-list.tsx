@@ -1,5 +1,7 @@
 import { useState, type ReactNode } from "react";
+import { useTranslation, type MessageKey, type Translate } from "../../i18n";
 import { SettingsSwitch } from "../settings/settings-controls";
+import { JARVIS_TOOLS_LABEL, PI_ADDONS_LABEL } from "./extension-display";
 
 export interface ResourceListItem {
   readonly id: string;
@@ -16,6 +18,21 @@ export interface ResourceListGroup {
 }
 
 const COLLAPSED_ROW_COUNT = 6;
+
+/** The English group labels double as ids (see extension-display.ts); this is their copy. */
+const GROUP_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
+  Workspace: "extensions.group.workspace",
+  User: "extensions.group.user",
+  "This session": "extensions.group.session",
+  [PI_ADDONS_LABEL]: "extensions.group.piAddons",
+  [JARVIS_TOOLS_LABEL]: "extensions.group.jarvisTools",
+};
+
+/** Translated heading for a source group label; an unknown label is shown as is. */
+export function translateGroupLabel(t: Translate, label: string): string {
+  const key = GROUP_LABEL_KEYS[label];
+  return key ? t(key) : label;
+}
 
 /** Cursor-style groups of Codex-style rows: icon tile, name, one-line description, switch. */
 export function ResourceList({
@@ -58,6 +75,7 @@ function ResourceGroup({
   readonly expanded: boolean;
   readonly onOpen: (id: string) => void;
 }) {
+  const { t } = useTranslation();
   const [showAll, setShowAll] = useState(false);
   const visible = expanded || showAll ? group.items : group.items.slice(0, COLLAPSED_ROW_COUNT);
   const hiddenCount = group.items.length - visible.length;
@@ -65,7 +83,8 @@ function ResourceGroup({
   return (
     <section className="settings-section">
       <h3 className="settings-section__title">
-        {group.label} <span className="resource-list__count">{group.items.length}</span>
+        {translateGroupLabel(t, group.label)}{" "}
+        <span className="resource-list__count">{group.items.length}</span>
       </h3>
       <div className="settings-group">
         {visible.map((item) => (
@@ -87,7 +106,7 @@ function ResourceGroup({
             <SettingsSwitch
               checked={item.enabled}
               disabled={!item.onToggle}
-              label={`Enable ${item.title}`}
+              label={t("extensions.enableItem", { title: item.title })}
               onChange={(enabled) => item.onToggle?.(enabled)}
             />
           </div>
@@ -95,7 +114,7 @@ function ResourceGroup({
       </div>
       {hiddenCount > 0 ? (
         <button className="resource-list__more" type="button" onClick={() => setShowAll(true)}>
-          Show {hiddenCount} more
+          {t("extensions.showMore", { count: hiddenCount })}
         </button>
       ) : null}
     </section>

@@ -47,8 +47,15 @@ const sourceRoot = resolve(__dirname, "../../src");
  */
 const translatedSurfaces = [
   "features/settings",
-  "app/secondary-surface.tsx",
-  "app/secondary-surfaces.tsx",
+  "features/workbench",
+  "features/conversation",
+  "features/conversation/annotations",
+  "features/extensions",
+  "features/scheduled-tasks",
+  "features/network",
+  "features/threads",
+  "features/command-palette",
+  "app",
 ];
 
 async function surfaceFiles(): Promise<readonly string[]> {
