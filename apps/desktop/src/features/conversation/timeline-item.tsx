@@ -610,7 +610,7 @@ function TimelineWorkingItem({ item }: { readonly item: TimelineWorkingIndicator
   );
 }
 
-function formatWorkedDuration(durationMs: number): string {
+export function formatWorkedDuration(durationMs: number): string {
   const totalSeconds = Math.max(1, Math.round(durationMs / 1000));
   if (totalSeconds < 60) {
     return `${totalSeconds}s`;

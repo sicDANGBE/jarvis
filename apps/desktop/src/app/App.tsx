@@ -427,6 +427,12 @@ export default function App() {
   selectedSessionKeyRef.current = selectedSessionKey;
   const selectedWorkspaceRef = useRef(selectedWorkspace);
   selectedWorkspaceRef.current = selectedWorkspace;
+  const selectedSessionId = selectedSession?.id;
+  const selectedWorkspaceId = selectedWorkspace?.id;
+  const loadTurnStats = useCallback(async () => {
+    if (!api || !selectedWorkspaceId || !selectedSessionId) return [];
+    return api.getTurnStats({ workspaceId: selectedWorkspaceId, sessionId: selectedSessionId });
+  }, [api, selectedWorkspaceId, selectedSessionId]);
   // Snapshot ticks replace selectedWorkspace. A new callback identity reparses every
   // visible assistant message and drops stick-to-bottom while a reply is streaming.
   const handleOpenWorkspaceFileLine = useCallback(
@@ -1168,6 +1174,7 @@ export default function App() {
                     scheduledOrigins={scheduledOrigins}
                     annotations={transcriptAnnotations}
                     platform={api?.platform ?? "linux"}
+                    loadTurnStats={loadTurnStats}
                   />
                 </div>
               </section>

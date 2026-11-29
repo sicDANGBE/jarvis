@@ -9,6 +9,7 @@ import {
 } from "react";
 import type {
   DisplayTimelineItem,
+  SessionTurnStats,
   TimelineTranscriptItem,
 } from "../../../contracts/timeline-types";
 import type { ScheduledTaskOrigin } from "../../../contracts/scheduled-tasks";
@@ -20,6 +21,7 @@ import { useAnnotationSelection } from "./annotations/annotation-selection";
 import type { TranscriptAnnotations } from "./annotations/use-transcript-annotations";
 import { ThreadSearchBar } from "./thread-search";
 import type { RunExtensionAction } from "./extension-card";
+import { NavigationRail } from "./navigation-rail";
 import { TimelineItem } from "./timeline-item";
 import { sameRowContent, type TimelineRow } from "./timeline-layout";
 import type { OpenTurnChange } from "./turn-changes-card";
@@ -56,6 +58,8 @@ interface ConversationTimelineProps {
   readonly workspacePath?: string;
   readonly annotations?: TranscriptAnnotations;
   readonly platform: NodeJS.Platform;
+  /** Per-turn statistics for the navigation markers (issue #24). */
+  readonly loadTurnStats?: () => Promise<readonly SessionTurnStats[]>;
 }
 const NO_MARKERS: readonly AnnotationMarker[] = [];
 export function ConversationTimeline({
@@ -76,6 +80,7 @@ export function ConversationTimeline({
   workspacePath,
   annotations,
   platform,
+  loadTurnStats,
 }: ConversationTimelineProps) {
   const { t } = useTranslation();
   const surfaceRef = useRef<HTMLDivElement | null>(null);
@@ -210,6 +215,14 @@ export function ConversationTimeline({
               </button>
             ) : null}
           </div>
+          {!transcriptFailed && !isTranscriptLoading ? (
+            <NavigationRail
+              layout={viewport.layout}
+              totalHeight={viewport.totalHeight}
+              onNavigate={viewport.navigateToRow}
+              loadTurnStats={loadTurnStats}
+            />
+          ) : null}
         </div>
         {annotationSelection.layer}
       </div>

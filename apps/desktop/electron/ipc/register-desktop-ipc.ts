@@ -136,6 +136,7 @@ type ConversationOwner = Pick<
   | "runExtensionCommand"
   | "reportExtensionActionFailure"
   | "getSessionTree"
+  | "getTurnStats"
   | "navigateSessionTree"
   | "respondToHostUiRequest"
   | "setSessionModel"
@@ -1197,6 +1198,10 @@ export function registerDesktopIpc({
     },
   );
 
+  ipcMain.handle(desktopIpc.getTurnStats, (event, rawTarget: unknown) => {
+    windows.windowForSender(event.sender);
+    return owners.conversation.getTurnStats(expectSessionTarget(rawTarget));
+  });
   ipcMain.handle(desktopIpc.getSessionTree, (event, rawTarget: unknown) => {
     windows.windowForSender(event.sender);
     return owners.conversation.getSessionTree(expectSessionTarget(rawTarget));

@@ -48,6 +48,7 @@ import type {
   SessionStatus,
   SessionTranscriptCustomMessage,
   SessionTranscriptItem,
+  SessionTurnStats,
   SessionTranscriptMessage,
   Unsubscribe,
   WorkspaceId,
@@ -123,7 +124,11 @@ import {
 import { forcePersistPiSession } from "./compat/pi-session-persistence.js";
 import { createTurnCaptureExtension } from "./turn-capture.js";
 import { createTranscriptIdentityExtension } from "./transcript-identity.js";
-import { createPlanLimitsExtension, readSessionUsage } from "./session-usage.js";
+import {
+  createPlanLimitsExtension,
+  readSessionUsage,
+  turnStatsFromBranch,
+} from "./session-usage.js";
 import {
   createDesktopExtensionBridge,
   type PiDesktopExtensionObserver,
@@ -708,6 +713,18 @@ export class SessionSupervisor {
         this.records.delete(key);
       }
     });
+  }
+
+  /** Per-turn usage for the navigation markers (issue #24), read from the live or saved session. */
+  async getTurnStats(sessionRef: SessionRef): Promise<SessionTurnStats[]> {
+    const record = this.records.get(sessionKey(sessionRef));
+    if (record && record.session && !record.closed) {
+      return turnStatsFromBranch(record.session.sessionManager.getBranch());
+    }
+    const sessionEntry = await this.catalogs.sessions.getSession(sessionRef);
+    const sessionFile = await this.resolveSessionFilePath(sessionRef, sessionEntry);
+    if (!sessionFile) return [];
+    return turnStatsFromBranch(SessionManager.open(sessionFile).getBranch());
   }
 
   async getTranscript(sessionRef: SessionRef): Promise<SessionTranscriptItem[]> {

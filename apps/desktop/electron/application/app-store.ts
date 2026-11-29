@@ -1,7 +1,11 @@
 import { JsonCatalogStore } from "@jarvis/catalogs/node";
 import { discoverLocalSessionWorkspaces } from "../workspace/local-session-discovery";
 import { sessionKey, parseSshWorkspace } from "@jarvis/session-driver";
-import type { ExtensionFlagValues, SessionSchemaInfo } from "@jarvis/session-driver";
+import type {
+  ExtensionFlagValues,
+  SessionSchemaInfo,
+  SessionTurnStats,
+} from "@jarvis/session-driver";
 import type { BrowserWindow } from "electron";
 import { randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
@@ -1222,6 +1226,13 @@ export class DesktopAppStore {
     }
     await this.orchestrationOwner.cancelChildRunsForParent(sessionRef);
     return this.conversationOwner.cancelCurrentRun(sessionRef);
+  }
+
+  async getTurnStats(target: WorkspaceSessionTarget): Promise<readonly SessionTurnStats[]> {
+    await this.initialize();
+    const sessionRef = toSessionRef(target);
+    if (!this.sessionFromState(sessionRef)) return [];
+    return this.driver.getTurnStats(sessionRef);
   }
 
   async getSessionTree(target: WorkspaceSessionTarget): Promise<SessionTreeSnapshot> {

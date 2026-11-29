@@ -9,7 +9,7 @@ prévue pour devenir une ou plusieurs issues. Les décisions de fond associées 
 | -------------------------------------------------- | ------------------------------------------------------------------- | ----------------------------- |
 | [B1](#b1--copier-un-bloc-de-code)                  | Copier un bloc de code                                              | Partiel (lignes d'outils)     |
 | [B2](#b2--exécuter-une-commande-proposée)          | Exécuter une commande proposée et en analyser le retour             | Non                           |
-| [B3](#b3--repères-de-navigation-et-statistiques)   | Repères de navigation à droite, statistiques au survol              | Non                           |
+| [B3](#b3--repères-de-navigation-et-statistiques)   | Repères de navigation à droite, statistiques au survol              | Oui (#24)                     |
 | [B4](#b4--barre-latérale--utilisateur-et-réglages) | Réglages en bas, prénom et forfait de l'utilisateur                 | Non                           |
 | [B5](#b5--barre-sous-le-champ-de-saisie)           | Modèle, raisonnement et contexte sous le champ de saisie            | Partiel                       |
 | [B6](#b6--touches-entrée)                          | Entrée principale envoie, Entrée du pavé numérique ajoute une ligne | Non                           |
@@ -59,7 +59,9 @@ repères ni de statistiques par tour.
 survol, un aperçu du message et ses statistiques (modèle, durée, tokens en entrée et en sortie,
 cache, coût) ; clic pour y aller.
 
-**À préciser.** La liste exacte des statistiques à afficher.
+**Réalisé (#24).** Statistiques retenues : modèle, durée, jetons entrée et sortie, cache lu et
+écrit, appels d'outils, coût (quand le fournisseur le donne). Voir
+[fonctionnalites.md](fonctionnalites.md#conversation).
 
 ## B4 — Barre latérale : utilisateur et réglages
 

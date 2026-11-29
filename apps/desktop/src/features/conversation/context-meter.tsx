@@ -240,7 +240,7 @@ function windowLabel(limit: SessionPlanLimit, t: Translate): string {
   return t("conversation.context.window.minutes", { minutes: limit.windowMinutes });
 }
 
-function formatTokens(count: number): string {
+export function formatTokens(count: number): string {
   if (count >= 1_000_000) {
     const millions = count / 1_000_000;
     return `${millions >= 10 ? Math.round(millions) : Number(millions.toFixed(1))}M`;

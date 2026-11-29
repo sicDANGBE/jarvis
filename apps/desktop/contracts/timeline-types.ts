@@ -93,3 +93,5 @@ export interface TimelineWorkingIndicator {
 
 export type DisplayTimelineItem =
   TimelineTranscriptItem | TimelineTurnMarker | TimelineTurnChanges | TimelineWorkingIndicator;
+
+export type { SessionTurnStats } from "@jarvis/session-driver";

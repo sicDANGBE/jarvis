@@ -56,3 +56,16 @@ export interface SessionUsageSnapshot {
   readonly subscription: boolean;
   readonly planLimits?: SessionPlanLimits;
 }
+
+/** Totals of one turn: a user message and every assistant reply until the next one (issue #24). */
+export interface SessionTurnStats {
+  /** The user message's persisted entry id, as transcript rows carry it in sourceMessageId. */
+  readonly userMessageId: string;
+  readonly provider?: string;
+  readonly model?: string;
+  readonly tokens: SessionTokenCounts;
+  readonly costUsd: number;
+  /** From the user message to the last reply; absent while no reply exists. */
+  readonly durationMs?: number;
+  readonly toolCalls: number;
+}

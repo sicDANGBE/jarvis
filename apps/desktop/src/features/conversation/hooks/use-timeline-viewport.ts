@@ -424,8 +424,23 @@ export function useTimelineViewport({
     },
     [paneRef, schedule],
   );
+  /** Brings a row near the top of the pane (navigation markers, issue #24). */
+  const navigateToRow = useCallback(
+    (rowId: string) => {
+      const row = model.current.layout.find((candidate) => candidate.item.id === rowId);
+      if (!row) return;
+      const anchor = anchorAt(model.current.layout, Math.max(0, row.top - 24));
+      if (anchor) model.current.state = { kind: "reading", anchor };
+      model.current.pendingNavigation = true;
+      model.current.userIntent = 0;
+      schedule();
+    },
+    [schedule],
+  );
   return {
     totalHeight,
+    /** Every row with its laid-out top, rendered or not. */
+    layout,
     visibleRows: placements,
     layoutGeneration: current.generation,
     showJumpToLatest,
@@ -434,6 +449,7 @@ export function useTimelineViewport({
     savePosition,
     jumpToLatest,
     navigateToElement,
+    navigateToRow,
     setSearchMode,
   };
 }

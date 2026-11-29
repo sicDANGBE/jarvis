@@ -64,6 +64,13 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 
 ## Conversation
 
+> **Repères de navigation (issue #24).** À partir de deux messages, un trait par message de
+> l'utilisateur s'affiche à droite du fil, à la hauteur où se trouve ce message. Au survol : le
+> début du message et les statistiques du tour (modèle, durée jusqu'à la dernière réponse, jetons
+> en entrée et en sortie, cache lu et écrit, appels d'outils, coût s'il est connu). Les chiffres
+> sont relus dans la session Pi à chaque survol, donc à jour pendant un tour en cours. Un clic
+> ramène le fil sur le message.
+
 > **Exécuter une commande proposée (issue #23, mode développeur).** Un bloc `bash`, `sh` ou
 > `shell` d'une réponse porte un bouton **Exécuter**. Jarvis demande confirmation (commande et
 > dossier affichés), l'exécute dans le dossier de la discussion (`bash -lc`, 2 minutes au plus),
@@ -107,6 +114,7 @@ Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 | Jauge de contexte et d'usage (tokens en entrée et sortie, cache, coût, expiration du cache)        | ✅   |
 | Affichage des appels d'outils, de leurs sorties et des images produites                            | ✅   |
 | Recherche dans le fil                                                                              | ✅   |
+| Repères à droite du fil, un par message, avec statistiques du tour au survol                       | ✅   |
 | Bifurquer (« fork ») la conversation à partir d'un message                                         | ✅   |
 | Naviguer dans l'arbre de la session (branches de l'historique Pi), avec résumé personnalisable     | ✅   |
 | Carte « fichiers modifiés pendant ce tour », avec accès à la revue                                 | ✅   |

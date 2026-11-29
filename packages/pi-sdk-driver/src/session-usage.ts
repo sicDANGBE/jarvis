@@ -4,6 +4,7 @@ import type {
   SessionPlanLimits,
   SessionPromptCache,
   SessionTokenCounts,
+  SessionTurnStats,
   SessionUsageSnapshot,
 } from "@jarvis/session-driver";
 
@@ -82,6 +83,82 @@ function latestAssistantUsage(branch: readonly BranchEntry[]): AssistantUsage | 
     };
   }
   return undefined;
+}
+
+/**
+ * Per-turn totals for the conversation's navigation markers (issue #24): each user message on
+ * the active branch with the usage, cost, tool calls and duration of the replies that follow it.
+ */
+export function turnStatsFromBranch(
+  branch: readonly { readonly type: string; readonly id: string; readonly message?: unknown }[],
+): SessionTurnStats[] {
+  const turns: SessionTurnStats[] = [];
+  let current:
+    | {
+        userMessageId: string;
+        startedAtMs: number | undefined;
+        endedAtMs: number | undefined;
+        provider?: string;
+        model?: string;
+        tokens: { input: number; output: number; cacheRead: number; cacheWrite: number };
+        costUsd: number;
+        toolCalls: number;
+      }
+    | undefined;
+  const close = () => {
+    if (!current) return;
+    const { startedAtMs, endedAtMs, ...rest } = current;
+    turns.push({
+      ...rest,
+      ...(startedAtMs !== undefined && endedAtMs !== undefined && endedAtMs >= startedAtMs
+        ? { durationMs: endedAtMs - startedAtMs }
+        : {}),
+    });
+  };
+  for (const entry of branch) {
+    if (entry.type !== "message" || !isRecord(entry.message)) continue;
+    const message = entry.message;
+    const timestamp = typeof message.timestamp === "number" ? message.timestamp : undefined;
+    if (message.role === "user") {
+      close();
+      current = {
+        userMessageId: entry.id,
+        startedAtMs: timestamp,
+        endedAtMs: undefined,
+        tokens: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+        costUsd: 0,
+        toolCalls: 0,
+      };
+      continue;
+    }
+    if (!current || message.role !== "assistant") continue;
+    if (typeof message.provider === "string") current.provider = message.provider;
+    if (typeof message.model === "string") current.model = message.model;
+    if (timestamp !== undefined) current.endedAtMs = timestamp;
+    const usage = isRecord(message.usage) ? message.usage : undefined;
+    if (usage) {
+      current.tokens.input += numberOr0(usage.input);
+      current.tokens.output += numberOr0(usage.output);
+      current.tokens.cacheRead += numberOr0(usage.cacheRead);
+      current.tokens.cacheWrite += numberOr0(usage.cacheWrite);
+      current.costUsd += isRecord(usage.cost) ? numberOr0(usage.cost.total) : 0;
+    }
+    if (Array.isArray(message.content)) {
+      current.toolCalls += message.content.filter(
+        (part) => isRecord(part) && part.type === "toolCall",
+      ).length;
+    }
+  }
+  close();
+  return turns;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+function numberOr0(value: unknown): number {
+  return typeof value === "number" && Number.isFinite(value) ? value : 0;
 }
 
 function promptCache(

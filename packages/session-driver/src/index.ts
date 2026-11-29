@@ -108,5 +108,6 @@ export type {
   SessionPlanLimits,
   SessionPromptCache,
   SessionTokenCounts,
+  SessionTurnStats,
   SessionUsageSnapshot,
 } from "./usage.js";

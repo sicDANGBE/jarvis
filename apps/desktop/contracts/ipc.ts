@@ -23,6 +23,7 @@ import type {
 import type { ClipboardImageRead } from "./composer-attachments";
 import type { DesktopEditorList } from "./editors";
 import type { SessionRef } from "@jarvis/session-driver/types";
+import type { SessionTurnStats } from "@jarvis/session-driver";
 import type { NetworkActivityEvent, NetworkActivityListener } from "./network";
 import type { DesktopUser } from "./user";
 import type { SaveTaskWorkbenchTemplateInput, TaskWorkbenchTemplate } from "./workbench";
@@ -265,6 +266,7 @@ export const desktopIpc = {
   pendingComposerDraftFlushed: "jarvis:pending-composer-draft-flushed",
   submitComposer: "jarvis:submit-composer",
   getSessionTree: "jarvis:get-session-tree",
+  getTurnStats: "jarvis:get-turn-stats",
   navigateSessionTree: "jarvis:navigate-session-tree",
   toggleWindowMaximize: "jarvis:toggle-window-maximize",
   minimizeWindow: "jarvis:minimize-window",
@@ -993,6 +995,8 @@ export interface PiDesktopApi {
     options?: { readonly deliverAs?: "steer" | "followUp" },
   ): Promise<DesktopAppState>;
   getSessionTree(target: WorkspaceSessionTarget): Promise<SessionTreeSnapshot>;
+  /** Per-turn usage for the conversation's navigation markers (issue #24). */
+  getTurnStats(target: WorkspaceSessionTarget): Promise<readonly SessionTurnStats[]>;
   navigateSessionTree(
     target: WorkspaceSessionTarget,
     targetId: string,

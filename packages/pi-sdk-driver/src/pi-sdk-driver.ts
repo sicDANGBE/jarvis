@@ -191,6 +191,10 @@ export class PiSdkDriver implements SessionDriver {
     this.runtimeSupervisor.removeWorkspace(workspaceId);
   }
 
+  getTurnStats(sessionRef: SessionRef) {
+    return this.supervisor.getTurnStats(sessionRef);
+  }
+
   getTranscript(sessionRef: SessionRef) {
     return this.supervisor.getTranscript(sessionRef);
   }
