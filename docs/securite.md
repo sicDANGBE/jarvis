@@ -127,8 +127,12 @@ Règle du projet : **aucune métrique ni télémétrie ne sort du poste**, **int
   Internet) n'est **pas lancée** tant que la politique ne l'autorise pas ; la vérification manuelle
   passe par la passerelle et l'utilisateur voit le refus. Le correcteur orthographique de Chromium,
   qui télécharge ses dictionnaires chez Google, est désactivé.
-- **Télémétrie** : Pi n'active aucune télémétrie par défaut (adaptateur « noop ») ; Electron et
-  Jarvis n'en envoient pas. La passerelle bloquerait de toute façon un envoi vers Internet.
+- **Télémétrie** : les métriques de Pi passent par un adaptateur « noop » (rien n'est exporté).
+  En revanche, la « télémétrie d'installation » de Pi est active par défaut
+  (`enableInstallTelemetry`) : elle ajoute aux requêtes vers les fournisseurs de modèles des
+  en-têtes d'attribution à pi.dev. Jarvis la coupe de force au démarrage (`PI_TELEMETRY=0`, qui
+  l'emporte sur `settings.json`). Electron et Jarvis n'envoient rien ; la passerelle bloquerait de
+  toute façon un envoi vers Internet.
 
 Tests : [`jarvis-network.spec.ts`](../apps/desktop/tests/unit/jarvis-network.spec.ts) (vraies
 sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gateway.spec.ts)
