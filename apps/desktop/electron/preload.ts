@@ -1,5 +1,6 @@
 import type { VaultState } from "../contracts/vault";
 import type { AppConfigCheck, AppConfigState } from "../contracts/app-config";
+import type { AuthState } from "../contracts/auth";
 import type { ManagedSettingView } from "../contracts/managed-settings";
 import type { DesktopUser } from "../contracts/user";
 import type {
@@ -202,6 +203,18 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.getCurrentUser) as Promise<DesktopUser | undefined>,
   getNetworkActivity: () =>
     ipcRenderer.invoke(desktopIpc.getNetworkActivity) as Promise<readonly NetworkActivityEvent[]>,
+  getAuthState: () => ipcRenderer.invoke(desktopIpc.getAuthState) as Promise<AuthState>,
+  signIn: (providerId: string) =>
+    ipcRenderer.invoke(desktopIpc.signIn, providerId) as Promise<AuthState>,
+  cancelSignIn: () => ipcRenderer.invoke(desktopIpc.cancelSignIn) as Promise<void>,
+  signOut: () => ipcRenderer.invoke(desktopIpc.signOut) as Promise<AuthState>,
+  onAuthStateChanged: (listener: (state: AuthState) => void) => {
+    const handle = (_event: Electron.IpcRendererEvent, state: AuthState) => listener(state);
+    ipcRenderer.on(desktopIpc.authStateChanged, handle);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.authStateChanged, handle);
+    };
+  },
   onNetworkActivity: (listener: NetworkActivityListener) => {
     const handle = (_event: Electron.IpcRendererEvent, activity: NetworkActivityEvent) => {
       listener(activity);

@@ -1,5 +1,6 @@
 import type { VaultState } from "../../contracts/vault";
 import type { AppConfigCheck, AppConfigState } from "../../contracts/app-config";
+import type { AuthState } from "../../contracts/auth";
 import type { ManagedSettingView } from "../../contracts/managed-settings";
 import type { DesktopUser } from "../../contracts/user";
 import type { NetworkActivityEvent } from "../../contracts/network";
@@ -211,6 +212,12 @@ export interface DesktopIpcCapabilities {
     restart(): void;
   };
   readonly setUiLocale: (locale: string) => void;
+  readonly auth: {
+    state(): AuthState;
+    signIn(providerId: string): Promise<AuthState>;
+    cancel(): void;
+    signOut(): Promise<AuthState>;
+  };
   readonly theme: ThemeManager;
   readonly editors: EditorService;
   readonly openExternal: (url: string) => Promise<void>;
@@ -373,6 +380,25 @@ export function registerDesktopIpc({
     windows.windowForSender(event.sender);
     if (typeof text !== "string") throw new Error("Invalid configuration text");
     return capabilities.appConfig.save(text);
+  });
+  ipcMain.handle(desktopIpc.getAuthState, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.auth.state();
+  });
+  ipcMain.handle(desktopIpc.signIn, (event, providerId: unknown) => {
+    windows.windowForSender(event.sender);
+    if (typeof providerId !== "string" || providerId.length > 64) {
+      throw new Error("Invalid identity provider");
+    }
+    return capabilities.auth.signIn(providerId);
+  });
+  ipcMain.handle(desktopIpc.cancelSignIn, (event) => {
+    windows.windowForSender(event.sender);
+    capabilities.auth.cancel();
+  });
+  ipcMain.handle(desktopIpc.signOut, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.auth.signOut();
   });
   ipcMain.handle(desktopIpc.setUiLocale, (event, locale: unknown) => {
     windows.windowForSender(event.sender);

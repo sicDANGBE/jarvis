@@ -40,6 +40,8 @@ import {
 } from "./jarvis/local-config";
 import { CONFIG_SCHEMA_FILE, installConfigSchema } from "./jarvis/config-schema";
 import { SecretGrants } from "./jarvis/secret-grants";
+import { AuthSession } from "./jarvis/auth-session";
+import type { AuthState } from "../contracts/auth";
 import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
 import { createSafeStorageCipher, type SecretCipher } from "./jarvis/secret-vault";
 import { mainT, setMainLocale } from "./i18n/main-messages";
@@ -1133,9 +1135,57 @@ const localConfig = loadLocalDevConfig({
   version: app.getVersion(),
 });
 const agencyConfig = localConfig.status === "loaded" ? localConfig.config : undefined;
-// Development builds simulate an administrator (decision D1); roles will come from authentication.
-const currentUser: DesktopUser | undefined =
+// Development builds without identity providers simulate an administrator (decision D1). With
+// `auth.providers` in the configuration, the user signs in through OIDC (issue #16).
+const simulatedUser: DesktopUser | undefined =
   localConfig.status === "production" ? undefined : simulatedDevUser();
+/** The system keyring's cipher, or undefined without one (or before the app is ready). */
+function keyringCipher(): SecretCipher | undefined {
+  try {
+    return !app.isPackaged && process.env.JARVIS_VAULT_TEST_CIPHER === "1"
+      ? TEST_ONLY_CIPHER
+      : createSafeStorageCipher(safeStorage);
+  } catch {
+    return undefined;
+  }
+}
+const authSession = agencyConfig?.auth
+  ? new AuthSession({
+      providers: agencyConfig.auth.providers,
+      storePath: path.join(configuredUserDataDir, "auth-session.enc"),
+      cipher: keyringCipher,
+      openBrowser: async (url) => {
+        // Tests of an unpackaged app drive the provider's page themselves.
+        if (!app.isPackaged && process.env.JARVIS_OIDC_TEST_CAPTURE === "1") {
+          (globalThis as { __jarvisAuthUrl?: string }).__jarvisAuthUrl = url;
+          return;
+        }
+        await shell.openExternal(url);
+      },
+      onChange: (state) => {
+        for (const window of BrowserWindow.getAllWindows()) {
+          if (!window.isDestroyed()) window.webContents.send(desktopIpc.authStateChanged, state);
+        }
+      },
+    })
+  : undefined;
+function currentUser(): DesktopUser | undefined {
+  return authSession ? authSession.currentUser() : simulatedUser;
+}
+const authCapability = {
+  state: (): AuthState =>
+    authSession?.state() ?? {
+      required: false,
+      providers: [],
+      status: simulatedUser ? "signed-in" : "signed-out",
+      ...(simulatedUser ? { user: simulatedUser } : {}),
+    },
+  signIn: (providerId: string) =>
+    authSession ? authSession.signIn(providerId) : Promise.reject(new Error("Aucun fournisseur")),
+  cancel: () => authSession?.cancel(),
+  signOut: () =>
+    authSession ? authSession.signOut() : Promise.reject(new Error("Aucun fournisseur")),
+};
 // Managed settings (issue #41): the agency's values, defaults and locks, then the user's choices.
 const managedSettings = new ManagedSettings(
   agencyConfig?.settings ?? {},
@@ -1289,14 +1339,9 @@ const secretsExtension = createSecretsExtension({
 // Pi's plain auth.json, which is imported once and removed. Without a secure keyring, Pi keeps
 // its plain file and the reason is logged.
 function providerCredentialStore(): EncryptedCredentialStore | undefined {
-  let cipher: SecretCipher;
-  try {
-    cipher =
-      !app.isPackaged && process.env.JARVIS_VAULT_TEST_CIPHER === "1"
-        ? TEST_ONLY_CIPHER
-        : createSafeStorageCipher(safeStorage);
-  } catch (error) {
-    console.warn("[jarvis] provider credentials stay in auth.json:", error);
+  const cipher = keyringCipher();
+  if (!cipher) {
+    console.warn("[jarvis] no secure keyring: provider credentials stay in auth.json");
     return undefined;
   }
   return new EncryptedCredentialStore({
@@ -1309,13 +1354,13 @@ function providerCredentialStore(): EncryptedCredentialStore | undefined {
 // Settings › Application (issue #43): the local configuration, editable in development builds by an
 // administrator. A saved file applies at the next start.
 let appConfigSaved = false;
-const appConfigEditable = localConfig.status !== "production" && currentUser?.isAdmin === true;
+const appConfigEditable = () =>
+  localConfig.status !== "production" && currentUser()?.isAdmin === true;
 function appConfigState(): AppConfigState {
-  const file = appConfigEditable
-    ? readLocalConfigText(configuredUserDataDir)
-    : { text: "", exists: false };
+  const editable = appConfigEditable();
+  const file = editable ? readLocalConfigText(configuredUserDataDir) : { text: "", exists: false };
   return {
-    editable: appConfigEditable,
+    editable,
     path: localConfigPath(configuredUserDataDir),
     ...file,
     status: localConfig.status,
@@ -1327,7 +1372,7 @@ const appConfigCapability = {
   state: appConfigState,
   check: checkLocalConfigText,
   save(text: string): AppConfigState {
-    if (!appConfigEditable) throw new Error("La configuration est fournie par l'agence.");
+    if (!appConfigEditable()) throw new Error("La configuration est fournie par l'agence.");
     saveLocalConfigText(configuredUserDataDir, text);
     appConfigSaved = true;
     return appConfigState();
@@ -1415,6 +1460,8 @@ app
     protocol.handle(DESKTOP_EXTENSION_SCHEME, (request) =>
       extensionViews.assetResponse(request.url),
     );
+    // Reopen the previous OIDC session; the sign-in screen follows its state as it changes.
+    authSession?.restore().catch((error: unknown) => console.error("[jarvis] OIDC restore", error));
     const credentialStore = providerCredentialStore();
     if (credentialStore) {
       // Keys typed into models.json (custom endpoints, the agency gateway) move to the store.
@@ -1633,7 +1680,8 @@ app
       },
       capabilities: {
         networkActivity: () => networkGateway.recentActivity(),
-        currentUser: () => currentUser,
+        currentUser,
+        auth: authCapability,
         managedSettings,
         vault: vaultService,
         appConfig: appConfigCapability,

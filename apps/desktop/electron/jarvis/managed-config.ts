@@ -7,6 +7,7 @@
  */
 import { parseAgencySettings, type AgencySettings } from "./managed-settings";
 import { createModelAllowList, parseModelRef } from "./model-policy";
+import type { OidcProviderConfig } from "./oidc";
 import { createPublicKey, verify } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
@@ -36,6 +37,8 @@ export interface ManagedConfigBundle {
   readonly settings?: AgencySettings;
   /** Serveur de traces des requêtes Internet (issue #42). */
   readonly traces?: { readonly url: string };
+  /** Fournisseurs d'identité OIDC (issue #16) : sans eux, pas d'écran de connexion. */
+  readonly auth?: { readonly providers: readonly OidcProviderConfig[] };
 }
 
 export interface ManagedLlmModel {
@@ -153,6 +156,40 @@ function parseLlm(value: unknown): ManagedLlm {
   };
 }
 
+function parseAuth(value: unknown): { providers: OidcProviderConfig[] } {
+  if (!isRecord(value) || !Array.isArray(value.providers) || value.providers.length === 0) {
+    fail("auth.providers doit lister au moins un fournisseur");
+  }
+  const ids = new Set<string>();
+  const providers = value.providers.map((entry: unknown, index): OidcProviderConfig => {
+    const at = `auth.providers[${index}]`;
+    if (!isRecord(entry)) fail(`${at} doit être un objet`);
+    const { id, label, issuer, clientId, scopes, adminRole } = entry;
+    if (typeof id !== "string" || !/^[a-z0-9][a-z0-9-]{0,63}$/.test(id)) {
+      fail(`${at}.id : minuscules, chiffres et tirets`);
+    }
+    if (ids.has(id)) fail(`${at}.id en double : ${id}`);
+    ids.add(id);
+    if (typeof label !== "string" || !label.trim()) fail(`${at}.label manquant`);
+    if (typeof issuer !== "string" || !/^https?:\/\//.test(issuer)) {
+      fail(`${at}.issuer doit être une URL http(s)`);
+    }
+    if (typeof clientId !== "string" || !clientId) fail(`${at}.clientId manquant`);
+    if (adminRole !== undefined && typeof adminRole !== "string") {
+      fail(`${at}.adminRole doit être une chaîne`);
+    }
+    return {
+      id,
+      label,
+      issuer,
+      clientId,
+      ...(scopes === undefined ? {} : { scopes: stringArray(scopes, `${at}.scopes`) }),
+      ...(typeof adminRole === "string" ? { adminRole } : {}),
+    };
+  });
+  return { providers };
+}
+
 export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
   if (!isRecord(raw)) fail("objet attendu");
   if (raw.version !== MANAGED_CONFIG_VERSION) fail(`version ${String(raw.version)} non supportée`);
@@ -203,8 +240,10 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
     if (!/^https?:\/\//.test(raw.traces.url)) fail("traces.url doit être une URL http(s)");
     traces = { url: raw.traces.url };
   }
+  const auth = raw.auth === undefined ? undefined : parseAuth(raw.auth);
   return {
     ...bundle,
+    ...(auth ? { auth } : {}),
     ...(traces ? { traces } : {}),
     ...(models ? { models } : {}),
     ...(llm ? { llm } : {}),

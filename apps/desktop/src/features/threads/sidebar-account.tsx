@@ -20,8 +20,11 @@ export function SidebarAccount({ onOpenSettings }: { readonly onOpenSettings: ()
         if (active) setUser(value);
       })
       .catch((error: unknown) => console.error("[renderer] getCurrentUser failed", error));
+    // Sign-in and sign-out (issue #16) change who is shown here.
+    const stop = window.piApp?.onAuthStateChanged?.((state) => setUser(state.user));
     return () => {
       active = false;
+      stop?.();
     };
   }, []);
 
@@ -33,6 +36,11 @@ export function SidebarAccount({ onOpenSettings }: { readonly onOpenSettings: ()
         type="button"
         className="sidebar-account__identity"
         aria-label={t("account.label", { name })}
+        title={
+          user?.providerLabel
+            ? t("account.signedInWith", { provider: user.providerLabel })
+            : undefined
+        }
         onClick={onOpenSettings}
       >
         <span className="sidebar-account__avatar" aria-hidden="true">

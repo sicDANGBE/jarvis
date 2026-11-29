@@ -144,20 +144,20 @@ Code : [`src/features/extensions`](../apps/desktop/src/features/extensions).
 
 Code : [`src/features/settings`](../apps/desktop/src/features/settings). Rubriques de navigation :
 
-| Rubrique                                               | Contenu                                                                                                                                                                                                                                                                  | État |
-| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
-| General                                                | Portée des réglages de modèle (globale ou par dépôt), commandes `/` des compétences, shell du terminal                                                                                                                                                                   | ✅   |
-| Appearance                                             | Langue (système, français, anglais), thème clair/sombre, palettes de couleurs                                                                                                                                                                                            | ✅   |
-| Notifications                                          | Fin de tâche en arrière-plan, échecs, demandes d'action ; accès aux notifications (écran pensé pour macOS)                                                                                                                                                               | ✅   |
-| Application                                            | Réglages administrés (accès Internet, envoi des traces) avec provenance et verrou ; formulaire de `jarvis-config.json` (tuiles, étiquettes, interrupteurs, listes ; JSON avancé), validé, réservé au développement et à l'administrateur, sauvegarde `.bak`, redémarrage | ✅   |
-| Coffre-fort                                            | Secrets de l'utilisateur (nom et date, jamais la valeur) et autorisations d'usage révocables                                                                                                                                                                             | ✅   |
-| Keyboard shortcuts                                     | Liste des raccourcis                                                                                                                                                                                                                                                     | ✅   |
-| Providers                                              | Connexion aux fournisseurs par OAuth ou clé d'API (stockées par Pi dans `auth.json`)                                                                                                                                                                                     | ✅   |
-| Models                                                 | Modèles activés, modèle par défaut, niveaux de raisonnement                                                                                                                                                                                                              | ✅   |
-| Points d'accès personnalisés                           | Serveur compatible OpenAI (Chat Completions, Responses), Anthropic Messages, vLLM, Ollama (`models.json`)                                                                                                                                                                | ✅   |
-| MCP servers                                            | Ajout, modification et suppression de serveurs MCP globaux ou de projet (`mcp.json`)                                                                                                                                                                                     | ✅   |
-| Skills and extensions                                  | Voir la section précédente                                                                                                                                                                                                                                               | ✅   |
-| Compte (OIDC), mail, mémoire, plugins, état des outils | —                                                                                                                                                                                                                                                                        | 📐   |
+| Rubrique                                | Contenu                                                                                                                                                                                                                                                                  | État |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
+| General                                 | Portée des réglages de modèle (globale ou par dépôt), commandes `/` des compétences, shell du terminal                                                                                                                                                                   | ✅   |
+| Appearance                              | Langue (système, français, anglais), thème clair/sombre, palettes de couleurs                                                                                                                                                                                            | ✅   |
+| Notifications                           | Fin de tâche en arrière-plan, échecs, demandes d'action ; accès aux notifications (écran pensé pour macOS)                                                                                                                                                               | ✅   |
+| Application                             | Réglages administrés (accès Internet, envoi des traces) avec provenance et verrou ; formulaire de `jarvis-config.json` (tuiles, étiquettes, interrupteurs, listes ; JSON avancé), validé, réservé au développement et à l'administrateur, sauvegarde `.bak`, redémarrage | ✅   |
+| Coffre-fort                             | Secrets de l'utilisateur (nom et date, jamais la valeur) et autorisations d'usage révocables                                                                                                                                                                             | ✅   |
+| Keyboard shortcuts                      | Liste des raccourcis                                                                                                                                                                                                                                                     | ✅   |
+| Providers                               | Connexion aux fournisseurs par OAuth ou clé d'API (stockées par Pi dans `auth.json`)                                                                                                                                                                                     | ✅   |
+| Models                                  | Modèles activés, modèle par défaut, niveaux de raisonnement                                                                                                                                                                                                              | ✅   |
+| Points d'accès personnalisés            | Serveur compatible OpenAI (Chat Completions, Responses), Anthropic Messages, vLLM, Ollama (`models.json`)                                                                                                                                                                | ✅   |
+| MCP servers                             | Ajout, modification et suppression de serveurs MCP globaux ou de projet (`mcp.json`)                                                                                                                                                                                     | ✅   |
+| Skills and extensions                   | Voir la section précédente                                                                                                                                                                                                                                               | ✅   |
+| Mail, mémoire, plugins, état des outils | —                                                                                                                                                                                                                                                                        | 📐   |
 
 ## Mises à jour
 
@@ -178,18 +178,18 @@ manuelle répond « No stable Jarvis release has been published yet ».
 
 Détails : [securite.md](securite.md).
 
-| Fonctionnalité                                                                                              | État |
-| ----------------------------------------------------------------------------------------------------------- | ---- |
-| Lanceur Linux qui choisit la sandbox Chromium ; profil AppArmor optionnel pour l'admin                      | ✅   |
-| Configuration centrale signée Ed25519 (prompt système, sorties réseau, modèles, paquets, savoirs)           | 🧱   |
-| Passerelle réseau : intranet seulement par défaut, chaque tentative d'accès réseau signalée à l'utilisateur | ✅   |
-| Garde de sortie réseau (liste d'hôtes autorisés, refus des redirections hors liste)                         | 🧱   |
-| Coffre-fort : écran de gestion (Réglages › Coffre-fort), valeurs chiffrées et jamais affichées              | ✅   |
-| Coffre-fort : références `{{secret:nom}}` dans les outils, autorisations, masquage des sorties              | ✅   |
-| Filtre « ceci ressemble à un secret » pour la mémoire                                                       | 🧱   |
-| Refus de démarrer en root (message, arrêt avant toute écriture)                                             | ✅   |
-| Autostart et daemon `systemd --user`                                                                        | 🧱   |
-| Connexion OIDC, carte à puce PKCS#11                                                                        | 📐   |
+| Fonctionnalité                                                                                               | État |
+| ------------------------------------------------------------------------------------------------------------ | ---- |
+| Lanceur Linux qui choisit la sandbox Chromium ; profil AppArmor optionnel pour l'admin                       | ✅   |
+| Configuration centrale signée Ed25519 (prompt système, sorties réseau, modèles, paquets, savoirs)            | 🧱   |
+| Passerelle réseau : intranet seulement par défaut, chaque tentative d'accès réseau signalée à l'utilisateur  | ✅   |
+| Garde de sortie réseau (liste d'hôtes autorisés, refus des redirections hors liste)                          | 🧱   |
+| Coffre-fort : écran de gestion (Réglages › Coffre-fort), valeurs chiffrées et jamais affichées               | ✅   |
+| Coffre-fort : références `{{secret:nom}}` dans les outils, autorisations, masquage des sorties               | ✅   |
+| Filtre « ceci ressemble à un secret » pour la mémoire                                                        | 🧱   |
+| Refus de démarrer en root (message, arrêt avant toute écriture)                                              | ✅   |
+| Autostart et daemon `systemd --user`                                                                         | 🧱   |
+| Connexion OIDC à un ou plusieurs Keycloak (PKCE, rôles, session gardée chiffrée) ; carte à puce PKCS#11 (📐) | ✅   |
 
 ## Modules métier
 

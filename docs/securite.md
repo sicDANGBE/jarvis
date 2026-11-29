@@ -328,17 +328,37 @@ poste ; voir [exploitation.md](exploitation.md).
   choix documenté dans le code, car le montage d'une AppImage passe par `fusermount` (setuid).
 - Le verrou de fichier prévu pour qu'un seul exécuteur traite `scheduled-tasks.json` n'existe pas.
 
-## OIDC et PKCS#11 — 📐
+## OIDC ✅ et PKCS#11 📐
 
-Prévus par la [spécification](specification.md#7-bis-authentification--oidc-et-pkcs11), sans code :
+**OIDC (issue #16).** Avec `auth.providers` dans la configuration, Jarvis reste verrouillé sur un
+écran de connexion qui propose chaque fournisseur déclaré
+([`oidc.ts`](../apps/desktop/electron/jarvis/oidc.ts),
+[`auth-session.ts`](../apps/desktop/electron/jarvis/auth-session.ts)) :
 
-- **OIDC** : client public natif (RFC 8252), Authorization Code + PKCE dans le navigateur du
-  système, redirection sur `127.0.0.1`, jetons validés (JWKS, `iss`, `aud`, `exp`), refresh token
-  dans le coffre. Le jeton authentifierait l'application auprès du serveur de configuration, qui
-  pourrait servir un bundle par groupe.
-- **PKCS#11** : authentification par carte à puce soit au niveau du fournisseur d'identité
-  (recommandé, aucun code natif), soit par mTLS vers le serveur de configuration avec la base NSS
-  de l'utilisateur.
+- client public natif (RFC 8252) : Authorization Code + PKCE S256 dans le **navigateur du
+  système** (jamais une fenêtre de Jarvis), retour sur `http://127.0.0.1:<port libre>/callback`,
+  `state` et `nonce` vérifiés, aucun secret client ; Jarvis ne voit jamais le mot de passe ;
+- jeton d'identité validé dans le process main : signature par les clés JWKS du fournisseur
+  (RS/PS/ES, `alg: none` refusé), `iss`, `aud`, `exp`, `nonce` ;
+- rôles lus dans `roles`, `realm_access.roles` et `resource_access.<client>.roles` ; le rôle
+  `adminRole` (`jarvis-admin` par défaut) fait de l'utilisateur un administrateur ;
+- jeton d'accès en mémoire seulement ; jeton de rafraîchissement chiffré par le trousseau dans
+  `~/.config/Jarvis/auth-session.enc` (`0600`) pour rouvrir la session au lancement suivant,
+  renouvelé avant l'expiration du jeton d'accès (rotation côté Keycloak) ; sans trousseau, rien
+  n'est gardé et il faut se reconnecter ;
+- déconnexion (Réglages › Application › Session) : fichier supprimé et session fermée côté
+  fournisseur ; une session expirée ou révoquée ramène à l'écran de connexion ;
+- l'interface ne reçoit que l'état de connexion et l'utilisateur (nom, rôles), jamais un jeton.
+
+Sans `auth`, une version de développement simule un administrateur (décision D1). Le jeton
+d'accès servira à authentifier les appels vers l'agence (LiteLLM, serveur de configuration,
+issue #18). Tests : [`jarvis-oidc.spec.ts`](../apps/desktop/tests/unit/jarvis-oidc.spec.ts)
+(validation des jetons, et parcours complet contre le Keycloak de développement quand il tourne)
+et [`oidc-sign-in.spec.ts`](../apps/desktop/tests/core/oidc-sign-in.spec.ts) (application réelle).
+
+**PKCS#11 (issue #17), prévu** : authentification par carte à puce au niveau du fournisseur
+d'identité (recommandé : Jarvis hérite de la carte sans code natif), ou par mTLS vers le serveur de
+configuration avec la base NSS de l'utilisateur.
 
 ## Chaîne de distribution
 

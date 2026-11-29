@@ -36,7 +36,10 @@
       "type": "object",
       "additionalProperties": false,
       "description": "Politique réseau de base. Le réglage network.internet peut l'ouvrir à Internet, sauf en deny-all.",
-      "default": { "mode": "intranet", "hosts": [] },
+      "default": {
+        "mode": "intranet",
+        "hosts": []
+      },
       "properties": {
         "mode": {
           "enum": ["intranet", "allowlist", "deny-all", "open"],
@@ -47,7 +50,10 @@
           "type": "array",
           "default": [],
           "description": "Hôtes autorisés en plus : \"hote\", \"*.domaine\" (sous-domaines), \"hote:port\".",
-          "items": { "type": "string", "pattern": "^[^/@\\s]+$" }
+          "items": {
+            "type": "string",
+            "pattern": "^[^/@\\s]+$"
+          }
         }
       },
       "required": ["mode"]
@@ -60,7 +66,9 @@
         "allowed": {
           "type": "array",
           "description": "Motifs fournisseur:modèle (ou fournisseur/modèle), avec * final comme joker, par exemple \"agence:*\".",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "default": {
           "type": "string",
@@ -103,7 +111,10 @@
                 "minLength": 1,
                 "description": "Identifiant du modèle sur la passerelle."
               },
-              "label": { "type": "string", "description": "Nom affiché." },
+              "label": {
+                "type": "string",
+                "description": "Nom affiché."
+              },
               "contextWindow": {
                 "type": "integer",
                 "minimum": 1,
@@ -158,11 +169,66 @@
       },
       "required": ["url"]
     },
+    "auth": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Authentification des utilisateurs par OIDC (Keycloak). Avec ce bloc, Jarvis reste verrouillé jusqu'à la connexion ; sans lui, en développement, l'utilisateur est simulé (administrateur).",
+      "required": ["providers"],
+      "properties": {
+        "providers": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Fournisseurs d'identité proposés à l'écran de connexion, dans cet ordre.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "label", "issuer", "clientId"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+                "description": "Identifiant du fournisseur dans Jarvis."
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Nom affiché sur le bouton de connexion, par exemple « Agence »."
+              },
+              "issuer": {
+                "type": "string",
+                "pattern": "^https?://",
+                "description": "URL de l'émetteur, par exemple https://sso.agence.fr/realms/agence."
+              },
+              "clientId": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Client public déclaré dans Keycloak (PKCE S256, redirection http://127.0.0.1/*)."
+              },
+              "scopes": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "default": ["profile", "email"],
+                "description": "Portées demandées en plus de openid."
+              },
+              "adminRole": {
+                "type": "string",
+                "default": "jarvis-admin",
+                "description": "Rôle qui fait de l'utilisateur un administrateur de Jarvis."
+              }
+            }
+          }
+        }
+      }
+    },
     "packages": {
       "type": "array",
       "default": [],
       "description": "Paquets Pi (npm:…, git:…). Pas encore appliqué (issue #34).",
-      "items": { "type": "string" }
+      "items": {
+        "type": "string"
+      }
     },
     "knowledge": {
       "type": "array",
@@ -173,8 +239,13 @@
         "additionalProperties": false,
         "required": ["id", "url"],
         "properties": {
-          "id": { "type": "string" },
-          "url": { "type": "string", "pattern": "^https://" }
+          "id": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "pattern": "^https://"
+          }
         }
       }
     },
@@ -183,7 +254,10 @@
       "additionalProperties": false,
       "description": "Options. Pas encore appliqué (profils d'agent, issue #44).",
       "properties": {
-        "developerMode": { "type": "boolean", "default": false }
+        "developerMode": {
+          "type": "boolean",
+          "default": false
+        }
       }
     }
   },

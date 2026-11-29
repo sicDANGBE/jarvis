@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { AppConfigCheck, AppConfigState } from "../../../contracts/app-config";
 import type { ManagedSettingView } from "../../../contracts/managed-settings";
 import { useTranslation, type MessageKey } from "../../i18n";
+import { useAuthState } from "../auth/auth-gate";
 import { AppConfigForm } from "./app-config-form";
 import { parseConfigText, serializeConfig } from "./app-config-model";
 import { SettingsSwitch } from "./settings-controls";
@@ -107,6 +108,8 @@ export function SettingsApplicationSection() {
     }
   };
 
+  const auth = useAuthState();
+  const oidcUser = auth?.user?.source === "oidc" ? auth.user : undefined;
   const dirty = config !== undefined && text !== config.text;
   // The form edits the parsed text; while the advanced editor holds invalid JSON, it waits.
   const parsed = useMemo(() => parseConfigText(text), [text]);
@@ -118,6 +121,28 @@ export function SettingsApplicationSection() {
 
   return (
     <>
+      {oidcUser ? (
+        <SettingsGroup title={t("auth.session.title")}>
+          <SettingsRow
+            title={t("auth.session.signedInAs", {
+              name: oidcUser.displayName,
+              provider: oidcUser.providerLabel ?? "",
+            })}
+            description={t("auth.session.roles", { roles: (oidcUser.roles ?? []).join(", ") })}
+          >
+            <button
+              className="button button--secondary"
+              type="button"
+              onClick={() => {
+                window.piApp?.signOut().catch((reason: unknown) => setError(errorMessage(reason)));
+              }}
+            >
+              {t("auth.signOut")}
+            </button>
+          </SettingsRow>
+        </SettingsGroup>
+      ) : null}
+
       <SettingsGroup
         title={t("application.settings.title")}
         description={t("application.settings.description")}

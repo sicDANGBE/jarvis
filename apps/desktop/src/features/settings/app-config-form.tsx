@@ -69,6 +69,7 @@ export function AppConfigForm({
       <PromptGroup config={config} onChange={onChange} />
       <GatewayGroup config={config} onChange={onChange} />
       <ModelsGroup config={config} onChange={onChange} />
+      <AuthGroup config={config} onChange={onChange} />
       <AdministeredGroup config={config} onChange={onChange} />
       <TracesGroup config={config} onChange={onChange} />
     </>
@@ -518,6 +519,98 @@ function TracesGroup({
           onChange={(value) => onChange(setPath(config, ["traces", "url"], value))}
         />
       </SettingsRow>
+    </SettingsGroup>
+  );
+}
+
+interface ProviderEntry {
+  readonly id?: string;
+  readonly label?: string;
+  readonly issuer?: string;
+  readonly clientId?: string;
+  readonly adminRole?: string;
+}
+
+/** Identity providers (issue #16): with at least one, Jarvis asks the user to sign in. */
+function AuthGroup({
+  config,
+  onChange,
+}: {
+  readonly config: RawConfig;
+  readonly onChange: Update;
+}) {
+  const { t } = useTranslation();
+  const raw = getPath(config, ["auth", "providers"]);
+  const providers: ProviderEntry[] = Array.isArray(raw) ? raw.filter(isRecord) : [];
+  const setProviders = (next: readonly ProviderEntry[]) =>
+    onChange(setPath(config, ["auth"], next.length > 0 ? { providers: next } : undefined));
+  const fields: readonly { key: keyof ProviderEntry; label: MessageKey; placeholder: string }[] = [
+    { key: "label", label: "configForm.auth.label", placeholder: "Agence" },
+    { key: "id", label: "configForm.auth.id", placeholder: "agence" },
+    {
+      key: "issuer",
+      label: "configForm.auth.issuer",
+      placeholder: "https://sso.agence.fr/realms/agence",
+    },
+    { key: "clientId", label: "configForm.auth.clientId", placeholder: "jarvis-desktop" },
+    { key: "adminRole", label: "configForm.auth.adminRole", placeholder: "jarvis-admin" },
+  ];
+  return (
+    <SettingsGroup
+      title={t("configForm.auth.title")}
+      description={t("configForm.auth.description")}
+    >
+      <div className="settings-row config-block">
+        {providers.length === 0 ? (
+          <div className="settings-row__description">{t("configForm.auth.none")}</div>
+        ) : null}
+        {providers.map((provider, index) => {
+          const n = index + 1;
+          return (
+            <div
+              className="config-model"
+              key={index}
+              role="group"
+              aria-label={t("configForm.auth.card", { n })}
+            >
+              {fields.map((field) => (
+                <ConfigTextField
+                  key={field.key}
+                  label={`${t(field.label)} ${n}`}
+                  placeholder={field.placeholder}
+                  type={field.key === "issuer" ? "url" : "text"}
+                  value={provider[field.key]}
+                  onChange={(value) =>
+                    setProviders(
+                      providers.map((entry, i) => {
+                        if (i !== index) return entry;
+                        const next: Record<string, unknown> = { ...entry, [field.key]: value };
+                        if (value === undefined) delete next[field.key];
+                        return next as ProviderEntry;
+                      }),
+                    )
+                  }
+                />
+              ))}
+              <button
+                aria-label={t("configForm.auth.remove", { n })}
+                className="button button--secondary"
+                type="button"
+                onClick={() => setProviders(providers.filter((_, i) => i !== index))}
+              >
+                {t("settings.common.remove")}
+              </button>
+            </div>
+          );
+        })}
+        <button
+          className="button button--secondary"
+          type="button"
+          onClick={() => setProviders([...providers, { clientId: "jarvis-desktop" }])}
+        >
+          {t("configForm.auth.add")}
+        </button>
+      </div>
     </SettingsGroup>
   );
 }

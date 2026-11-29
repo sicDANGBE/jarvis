@@ -3743,3 +3743,58 @@ mark.thread-find-active {
 .app-config-advanced[open] summary {
   margin-bottom: var(--space-2);
 }
+
+/* Sign-in screen (issue #16). */
+.sign-in {
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  padding: var(--space-6, 32px);
+  background: var(--surface, transparent);
+}
+
+.sign-in__card {
+  display: grid;
+  gap: var(--space-3, 12px);
+  justify-items: center;
+  width: min(420px, 100%);
+  padding: 32px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  text-align: center;
+}
+
+.sign-in__logo svg {
+  width: 56px;
+  height: 56px;
+}
+
+.sign-in__title {
+  margin: 0;
+  font-size: 22px;
+}
+
+.sign-in__subtitle,
+.sign-in__note {
+  margin: 0;
+  color: var(--muted-soft);
+  font-size: 13px;
+}
+
+.sign-in__providers,
+.sign-in__pending {
+  display: grid;
+  gap: var(--space-2, 8px);
+  width: 100%;
+}
+
+.sign-in__provider {
+  width: 100%;
+  min-height: 40px;
+}
+
+.sign-in__error {
+  margin: 0;
+  color: #b91c1c;
+  font-size: 13px;
+}

@@ -28,6 +28,10 @@ const technicalCopy = new Set([
   "agence",
   "$JARVIS_LLM_API_KEY",
   "https://traces.agence.fr/jarvis",
+  "Agence",
+  "https://sso.agence.fr/realms/agence",
+  "jarvis-desktop",
+  "jarvis-admin",
 ]);
 const attributes = new Set([
   "title",
@@ -53,6 +57,7 @@ const translatedSurfaces = [
   "features/extensions",
   "features/scheduled-tasks",
   "features/network",
+  "features/auth",
   "features/threads",
   "features/command-palette",
   "app",

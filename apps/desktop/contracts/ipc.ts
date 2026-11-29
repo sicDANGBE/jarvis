@@ -1,5 +1,6 @@
 import type { VaultState } from "./vault";
 import type { AppConfigCheck, AppConfigState } from "./app-config";
+import type { AuthState } from "./auth";
 import type { ManagedSettingView } from "./managed-settings";
 import type {
   ExtensionViewOpenFile,
@@ -120,6 +121,11 @@ export const uiLocaleArgumentPrefix = "--jarvis-ui-locale=";
 
 export const desktopIpc = {
   networkActivity: "jarvis:network-activity",
+  authStateChanged: "jarvis:auth-state-changed",
+  getAuthState: "jarvis:get-auth-state",
+  signIn: "jarvis:sign-in",
+  cancelSignIn: "jarvis:cancel-sign-in",
+  signOut: "jarvis:sign-out",
   getCurrentUser: "jarvis:get-current-user",
   getManagedSettings: "jarvis:get-managed-settings",
   getVault: "jarvis:get-vault",
@@ -782,6 +788,13 @@ export interface PiDesktopApi {
   /** The language the renderer shows, for native dialogs, notifications and menus (issue #9). */
   setUiLocale(locale: string): Promise<void>;
   onNetworkActivity(listener: NetworkActivityListener): () => void;
+  /** Sign-in state (issue #16): providers, status and user; never tokens. */
+  getAuthState(): Promise<AuthState>;
+  /** Opens the provider's sign-in page in the system browser; resolves when it is done. */
+  signIn(providerId: string): Promise<AuthState>;
+  cancelSignIn(): Promise<void>;
+  signOut(): Promise<AuthState>;
+  onAuthStateChanged(listener: (state: AuthState) => void): () => void;
   getSelectedTranscript(): Promise<SelectedTranscriptRecord | null>;
   onSelectedTranscriptChanged(listener: PiDesktopSelectedTranscriptListener): () => void;
   resendSelectedTranscript(): void;
