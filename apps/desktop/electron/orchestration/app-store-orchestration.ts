@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/main-messages";
 import { randomUUID } from "node:crypto";
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
@@ -237,7 +238,7 @@ async function createChildThreadRecord(
 
   const workspace = store.workspaceRefFromState(input.parentWorkspaceId);
   if (!workspace) {
-    throw new Error(`Unknown workspace: ${input.parentWorkspaceId}`);
+    throw new Error(mainT("error.unknownWorkspace", { id: input.parentWorkspaceId }));
   }
 
   const pendingKey = input.sourceToolCallId ? childToolCallKey(input) : undefined;
@@ -450,22 +451,22 @@ async function sendChildThreadFollowUp(
   await store.initialize();
   const text = input.text.trim();
   if (!text) {
-    return store.withError("Child thread follow-up cannot be empty.");
+    return store.withError(mainT("error.emptyFollowUp"));
   }
 
   const child = store
     .orchestrationState()
     .orchestrationChildren.find((entry) => entry.id === input.childThreadId);
   if (!child) {
-    return store.withError("Unknown child thread.");
+    return store.withError(mainT("error.unknownChildThread"));
   }
   if (!child.childSessionId) {
-    return store.withError("Legacy child thread records are read-only.");
+    return store.withError(mainT("error.legacyChildThread"));
   }
 
   const childRef = childSessionRef(child);
   if (!store.sessionFromState(childRef)) {
-    return store.withError("Child thread session is no longer available.");
+    return store.withError(mainT("error.childThreadGone"));
   }
 
   await store.submitComposerToSession(childRef, text, [], {
@@ -491,7 +492,7 @@ async function setChildSupervisionLoopGate(
     .orchestrationState()
     .orchestrationChildren.find((entry) => entry.id === input.childThreadId);
   if (!child) {
-    return store.withError("Unknown child thread.");
+    return store.withError(mainT("error.unknownChildThread"));
   }
 
   // Stopping supervision must also stop the child agent: otherwise the loop

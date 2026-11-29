@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/main-messages";
 import { randomUUID } from "node:crypto";
 import { sessionKey } from "@jarvis/session-driver";
 import type { SessionConfig, SessionQueuedMessage, SessionRef } from "@jarvis/session-driver";
@@ -13,10 +14,9 @@ import type {
 import { toSessionRef } from "../application/app-store-utils";
 import { assertComposerAttachmentsAccepted } from "../../contracts/composer-attachments";
 import {
-  formatSessionConfigStatus,
   composerSubmitNeedsSenderView,
   hasRuntimeSlashCommand,
-  incompleteComposerCommandMessage,
+  incompleteComposerCommand,
   parseComposerCommand,
   resolveRuntimeSlashCommand,
 } from "../../contracts/composer-commands";
@@ -471,7 +471,7 @@ async function submitComposer(
     return store.emit();
   }
   if (!sessionRef || !store.sessionFromState(sessionRef)) {
-    return store.withError("Create or select a session before sending a message.");
+    return store.withError(mainT("composer.noSession"));
   }
 
   return submitComposerToSession(store, sessionRef, textInput, attachments, options);
@@ -896,9 +896,9 @@ async function runComposerCommand(
 ): Promise<DesktopAppState | undefined> {
   const parsed = parseComposerCommand(commandText);
   if (!parsed) {
-    const message = incompleteComposerCommandMessage(commandText);
-    if (message) {
-      return store.withSessionError(sessionRef, message);
+    const incomplete = incompleteComposerCommand(commandText);
+    if (incomplete) {
+      return store.withSessionError(sessionRef, mainT(`command.incomplete.${incomplete}`));
     }
     return undefined;
   }
@@ -915,14 +915,19 @@ async function runComposerCommand(
       store,
       sessionRef,
       key,
-      `Model set to ${parsed.provider}:${parsed.modelId}`,
+      mainT("command.modelSet", { model: `${parsed.provider}:${parsed.modelId}` }),
     );
   }
 
   if (parsed.type === "thinking") {
     await store.driver.setSessionThinkingLevel(sessionRef, parsed.thinkingLevel);
     syncSessionConfig(store, key, { thinkingLevel: parsed.thinkingLevel });
-    return finishComposerCommand(store, sessionRef, key, `Thinking set to ${parsed.thinkingLevel}`);
+    return finishComposerCommand(
+      store,
+      sessionRef,
+      key,
+      mainT("command.thinkingSet", { level: parsed.thinkingLevel }),
+    );
   }
 
   if (parsed.type === "status") {
@@ -930,17 +935,17 @@ async function runComposerCommand(
       store,
       sessionRef,
       key,
-      formatSessionConfigStatus(store.conversationState.sessionConfigBySession.get(key)),
+      formatSessionStatus(store.conversationState.sessionConfigBySession.get(key)),
     );
   }
 
   if (parsed.type === "session") {
     const session = store.describeSession(sessionRef);
     const parts = [
-      `Session ${session?.title ?? sessionRef.sessionId}`,
-      `ID ${sessionRef.sessionId}`,
-      session ? `Workspace ${session.workspaceName}` : undefined,
-      session ? `Status ${session.status}` : undefined,
+      mainT("command.session.title", { title: session?.title ?? sessionRef.sessionId }),
+      mainT("command.session.id", { id: sessionRef.sessionId }),
+      session ? mainT("command.session.workspace", { name: session.workspaceName }) : undefined,
+      session ? mainT("command.session.status", { status: session.status }) : undefined,
     ].filter(Boolean);
     return finishComposerCommand(store, sessionRef, key, parts.join(" · "));
   }
@@ -948,25 +953,43 @@ async function runComposerCommand(
   if (parsed.type === "name") {
     store.clearPendingAutoTitle(sessionRef);
     await store.driver.renameSession(sessionRef, parsed.title);
-    return finishComposerCommand(store, sessionRef, key, `Session renamed to ${parsed.title}`, {
-      sessionTitle: parsed.title,
-    });
+    return finishComposerCommand(
+      store,
+      sessionRef,
+      key,
+      mainT("command.renamed", { title: parsed.title }),
+      {
+        sessionTitle: parsed.title,
+      },
+    );
   }
 
   if (parsed.type === "compact") {
     await store.driver.compactSession(sessionRef, parsed.customInstructions);
     await store.reloadTranscriptFromDriver(sessionRef);
-    return finishComposerCommand(store, sessionRef, key, "Compacted session context");
+    return finishComposerCommand(store, sessionRef, key, mainT("command.compacted"));
   }
 
   if (parsed.type === "reload") {
     store.clearExtensionUiForSession(sessionRef);
     await store.driver.reloadSession(sessionRef);
     await store.refreshSessionCommandsFor(sessionRef);
-    return finishComposerCommand(store, sessionRef, key, "Reloaded session resources");
+    return finishComposerCommand(store, sessionRef, key, mainT("command.reloaded"));
   }
 
-  return store.withSessionError(sessionRef, `Unsupported slash command: ${commandText}`);
+  return store.withSessionError(sessionRef, mainT("command.unsupported", { command: commandText }));
+}
+
+function formatSessionStatus(config?: SessionConfig): string {
+  const parts = [
+    config?.provider && config?.modelId
+      ? mainT("command.status.model", { model: `${config.provider}:${config.modelId}` })
+      : undefined,
+    config?.thinkingLevel
+      ? mainT("command.status.thinking", { level: config.thinkingLevel })
+      : undefined,
+  ].filter(Boolean);
+  return parts.length > 0 ? parts.join(" · ") : mainT("command.status.none");
 }
 
 function appendLocalActivity(store: ComposerStore, sessionRef: SessionRef, label: string): void {

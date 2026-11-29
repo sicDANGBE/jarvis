@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/main-messages";
 import { JsonCatalogStore } from "@jarvis/catalogs/node";
 import { discoverLocalSessionWorkspaces } from "../workspace/local-session-discovery";
 import { sessionKey, parseSshWorkspace } from "@jarvis/session-driver";
@@ -1039,7 +1040,9 @@ export class DesktopAppStore {
     await this.initialize();
     const sessionRef = toSessionRef(target);
     if (!this.sessionFromState(sessionRef)) {
-      return this.withError(`Unknown session: ${target.workspaceId}:${target.sessionId}`);
+      return this.withError(
+        mainT("error.unknownSession", { id: `${target.workspaceId}:${target.sessionId}` }),
+      );
     }
     if (!this.markSessionViewed(sessionRef)) {
       return structuredClone(this.state);
@@ -1061,11 +1064,13 @@ export class DesktopAppStore {
     const sessionRef = toSessionRef(target);
     const session = this.sessionFromState(sessionRef);
     if (!session) {
-      return this.withError(`Unknown session: ${target.workspaceId}:${target.sessionId}`);
+      return this.withError(
+        mainT("error.unknownSession", { id: `${target.workspaceId}:${target.sessionId}` }),
+      );
     }
     if (pinned && session.archivedAt) {
       return this.withError(
-        `Cannot pin archived session: ${target.workspaceId}:${target.sessionId}`,
+        mainT("error.pinArchived", { id: `${target.workspaceId}:${target.sessionId}` }),
       );
     }
 
@@ -1472,7 +1477,7 @@ export class DesktopAppStore {
   ): Promise<DesktopAppState> {
     await this.initialize();
     if (!this.state.workspaces.some((workspace) => workspace.id === workspaceId)) {
-      throw new Error(`Unknown workspace: ${workspaceId}`);
+      throw new Error(mainT("error.unknownWorkspace", { id: workspaceId }));
     }
     if (projectId !== null && !this.state.projects.some((project) => project.id === projectId)) {
       throw new Error(`Unknown project: ${projectId}`);
@@ -1650,11 +1655,7 @@ export class DesktopAppStore {
       const reloaded = await this.reloadOpenSessions([ws.workspaceId]);
       await this.refreshSessionCommandsForWorkspace(ws.workspaceId);
       const state = await this.refreshState({ clearLastError: true });
-      return reloaded
-        ? state
-        : this.withError(
-            "Some open threads could not reload; they pick up the change when reopened.",
-          );
+      return reloaded ? state : this.withError(mainT("error.reloadChange"));
     });
   }
 
@@ -1680,7 +1681,7 @@ export class DesktopAppStore {
     await this.initialize();
     const ws = this.workspaceRefFromState(targetWorkspaceId);
     if (!ws) {
-      return this.withError(`Unknown workspace: ${targetWorkspaceId}`);
+      return this.withError(mainT("error.unknownWorkspace", { id: targetWorkspaceId }));
     }
     return this.withErrorHandling(async () => {
       const snapshot = await this.driver.runtimeSupervisor.setProjectDefaultModel(ws, {
@@ -1706,7 +1707,7 @@ export class DesktopAppStore {
     await this.initialize();
     const ws = this.workspaceRefFromState(targetWorkspaceId);
     if (!ws) {
-      return this.withError(`Unknown workspace: ${targetWorkspaceId}`);
+      return this.withError(mainT("error.unknownWorkspace", { id: targetWorkspaceId }));
     }
     return this.withErrorHandling(async () => {
       const snapshot = await this.driver.runtimeSupervisor.setProjectDefaultThinkingLevel(
@@ -1735,7 +1736,7 @@ export class DesktopAppStore {
     const targetWorkspaceId = this.resolveModelSettingsWorkspaceId(workspaceId);
     const ws = this.workspaceRefFromState(workspaceId);
     if (!ws) {
-      return this.withError(`Unknown workspace: ${workspaceId}`);
+      return this.withError(mainT("error.unknownWorkspace", { id: workspaceId }));
     }
 
     return this.withErrorHandling(async () => {
@@ -1830,7 +1831,7 @@ export class DesktopAppStore {
     await this.initialize();
     const ws = this.workspaceRefFromState(targetWorkspaceId);
     if (!ws) {
-      return this.withError(`Unknown workspace: ${targetWorkspaceId}`);
+      return this.withError(mainT("error.unknownWorkspace", { id: targetWorkspaceId }));
     }
     return this.withErrorHandling(async () => {
       const snapshot = await this.driver.runtimeSupervisor.setProjectScopedModelPatterns(
@@ -1933,7 +1934,7 @@ export class DesktopAppStore {
     await this.initialize();
     const ws = this.workspaceRefFromState(workspaceId);
     if (!ws) {
-      return this.withError(`Unknown workspace: ${workspaceId}`);
+      return this.withError(mainT("error.unknownWorkspace", { id: workspaceId }));
     }
     const wasDisabled = this.disabledBuiltinExtensions.has(name);
     const setDisabled = (disabled: boolean) =>
@@ -1957,11 +1958,7 @@ export class DesktopAppStore {
       );
       await this.refreshSessionCommandsForAllWorkspaces();
       const state = await this.refreshState({ clearLastError: true });
-      return reloaded
-        ? state
-        : this.withError(
-            "Some open threads could not reload; they pick up the Jarvis tools change when reopened.",
-          );
+      return reloaded ? state : this.withError(mainT("error.reloadJarvisTools"));
     });
   }
 
@@ -1991,7 +1988,7 @@ export class DesktopAppStore {
     await this.initialize();
     const ws = this.workspaceRefFromState(workspaceId);
     if (!ws) {
-      throw new Error(`Unknown workspace: ${workspaceId}`);
+      throw new Error(mainT("error.unknownWorkspace", { id: workspaceId }));
     }
     const listing = this.driver.runtimeSupervisor.listMcpServers(ws);
     return {
@@ -2042,7 +2039,7 @@ export class DesktopAppStore {
     await this.initialize();
     const ws = this.workspaceRefFromState(workspaceId);
     if (!ws) {
-      return this.withError(`Unknown workspace: ${workspaceId}`);
+      return this.withError(mainT("error.unknownWorkspace", { id: workspaceId }));
     }
     return this.withErrorHandling(async () => {
       await this.driver.runtimeSupervisor.setCodemodeAlwaysOn(ws, alwaysOn);
@@ -2053,9 +2050,7 @@ export class DesktopAppStore {
         ? await this.reloadOpenSessions(this.state.workspaces.map((workspace) => workspace.id))
         : true;
       const state = await this.refreshState({ clearLastError: true });
-      return reloaded
-        ? state
-        : this.withError("Some open threads could not reload; they get code mode when reopened.");
+      return reloaded ? state : this.withError(mainT("error.reloadCodeMode"));
     });
   }
 
@@ -2072,7 +2067,7 @@ export class DesktopAppStore {
     await this.initialize();
     const ws = this.workspaceRefFromState(workspaceId);
     if (!ws) {
-      return this.withError(`Unknown workspace: ${workspaceId}`);
+      return this.withError(mainT("error.unknownWorkspace", { id: workspaceId }));
     }
     return this.withErrorHandling(async () => {
       await change(ws);
@@ -2081,11 +2076,7 @@ export class DesktopAppStore {
       const reloaded = await this.reloadOpenSessions(workspaceIds);
       await Promise.all(workspaceIds.map((id) => this.refreshSessionCommandsForWorkspace(id)));
       const state = await this.refreshState({ clearLastError: true });
-      return reloaded
-        ? state
-        : this.withError(
-            "Some open threads could not reload; they pick up the MCP change when reopened.",
-          );
+      return reloaded ? state : this.withError(mainT("error.reloadMcp"));
     });
   }
 
@@ -2100,7 +2091,7 @@ export class DesktopAppStore {
     await this.initialize();
     const ws = this.workspaceRefFromState(workspaceId);
     if (!ws) {
-      return this.withError(`Unknown workspace: ${workspaceId}`);
+      return this.withError(mainT("error.unknownWorkspace", { id: workspaceId }));
     }
 
     return this.withErrorHandling(async () => {
@@ -2126,11 +2117,7 @@ export class DesktopAppStore {
         await this.refreshSessionCommandsForWorkspace(workspaceId);
       }
       const state = await this.refreshState({ clearLastError: true });
-      return reloaded
-        ? state
-        : this.withError(
-            "Some open threads could not reload; they pick up the change when reopened.",
-          );
+      return reloaded ? state : this.withError(mainT("error.reloadChange"));
     });
   }
 

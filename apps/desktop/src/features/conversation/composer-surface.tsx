@@ -15,6 +15,15 @@ import type {
   ComposerSlashOption,
   ComposerSlashOptionEmptyState,
 } from "./composer-commands";
+import { slashCommandCopy, thinkingOptionCopy } from "./composer-commands";
+import type { MessageKey } from "../../i18n";
+
+/** Origin badges of the slash menu's agent commands, in the interface language (issue #9). */
+const SOURCE_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
+  Skill: "conversation.slash.source.skill",
+  Prompt: "conversation.slash.source.prompt",
+  builtin: "conversation.slash.source.builtin",
+};
 import { hasFilesInDataTransfer } from "./composer-attachments";
 import { ExtensionDock, type ExtensionDockModel } from "../extensions/extension-session-ui";
 import {
@@ -302,7 +311,13 @@ export function ComposerSurface({
                         <span className="slash-menu__section-icon" aria-hidden="true">
                           {section.id === "runtime" ? <SparkIcon /> : <SettingsIcon />}
                         </span>
-                        <span>{section.title}</span>
+                        <span>
+                          {t(
+                            section.id === "runtime"
+                              ? "conversation.slash.section.runtime"
+                              : "conversation.slash.section.host",
+                          )}
+                        </span>
                       </div>
                     ) : null}
                     {section.items.map((command) => (
@@ -321,7 +336,9 @@ export function ComposerSurface({
                               <span className="slash-menu__title">{command.title}</span>
                               {command.sourceLabel ? (
                                 <span className="slash-menu__skill-badge">
-                                  {command.sourceLabel}
+                                  {SOURCE_LABEL_KEYS[command.sourceLabel]
+                                    ? t(SOURCE_LABEL_KEYS[command.sourceLabel]!)
+                                    : command.sourceLabel}
                                 </span>
                               ) : null}
                               {command.compatibility?.status === "terminal-only" ? (
@@ -340,10 +357,14 @@ export function ComposerSurface({
                         ) : (
                           <span className="slash-menu__content">
                             <span className="slash-menu__line">
-                              <span className="slash-menu__title">{command.title}</span>
+                              <span className="slash-menu__title">
+                                {slashCommandCopy(command, t).title}
+                              </span>
                               <span className="slash-menu__command">{command.command}</span>
                             </span>
-                            <span className="slash-menu__description">{command.description}</span>
+                            <span className="slash-menu__description">
+                              {slashCommandCopy(command, t).description}
+                            </span>
                           </span>
                         )}
                       </button>
@@ -358,7 +379,9 @@ export function ComposerSurface({
                 data-testid="slash-options-menu"
                 onWheel={(event) => event.stopPropagation()}
               >
-                <div className="slash-menu__search">{selectedSlashCommand.title}</div>
+                <div className="slash-menu__search">
+                  {slashCommandCopy(selectedSlashCommand, t).title}
+                </div>
                 {slashOptions.length > 0 ? (
                   slashOptions.map((option) => (
                     <button
@@ -367,8 +390,16 @@ export function ComposerSurface({
                       type="button"
                       onClick={() => onSelectSlashOption(option)}
                     >
-                      <span className="slash-menu__option-title">{option.label}</span>
-                      <span className="slash-menu__option-description">{option.description}</span>
+                      <span className="slash-menu__option-title">
+                        {selectedSlashCommand.kind === "thinking"
+                          ? thinkingOptionCopy(option, t).label
+                          : option.label}
+                      </span>
+                      <span className="slash-menu__option-description">
+                        {selectedSlashCommand.kind === "thinking"
+                          ? thinkingOptionCopy(option, t).description
+                          : option.description}
+                      </span>
                     </button>
                   ))
                 ) : slashOptionEmptyState ? (

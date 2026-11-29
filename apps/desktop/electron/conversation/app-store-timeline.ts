@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/main-messages";
 import { isCardEntryItem, sessionKey } from "@jarvis/session-driver";
 import type { SessionTranscriptItem, SessionTranscriptPin } from "@jarvis/session-driver";
 import type { SessionDriverEvent, SessionQueuedMessage, SessionRef } from "@jarvis/session-driver";
@@ -202,7 +203,7 @@ export function applyTimelineEvent(
     case "sessionOpened":
       state.pendingAssistantMessageBySession.delete(key);
       transcript.push(
-        makeActivityItem("Resumed session", { metadata: relativeDetail(event.timestamp) }),
+        makeActivityItem(mainT("timeline.resumed"), { metadata: relativeDetail(event.timestamp) }),
       );
       break;
     case "sessionUpdated":
@@ -296,7 +297,7 @@ export function applyTimelineEvent(
         // timestamps and places it above the turn's final reply.
       } else {
         transcript.push(
-          makeSummaryItem("Completed", {
+          makeSummaryItem(mainT("timeline.completed"), {
             presentation: "divider",
             metadata: relativeDetail(event.timestamp),
           }),
@@ -324,7 +325,9 @@ export function applyTimelineEvent(
     }
     case "sessionClosed":
       clearRunState(key, event.sessionRef, state);
-      transcript.push(makeActivityItem("Stopped", { metadata: relativeDetail(event.timestamp) }));
+      transcript.push(
+        makeActivityItem(mainT("timeline.stopped"), { metadata: relativeDetail(event.timestamp) }),
+      );
       break;
     case "transcriptItemAppended": {
       // A pin shows above the composer, so it never ends or moves a streaming reply.
@@ -412,7 +415,7 @@ function upsertToolRow(
     callId,
     toolName ?? existingTool?.toolName ?? "tool",
     status ?? existingTool?.status ?? "running",
-    label ?? existingTool?.label ?? "Working",
+    label ?? existingTool?.label ?? mainT("timeline.working"),
     {
       detail: detail ?? existingTool?.detail,
       metadata: existingTool?.metadata,
@@ -442,30 +445,36 @@ function clearRunState(key: string, sessionRef: SessionRef, state: TimelineRunti
 function toolLabel(toolName: string, input: unknown): string {
   const detail = toolInputSummary(input);
   if (toolName === createChildThreadToolName) {
-    return detail ? `Started child thread: ${detail}` : "Started child thread";
+    return detail ? mainT("tool.childThread.detail", { detail }) : mainT("tool.childThread");
   }
   if (toolName === listThreadsToolName) {
-    return "Listed threads";
+    return mainT("tool.listThreads");
   }
   if (toolName === readThreadToolName) {
-    return detail ? `Read thread: ${detail}` : "Read thread";
+    return detail ? mainT("tool.readThread.detail", { detail }) : mainT("tool.readThread");
   }
   if (toolName === sendMessageToThreadToolName) {
-    return detail ? `Sent message to thread: ${detail}` : "Sent message to thread";
+    return detail ? mainT("tool.sendToThread.detail", { detail }) : mainT("tool.sendToThread");
   }
   if (toolName === archiveChildThreadsToolName) {
-    return "Archived child threads";
+    return mainT("tool.archiveThreads");
   }
   if (looksLikeSearch(toolName, input)) {
-    return detail ? `Searched ${detail}` : `Searched with ${toolName}`;
+    return detail
+      ? mainT("tool.searched.detail", { detail })
+      : mainT("tool.searched", { tool: toolName });
   }
   if (looksLikeFileExplore(toolName, input)) {
     if (toolName.toLowerCase() === "read") {
-      return detail ? `Read ${detail}` : "Read a file";
+      return detail ? mainT("tool.read.detail", { detail }) : mainT("tool.read");
     }
-    return detail ? `Explored ${detail}` : `Explored files with ${toolName}`;
+    return detail
+      ? mainT("tool.explored.detail", { detail })
+      : mainT("tool.explored", { tool: toolName });
   }
-  return detail ? `Ran ${toolName}: ${detail}` : `Ran ${toolName}`;
+  return detail
+    ? mainT("tool.ran.detail", { tool: toolName, detail })
+    : mainT("tool.ran", { tool: toolName });
 }
 
 function progressLabel(progress: number | undefined): string | undefined {
@@ -534,19 +543,34 @@ function looksLikeFileExplore(toolName: string, input: unknown): boolean {
 function summaryLabel(metrics: RunMetrics): string | undefined {
   const parts: string[] = [];
   if (metrics.fileCount > 0) {
-    parts.push(`Explored ${metrics.fileCount} file${metrics.fileCount === 1 ? "" : "s"}`);
+    parts.push(
+      mainT(
+        metrics.fileCount === 1 ? "timeline.exploredFiles.one" : "timeline.exploredFiles.many",
+        {
+          count: metrics.fileCount,
+        },
+      ),
+    );
   }
   if (metrics.searchCount > 0) {
-    parts.push(`${metrics.searchCount} search${metrics.searchCount === 1 ? "" : "es"}`);
+    parts.push(
+      mainT(metrics.searchCount === 1 ? "timeline.searches.one" : "timeline.searches.many", {
+        count: metrics.searchCount,
+      }),
+    );
   }
   if (parts.length === 0 && metrics.toolCount > 0) {
-    parts.push(`Used ${metrics.toolCount} tool${metrics.toolCount === 1 ? "" : "s"}`);
+    parts.push(
+      mainT(metrics.toolCount === 1 ? "timeline.usedTools.one" : "timeline.usedTools.many", {
+        count: metrics.toolCount,
+      }),
+    );
   }
   return parts.length > 0 ? parts.join(", ") : undefined;
 }
 
 function workedForLabel(startedAt: string, endedAt: string): string {
-  return `Worked for ${formatElapsedDuration(startedAt, endedAt)}`;
+  return mainT("timeline.workedFor", { duration: formatElapsedDuration(startedAt, endedAt) });
 }
 
 function relativeDetail(timestamp: string): string {

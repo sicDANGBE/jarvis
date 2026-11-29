@@ -320,6 +320,55 @@ export const fr: Partial<Messages> = {
   "account.tutorial.previous": "Précédent",
   "account.tutorial.next": "Suivant",
   "account.tutorial.finish": "Terminer",
+  "conversation.slash.host.model.title": "Modèle",
+  "conversation.slash.host.model.description": "Choisir le modèle de cette session",
+  "conversation.slash.host.thinking.title": "Raisonnement",
+  "conversation.slash.host.thinking.description":
+    "Régler le niveau de raisonnement de cette session",
+  "conversation.slash.host.tree.title": "Arbre",
+  "conversation.slash.host.tree.description": "Parcourir les branches de cette session",
+  "conversation.slash.host.status.title": "État",
+  "conversation.slash.host.status.description": "Afficher les réglages propres à cette session",
+  "conversation.slash.host.login.title": "Connexion",
+  "conversation.slash.host.login.description": "Connecter un fournisseur pour ce dossier",
+  "conversation.slash.host.logout.title": "Déconnexion",
+  "conversation.slash.host.logout.description":
+    "Retirer la connexion d'un fournisseur pour ce dossier",
+  "conversation.slash.host.settings.title": "Paramètres",
+  "conversation.slash.host.settings.description":
+    "Ouvrir les réglages des modèles, compétences et notifications",
+  "conversation.slash.host.scoped-models.title": "Modèles activés",
+  "conversation.slash.host.scoped-models.description":
+    "Choisir les modèles proposés dans les sélecteurs",
+  "conversation.slash.host.session.title": "Session",
+  "conversation.slash.host.session.description":
+    "Afficher les détails de la session dans la conversation",
+  "conversation.slash.host.name.title": "Renommer",
+  "conversation.slash.host.name.description": "Renommer la session",
+  "conversation.slash.host.compact.title": "Compacter",
+  "conversation.slash.host.compact.description": "Compacter le contexte de la session maintenant",
+  "conversation.slash.host.reload.title": "Recharger",
+  "conversation.slash.host.reload.description":
+    "Recharger prompts, compétences et ressources de la session",
+  "conversation.slash.thinking.low.label": "Faible",
+  "conversation.slash.thinking.low.description": "Réponses rapides, raisonnement léger",
+  "conversation.slash.thinking.medium.label": "Moyen",
+  "conversation.slash.thinking.medium.description":
+    "Équilibre entre vitesse et profondeur, pour le quotidien",
+  "conversation.slash.thinking.high.label": "Élevé",
+  "conversation.slash.thinking.high.description":
+    "Raisonnement plus poussé pour les problèmes complexes",
+  "conversation.slash.thinking.xhigh.label": "Très élevé",
+  "conversation.slash.thinking.xhigh.description":
+    "Raisonnement très poussé pour les problèmes complexes",
+  "conversation.slash.thinking.max.label": "Maximum",
+  "conversation.slash.thinking.max.description":
+    "Raisonnement maximal pour les modèles compatibles",
+  "conversation.slash.section.runtime": "Commandes de l'agent",
+  "conversation.slash.section.host": "Actions de Jarvis",
+  "conversation.slash.source.skill": "Compétence",
+  "conversation.slash.source.prompt": "Prompt",
+  "conversation.slash.source.builtin": "intégrée",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

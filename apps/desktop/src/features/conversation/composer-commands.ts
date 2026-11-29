@@ -7,6 +7,7 @@ import type {
 } from "@jarvis/session-driver/runtime-types";
 import type { ExtensionCommandCompatibilityRecord } from "../../../contracts/desktop-state";
 import { titleCase } from "../../lib/string-utils";
+import type { MessageKey, Translate } from "../../i18n";
 
 export type ComposerSlashCommandKind =
   | "runtime"
@@ -162,7 +163,7 @@ const HOST_ACTION_SLASH_COMMANDS: readonly ComposerSlashCommand[] = [
     id: "host:name",
     kind: "name",
     command: "/name",
-    template: "/name New thread title",
+    template: "/name ",
     title: "Rename",
     description: "Rename the current session",
     submitMode: "prefill",
@@ -533,4 +534,29 @@ export function parseTreeComposerCommand(
   }
 
   return { type: "tree" };
+}
+
+/** The menu shows Jarvis's own commands in the interface language (issue #9). */
+export function slashCommandCopy(
+  command: ComposerSlashCommand,
+  t: Translate,
+): { readonly title: string; readonly description: string } {
+  if (command.section !== "host") return command;
+  return {
+    title: t(`conversation.slash.host.${command.kind}.title` as MessageKey),
+    description: t(`conversation.slash.host.${command.kind}.description` as MessageKey),
+  };
+}
+
+/** Reasoning levels in the interface language (issue #9). */
+export function thinkingOptionCopy(
+  option: ComposerSlashOption,
+  t: Translate,
+): { readonly label: string; readonly description: string } {
+  const known = THINKING_OPTIONS.some((candidate) => candidate.value === option.value);
+  if (!known) return { label: option.label, description: option.description ?? "" };
+  return {
+    label: t(`conversation.slash.thinking.${option.value}.label` as MessageKey),
+    description: t(`conversation.slash.thinking.${option.value}.description` as MessageKey),
+  };
 }

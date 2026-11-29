@@ -11,16 +11,18 @@ export type ParsedComposerCommand =
   | { type: "compact"; customInstructions?: string }
   | { type: "name"; title: string };
 
-const INCOMPLETE_COMMAND_MESSAGES: Readonly<Record<string, string>> = {
-  "/compact": "Add optional instructions after /compact or send it directly from the slash menu.",
-  "/login": "Choose a provider from the slash menu before sending /login.",
-  "/logout": "Choose a connected provider from the slash menu before sending /logout.",
-  "/model": "Choose a provider and model from the slash menu before sending /model.",
-  "/name": "Add a thread title after /name.",
-  "/scoped-models": "Open Enabled models from the slash menu or Settings.",
-  "/settings": "Open Settings from the slash menu or Cmd+,.",
-  "/thinking": "Choose a reasoning level from the slash menu before sending /thinking.",
-} as const;
+/** Commands that need more than their name; the main process explains what is missing. */
+export const INCOMPLETE_COMMANDS = [
+  "/compact",
+  "/login",
+  "/logout",
+  "/model",
+  "/name",
+  "/scoped-models",
+  "/settings",
+  "/thinking",
+] as const;
+export type IncompleteCommand = (typeof INCOMPLETE_COMMANDS)[number];
 
 export function resolveRuntimeCommands(
   runtime: RuntimeSnapshot | undefined,
@@ -119,22 +121,12 @@ export function composerSubmitNeedsSenderView(
     return runtimeCommand.source === "extension";
   }
   return (
-    parseComposerCommand(trimmed) !== undefined ||
-    incompleteComposerCommandMessage(trimmed) !== undefined
+    parseComposerCommand(trimmed) !== undefined || incompleteComposerCommand(trimmed) !== undefined
   );
 }
 
 function normalizeRuntimeCommandName(value: string): string {
   return value.trim().replace(/^\/+/, "");
-}
-
-export function formatSessionConfigStatus(config?: SessionConfig): string {
-  const parts = [
-    config?.provider && config?.modelId ? `Model ${config.provider}:${config.modelId}` : undefined,
-    config?.thinkingLevel ? `Thinking ${config.thinkingLevel}` : undefined,
-  ].filter(Boolean);
-
-  return parts.length > 0 ? parts.join(" · ") : "No session overrides set";
 }
 
 export function parseComposerCommand(value: string): ParsedComposerCommand | undefined {
@@ -190,12 +182,14 @@ export function parseComposerCommand(value: string): ParsedComposerCommand | und
   return undefined;
 }
 
-export function incompleteComposerCommandMessage(value: string): string | undefined {
+/** The command typed alone when it needs more (see INCOMPLETE_COMMANDS), else undefined. */
+export function incompleteComposerCommand(value: string): IncompleteCommand | undefined {
   const trimmed = value.trim();
   if (!trimmed.startsWith("/")) {
     return undefined;
   }
-
   const [command] = trimmed.split(/\s+/);
-  return INCOMPLETE_COMMAND_MESSAGES[command as keyof typeof INCOMPLETE_COMMAND_MESSAGES];
+  return (INCOMPLETE_COMMANDS as readonly string[]).includes(command ?? "")
+    ? (command as IncompleteCommand)
+    : undefined;
 }

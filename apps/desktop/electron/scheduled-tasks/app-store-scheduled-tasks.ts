@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/main-messages";
 import { randomUUID } from "node:crypto";
 import type { AgentToolResult } from "@earendil-works/pi-coding-agent";
 import type {
@@ -281,17 +282,17 @@ async function createScheduledTask(
 ): Promise<DesktopAppState> {
   await store.initialize();
   if (!store.canWriteScheduledTasks()) {
-    return store.withError("Scheduled tasks could not be loaded; repair scheduled-tasks.json.");
+    return store.withError(mainT("error.scheduledTasksUnreadable"));
   }
   const title = input.title.trim();
   const instruction = input.instruction.trim();
   if (!title || !instruction) {
-    return store.withError("Scheduled tasks need a title and instructions.");
+    return store.withError(mainT("error.taskNeedsTitle"));
   }
   const schedule = assertScheduledTaskSchedule(input.schedule);
   const target = assertScheduledTaskTarget(input.target);
   if (!store.workspaceRefFromState(target.workspaceId)) {
-    return store.withError(`Unknown workspace: ${target.workspaceId}`);
+    return store.withError(mainT("error.unknownWorkspace", { id: target.workspaceId }));
   }
   if (target.kind === "existing-thread") {
     const session = store.sessionFromState({
@@ -299,15 +300,17 @@ async function createScheduledTask(
       sessionId: target.sessionId,
     });
     if (!session) {
-      return store.withError(`Unknown session: ${target.workspaceId}:${target.sessionId}`);
+      return store.withError(
+        mainT("error.unknownSession", { id: `${target.workspaceId}:${target.sessionId}` }),
+      );
     }
     if (session.archivedAt) {
-      return store.withError("Cannot bind a scheduled task to an archived thread.");
+      return store.withError(mainT("error.taskArchivedThread"));
     }
   }
   const current = store.scheduledTasks();
   if (bindingConflict(current, target)) {
-    return store.withError("This thread already has a scheduled task.");
+    return store.withError(mainT("error.threadHasTask"));
   }
   const now = new Date();
   const next = nextRunOrUndefined(schedule, now);
@@ -337,22 +340,22 @@ async function updateScheduledTask(
 ): Promise<DesktopAppState> {
   await store.initialize();
   if (!store.canWriteScheduledTasks()) {
-    return store.withError("Scheduled tasks could not be loaded; repair scheduled-tasks.json.");
+    return store.withError(mainT("error.scheduledTasksUnreadable"));
   }
   const current = store.scheduledTasks();
   const existing = current.find((task) => task.id === id);
   if (!existing) {
-    return store.withError(`Unknown scheduled task: ${id}`);
+    return store.withError(mainT("error.unknownScheduledTask", { id: id }));
   }
   const title = patch.title?.trim() ?? existing.title;
   const instruction = patch.instruction?.trim() ?? existing.instruction;
   if (!title || !instruction) {
-    return store.withError("Scheduled tasks need a title and instructions.");
+    return store.withError(mainT("error.taskNeedsTitle"));
   }
   const schedule = patch.schedule ? assertScheduledTaskSchedule(patch.schedule) : existing.schedule;
   const target = patch.target ? assertScheduledTaskTarget(patch.target) : existing.target;
   if (!store.workspaceRefFromState(target.workspaceId)) {
-    return store.withError(`Unknown workspace: ${target.workspaceId}`);
+    return store.withError(mainT("error.unknownWorkspace", { id: target.workspaceId }));
   }
   if (target.kind === "existing-thread") {
     const session = store.sessionFromState({
@@ -360,11 +363,11 @@ async function updateScheduledTask(
       sessionId: target.sessionId,
     });
     if (!session || session.archivedAt) {
-      return store.withError("Cannot bind a scheduled task to a missing or archived thread.");
+      return store.withError(mainT("error.taskMissingThread"));
     }
   }
   if (bindingConflict(current, target, id)) {
-    return store.withError("This thread already has a scheduled task.");
+    return store.withError(mainT("error.threadHasTask"));
   }
   const now = new Date();
   const status = patch.status ?? existing.status;
@@ -380,9 +383,7 @@ async function updateScheduledTask(
     !claimInFlight &&
     onceActivationNeedsNewTime(schedule, lastRunAt, now)
   ) {
-    return store.withError(
-      "This one-time task already claimed its run. Set a new time to run it again.",
-    );
+    return store.withError(mainT("error.oneTimeTaskRan"));
   }
   if (status === "active") {
     completedAt = undefined;
@@ -427,7 +428,7 @@ async function deleteScheduledTask(
 ): Promise<DesktopAppState> {
   await store.initialize();
   if (!store.canWriteScheduledTasks()) {
-    return store.withError("Scheduled tasks could not be loaded; repair scheduled-tasks.json.");
+    return store.withError(mainT("error.scheduledTasksUnreadable"));
   }
   return replaceAndPersist(
     store,
@@ -442,7 +443,7 @@ async function beginScheduledTaskInterview(
   await store.initialize();
   const workspaceId = store.selectedWorkspaceId() || store.workspaces()[0]?.id;
   if (!workspaceId) {
-    return store.withError("Open a folder before creating a scheduled task.");
+    return store.withError(mainT("error.openFolderForTask"));
   }
   const state = await store.createForegroundSession({
     workspaceId,
@@ -453,7 +454,7 @@ async function beginScheduledTaskInterview(
     sessionId: state.selectedSessionId,
   };
   if (!sessionRef.workspaceId || !sessionRef.sessionId) {
-    return store.withError("Could not open a thread for the scheduled-task interview.");
+    return store.withError(mainT("error.taskInterviewThread"));
   }
   return store.updateComposerDraft(sessionRef, SCHEDULED_TASK_INTERVIEW_PROMPT);
 }
@@ -465,7 +466,7 @@ async function createBackgroundSession(
 ): Promise<SessionRef> {
   const workspace = store.workspaceRefFromState(workspaceId);
   if (!workspace) {
-    throw new Error(`Unknown workspace: ${workspaceId}`);
+    throw new Error(mainT("error.unknownWorkspace", { id: workspaceId }));
   }
   const createOptions = (await store.buildCreateSessionOptions(workspaceId)) ?? {};
   const session = await store.driver.createSession(workspace, {

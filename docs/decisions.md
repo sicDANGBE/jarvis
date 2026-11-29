@@ -87,8 +87,12 @@ passent par les catalogues (garde `renderer-copy` étendue à tout `src/app` et 
 process main a son propre petit catalogue
 ([`electron/i18n/main-messages.ts`](../apps/desktop/electron/i18n/main-messages.ts)) pour les
 dialogues natifs, notifications et menus ; il suit la langue que le renderer lui transmet, et la
-garde `main-copy` y refuse un texte en dur. Restent en anglais : les messages d'erreur levés par
-le process main et les descriptions d'outils données à l'agent (issue #9).
+garde `main-copy` y refuse un texte en dur. Depuis l'issue #9, ce catalogue couvre aussi les
+lignes d'activité de la conversation (« Travail de 12 s », « bash exécuté : … »), les retours des
+commandes `/`, les erreurs affichées à l'utilisateur et les libellés des outils intégrés ; la garde
+vérifie ces appels (`makeActivityItem`, `withError`, `withSessionError`…) et les libellés d'outils.
+Les descriptions d'outils lues par le modèle restent en anglais : elles ne s'affichent pas et les
+modèles les suivent mieux ainsi.
 
 **À préciser.** Le maintien ou non d'un sélecteur de langue dans les réglages.
 

@@ -6,6 +6,7 @@ import {
   MODEL_OPTIONS_EMPTY_TITLE,
   THINKING_OPTIONS,
   type ComposerModelOption,
+  thinkingOptionCopy,
 } from "./composer-commands";
 
 interface ModelSelectorProps {
@@ -222,8 +223,12 @@ export function ModelSelector({
                       setOpen("none");
                     }}
                   >
-                    <span className="model-selector__item-label">{option.label}</span>
-                    <span className="model-selector__item-meta">{option.description}</span>
+                    <span className="model-selector__item-label">
+                      {thinkingOptionCopy(option, t).label}
+                    </span>
+                    <span className="model-selector__item-meta">
+                      {thinkingOptionCopy(option, t).description}
+                    </span>
                   </button>
                 );
               })}

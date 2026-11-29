@@ -7,6 +7,12 @@ import {
   applyTimelineEvent,
   timelineFromDriverTranscript,
 } from "../../electron/conversation/app-store-timeline";
+import { setMainLocale } from "../../electron/i18n/main-messages";
+
+// Labels built by the main process follow its locale; these expectations are the English ones.
+test.beforeAll(() => {
+  setMainLocale("en");
+});
 
 const sessionRef = { workspaceId: "workspace", sessionId: "session" };
 const key = sessionKey(sessionRef);

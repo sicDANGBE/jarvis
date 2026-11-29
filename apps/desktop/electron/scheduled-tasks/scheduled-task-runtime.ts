@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/main-messages";
 import type {
   AgentToolResult,
   ExtensionAPI,
@@ -274,7 +275,7 @@ function createCreateScheduledTaskTool(
 ): ToolDefinition<any, ScheduledToolDetails> {
   return {
     name: createScheduledTaskToolName,
-    label: "Create scheduled task",
+    label: mainT("tool.label.createScheduledTask"),
     description:
       "Create a local Jarvis scheduled task that runs on this device while the app is open.",
     promptSnippet:
@@ -340,7 +341,7 @@ function createListScheduledTasksTool(
 ): ToolDefinition<any, ScheduledToolDetails> {
   return {
     name: listScheduledTasksToolName,
-    label: "List scheduled tasks",
+    label: mainT("tool.label.listScheduledTasks"),
     description: "List local Jarvis scheduled tasks on this device.",
     promptSnippet: "list_scheduled_tasks: list saved local Jarvis schedules.",
     promptGuidelines: ["Use list_scheduled_tasks before updating a task if you need the task id."],
@@ -356,7 +357,7 @@ function createUpdateScheduledTaskTool(
 ): ToolDefinition<any, ScheduledToolDetails> {
   return {
     name: updateScheduledTaskToolName,
-    label: "Update scheduled task",
+    label: mainT("tool.label.updateScheduledTask"),
     description: "Update, pause, resume, or complete a local Jarvis scheduled task.",
     promptSnippet: "update_scheduled_task: change a saved local schedule by task id.",
     promptGuidelines: [

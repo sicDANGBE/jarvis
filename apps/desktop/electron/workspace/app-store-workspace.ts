@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/main-messages";
 import { sessionKey } from "@jarvis/session-driver";
 import type { PiSdkDriver } from "@jarvis/pi-sdk-driver";
 import type { JsonCatalogStore } from "@jarvis/catalogs/node";
@@ -216,7 +217,7 @@ async function renameWorkspace(
   await store.initialize();
   const nextName = displayName.trim();
   if (!nextName) {
-    return store.withError("Workspace name cannot be empty.");
+    return store.withError(mainT("error.emptyWorkspaceName"));
   }
 
   return store.withErrorHandling(async () => {
@@ -294,13 +295,15 @@ async function renameSession(
   await store.initialize();
   const nextTitle = title.trim();
   if (!nextTitle) {
-    return store.withError("Thread title cannot be empty.");
+    return store.withError(mainT("error.emptyThreadTitle"));
   }
 
   return store.withErrorHandling(async () => {
     const sessionRef = toSessionRef(target);
     if (!store.sessionFromState(sessionRef)) {
-      return store.withError(`Unknown session: ${target.workspaceId}:${target.sessionId}`);
+      return store.withError(
+        mainT("error.unknownSession", { id: `${target.workspaceId}:${target.sessionId}` }),
+      );
     }
     store.clearPendingAutoTitle(sessionRef);
     await store.driver.renameSession(sessionRef, nextTitle);
@@ -430,7 +433,7 @@ async function createSession(
   await store.initialize();
   const ws = store.workspaceRefFromState(input.workspaceId);
   if (!ws) {
-    return store.withError(`Unknown workspace: ${input.workspaceId}`);
+    return store.withError(mainT("error.unknownWorkspace", { id: input.workspaceId }));
   }
 
   return store.withErrorHandling(async () => {

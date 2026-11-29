@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/main-messages";
 import type {
   AgentToolResult,
   ExtensionAPI,
@@ -140,7 +141,7 @@ function createCreateChildThreadTool(
 ): ToolDefinition<any, OrchestrationToolDetails> {
   return {
     name: createChildThreadToolName,
-    label: "Create child thread",
+    label: mainT("tool.label.createChildThread"),
     description:
       "Start a separate Jarvis child thread for a delegated investigation or implementation task.",
     promptSnippet: "create_child_thread: start a separate Jarvis child thread for delegated work.",
@@ -173,7 +174,7 @@ function createListThreadsTool(
 ): ToolDefinition<any, OrchestrationToolDetails> {
   return {
     name: listThreadsToolName,
-    label: "List threads",
+    label: mainT("tool.label.listThreads"),
     description:
       "List Jarvis threads in the current project and parent thread, or in another project.",
     promptSnippet:
@@ -205,7 +206,7 @@ function createReadThreadTool(
 ): ToolDefinition<any, OrchestrationToolDetails> {
   return {
     name: readThreadToolName,
-    label: "Read thread",
+    label: mainT("tool.label.readThread"),
     description: "Read a Jarvis thread transcript or child thread summary by id.",
     promptSnippet: "read_thread: read a Jarvis thread transcript by id.",
     promptGuidelines: [
@@ -244,7 +245,7 @@ function createSendMessageToThreadTool(
 ): ToolDefinition<any, OrchestrationToolDetails> {
   return {
     name: sendMessageToThreadToolName,
-    label: "Send message to thread",
+    label: mainT("tool.label.sendToThread"),
     description:
       "Send a follow-up message to an existing Jarvis thread in this project or another project.",
     promptSnippet: "send_message_to_thread: send a follow-up to an existing Jarvis thread.",
@@ -292,7 +293,7 @@ function createArchiveChildThreadsTool(
 ): ToolDefinition<any, OrchestrationToolDetails> {
   return {
     name: archiveChildThreadsToolName,
-    label: "Archive completed child threads",
+    label: mainT("tool.label.archiveChildThreads"),
     description:
       "Archive completed direct child threads of the current thread, preserving their history and drafts. Running, queued, incomplete and unrelated threads are skipped. Archived threads can be restored from the sidebar.",
     promptSnippet:
