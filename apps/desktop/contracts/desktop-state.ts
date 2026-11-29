@@ -31,6 +31,7 @@ export type WorktreeStatus = "ready" | "missing" | "error";
 export type NewThreadEnvironment = "local" | "worktree";
 export type ThemeMode = "system" | "light" | "dark";
 export const themePresetIds = [
+  "jarvis",
   "default",
   "catppuccin",
   "tokyo-night",
@@ -591,7 +592,7 @@ export function createEmptyDesktopAppState(): DesktopAppState {
       enabledModelPatterns: [],
     },
     themeMode: "system",
-    themePresetId: "default",
+    themePresetId: "jarvis",
     sidebarCollapsed: false,
     threadGrouping: "time",
     projects: [],

@@ -57,6 +57,22 @@ export interface ThemePreset {
 // foreground, focus/link colour, git decoration colours).
 export const themePresets: readonly ThemePreset[] = [
   {
+    // Jarvis's own palette (issue #50): warm off-white and soft charcoal, an indigo accent,
+    // inspired by Gemini's rounder and friendlier look. Default for new installations.
+    id: "jarvis",
+    name: "Jarvis",
+    variants: {
+      light: {
+        seed: seed("#fbfaf7", "#1f1e24", "#4a5bd4", "#1e8e3e", "#c5221f", "#b06000"),
+        syntaxTheme: "github-light-default",
+      },
+      dark: {
+        seed: seed("#1b1b1f", "#ebe9f2", "#aab6ff", "#6dd58c", "#f28b82", "#fdd663"),
+        syntaxTheme: "github-dark-default",
+      },
+    },
+  },
+  {
     id: "default",
     name: "Default",
     variants: {

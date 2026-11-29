@@ -26,7 +26,7 @@ const STYLE_ELEMENT_ID = "pi-theme";
 // Remembers the last theme so the next launch paints it before state loads.
 const LAST_THEME_KEY = "jarvis.last-theme";
 
-let active: ActiveTheme = createActiveTheme("default", "light");
+let active: ActiveTheme = createActiveTheme("jarvis", "light");
 const listeners = new Set<() => void>();
 
 export function applyTheme(presetId: ThemePresetId, variant: ResolvedTheme): void {
@@ -52,7 +52,7 @@ export function applyLastTheme(): void {
   }
   const [presetId, variant] = saved?.split(":") ?? [];
   applyTheme(
-    isThemePresetId(presetId) ? presetId : "default",
+    isThemePresetId(presetId) ? presetId : "jarvis",
     variant === "dark" ? "dark" : "light",
   );
 }

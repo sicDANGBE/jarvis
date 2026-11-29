@@ -603,7 +603,8 @@ export const fr: Partial<Messages> = {
   "settings.appearance.transparency.description":
     "Laisser transparaître les couleurs du bureau sur les surfaces compatibles.",
   "settings.appearance.transparency.label": "Transparence de la fenêtre",
-  "settings.appearance.preset.default": "La palette de Jarvis.",
+  "settings.appearance.preset.jarvis": "La palette de Jarvis : chaleureuse, ronde et douce.",
+  "settings.appearance.preset.default": "La palette grise neutre d'origine.",
   "settings.appearance.preset.catppuccin": "Variantes pastel Latte et Mocha.",
   "settings.appearance.preset.tokyo-night":
     "Palette d'éditeur froide, avec une variante Day claire.",

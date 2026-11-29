@@ -584,7 +584,8 @@ export const en = {
   "settings.appearance.transparency.description":
     "Let desktop colors show through supported surfaces.",
   "settings.appearance.transparency.label": "Window transparency",
-  "settings.appearance.preset.default": "The Jarvis palette.",
+  "settings.appearance.preset.jarvis": "Jarvis's palette: warm, round and soft.",
+  "settings.appearance.preset.default": "The original neutral grey palette.",
   "settings.appearance.preset.catppuccin": "Soft pastel Latte and Mocha variants.",
   "settings.appearance.preset.tokyo-night": "A cool editor palette with a bright Day variant.",
   "settings.appearance.preset.nord": "Low-contrast arctic neutrals and blue accents.",

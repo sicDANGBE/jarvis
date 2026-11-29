@@ -551,6 +551,17 @@ par des retouches écran par écran. Le journal des modifications suppose des no
 rédigées à chaque release (workflow de publication) et un affichage des nouveautés au premier
 lancement d'une nouvelle version.
 
+**Mise en œuvre.**
+
+- Identité (#50) : palette **Jarvis** (blanc cassé chaud et anthracite doux, accent indigo),
+  palette par défaut des nouvelles installations, les autres restant au choix dans Apparence ;
+  rayons agrandis dans `tokens.css` (champ de saisie en pilule, boutons en pilule, cartes et
+  fenêtres plus rondes) ; bulles des messages de l'utilisateur teintées de l'accent ; bouton
+  d'envoi rond à l'accent. Le contraste du texte est vérifié pour chaque palette, en clair et en
+  sombre, par `tests/unit/theme.spec.ts`.
+- Transparence (#48) : hors macOS, panneaux opaques à 90 % et cartes opaques.
+- Menu du compte (#49) : voir [fonctionnalites.md](fonctionnalites.md#barre-latérale-et-fils-de-conversation).
+
 ## D20 — Messagerie et agenda
 
 **Décision.** Un serveur de messagerie est connecté à Jarvis. On veut faciliter l'accès de

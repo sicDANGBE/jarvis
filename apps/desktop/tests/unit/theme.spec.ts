@@ -80,7 +80,8 @@ test("presets derive every token, so no preset can inherit another's greys", () 
 
 test("each preset's surface is its syntax theme's editor background", () => {
   for (const preset of themePresets) {
-    if (preset.id === "default") continue;
+    // Default and Jarvis are hand-made palettes that borrow GitHub's syntax colours.
+    if (preset.id === "default" || preset.id === "jarvis") continue;
     for (const variant of variants) {
       const { seed, syntaxTheme } = preset.variants[variant];
       const background = syntaxThemes[syntaxTheme].colors?.["editor.background"];

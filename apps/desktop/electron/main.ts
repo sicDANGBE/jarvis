@@ -537,7 +537,7 @@ function dispatchCloseFocusedSurface(window: BrowserWindow, event: Electron.Even
 // resize never flash another theme's colour.
 function currentWindowBackground(): string {
   return windowBackgroundFor(
-    store?.snapshot().themePresetId ?? "default",
+    store?.snapshot().themePresetId ?? "jarvis",
     themeManager.getResolvedTheme(),
   );
 }
