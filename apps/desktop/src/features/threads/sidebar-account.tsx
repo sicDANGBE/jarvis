@@ -186,3 +186,31 @@ function MenuItem({ label, onSelect }: { readonly label: string; readonly onSele
     </button>
   );
 }
+
+/**
+ * Shown for as long as the audit log is on (issue #31): employees are told that their actions in
+ * Jarvis are logged, and where to see them.
+ */
+export function AuditIndicator({ onOpen }: { readonly onOpen: () => void }) {
+  const { t } = useI18n();
+  const [enabled, setEnabled] = useState(false);
+  useEffect(() => {
+    window.piApp
+      ?.getAuditState?.()
+      .then((state) => setEnabled(state.enabled))
+      .catch(() => undefined);
+  }, []);
+  if (!enabled) return null;
+  return (
+    <button
+      className="audit-indicator"
+      data-testid="audit-indicator"
+      title={t("activity.indicatorHint")}
+      type="button"
+      onClick={onOpen}
+    >
+      <span aria-hidden="true">●</span>
+      {t("activity.indicator")}
+    </button>
+  );
+}

@@ -23,6 +23,7 @@ import { SettingsProvidersSection } from "./settings-providers-section";
 import { type SettingsSection, settingsSectionDefinition } from "./settings-sections";
 import { SettingsShortcutsSection } from "./settings-shortcuts-section";
 import { SettingsApplicationSection } from "./settings-application-section";
+import { SettingsActivitySection } from "./settings-activity-section";
 import { SettingsVaultSection } from "./settings-vault-section";
 
 export type { SettingsSection } from "./settings-sections";
@@ -170,6 +171,8 @@ export function SettingsView({
           {section === "application" ? <SettingsApplicationSection runtime={runtime} /> : null}
 
           {section === "vault" ? <SettingsVaultSection /> : null}
+
+          {section === "activity" ? <SettingsActivitySection /> : null}
 
           {section === "providers" ? (
             <SettingsProvidersSection

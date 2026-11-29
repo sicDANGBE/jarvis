@@ -24,6 +24,15 @@ export interface SecretUseRequest extends GrantContext {
   readonly toolName: string;
 }
 
+export interface SecretAccess {
+  readonly secret: string;
+  readonly toolName: string;
+  readonly sessionId: string;
+  readonly decision: "allowed" | "denied";
+  readonly decidedBy: "user" | "rule";
+  readonly reason?: string;
+}
+
 export interface SecretsExtensionDeps {
   /** Le coffre ouvert, ou undefined s'il est fermé. */
   readonly vault: () => Promise<SecretVault | undefined>;
@@ -35,6 +44,10 @@ export interface SecretsExtensionDeps {
    * appartient à un projet, qui couvre alors tous ses dossiers ; sinon le dossier lui-même.
    */
   readonly projectKey?: (cwd: string) => string;
+  /** Chaque accès à un secret, nom seulement, pour le journal d'audit (issue #31). */
+  readonly onAccess?: (access: SecretAccess) => void;
+  /** Lève une erreur quand l'accès doit être refusé (journal d'audit en fail-closed). */
+  readonly beforeAccess?: () => void;
 }
 
 /** Noms des secrets référencés dans n'importe quelle chaîne des arguments. */
@@ -73,6 +86,11 @@ export function createSecretsExtension(deps: SecretsExtensionDeps): ExtensionFac
     pi.on("tool_call", async (event, ctx) => {
       const names = secretReferences(event.input);
       if (names.size === 0) return undefined;
+      try {
+        deps.beforeAccess?.();
+      } catch (error) {
+        return { block: true, reason: (error as Error).message };
+      }
       const vault = await deps.vault();
       if (!vault) {
         return {
@@ -91,11 +109,17 @@ export function createSecretsExtension(deps: SecretsExtensionDeps): ExtensionFac
             reason: `Secret inconnu : ${secret}. Demande à l'utilisateur de l'ajouter dans Réglages › Coffre-fort.`,
           };
         }
-        if (deps.grants.isGranted(secret, context)) continue;
+        const access = { secret, toolName: event.toolName, sessionId: context.sessionId };
+        if (deps.grants.isGranted(secret, context)) {
+          deps.onAccess?.({ ...access, decision: "allowed", decidedBy: "rule" });
+          continue;
+        }
         const answer = await deps.ask({ secret, toolName: event.toolName, ...context });
         if (answer === "deny") {
+          deps.onAccess?.({ ...access, decision: "denied", decidedBy: "user" });
           return { block: true, reason: `L'utilisateur a refusé l'usage du secret ${secret}.` };
         }
+        deps.onAccess?.({ ...access, decision: "allowed", decidedBy: "user", reason: answer });
         if (answer !== "once") deps.grants.grant(secret, answer, context);
       }
       mapStringsInPlace(event.input, (text) => vault.resolveReferences(text, names).text);

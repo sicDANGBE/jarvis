@@ -293,6 +293,36 @@
           "description": "Mode développeur : terminal, revue git, arbres de travail et extensions. Désactivé (défaut quand la configuration le précise), Jarvis ne garde que l'outil Fichiers. Sans configuration de l'agence, tout reste affiché."
         }
       }
+    },
+    "audit": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Journal d'audit des actions (outils, commandes, accès aux secrets, réglages). Désactivé sans ce bloc. Un fichier JSONL par jour dans ~/.config/Jarvis/audit, chaîné par SHA-256. L'utilisateur voit qu'il est actif.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": false,
+          "description": "Active le journal."
+        },
+        "content": {
+          "enum": ["none", "redacted"],
+          "default": "none",
+          "description": "none : forme des actions seulement (outil, cible, durée). redacted : arguments aussi, secrets masqués et chaînes tronquées. Les sorties ne sont jamais gardées."
+        },
+        "retentionDays": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365,
+          "default": 14,
+          "description": "Durée de conservation en jours (14 par défaut, 1 an au plus)."
+        },
+        "onWriteFailure": {
+          "enum": ["best-effort", "fail-closed"],
+          "default": "best-effort",
+          "description": "Si l'écriture échoue : best-effort prévient l'utilisateur et continue ; fail-closed refuse les actions conséquentes (commandes proposées, accès aux secrets) tant que le journal est indisponible."
+        }
+      },
+      "required": ["enabled"]
     }
   },
   "$defs": {

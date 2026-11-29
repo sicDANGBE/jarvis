@@ -5,6 +5,7 @@
  * La signature porte sur les octets exacts du payload décodé.
  * Règle de sûreté : un bundle invalide, mal signé ou expiré n'écrase jamais le dernier bundle valide.
  */
+import type { AuditConfig } from "../../contracts/audit";
 import { parseAgencySettings, type AgencySettings } from "./managed-settings";
 import { createModelAllowList, parseModelRef } from "./model-policy";
 import type { OidcProviderConfig } from "./oidc";
@@ -38,6 +39,8 @@ export interface ManagedConfigBundle {
   readonly settings?: AgencySettings;
   /** Serveur de traces des requêtes Internet (issue #42). */
   readonly traces?: { readonly url: string };
+  /** Journal d'audit (issue #31) ; absent : désactivé. */
+  readonly audit?: AuditConfig;
   /** Fournisseurs d'identité OIDC (issue #16) : sans eux, pas d'écran de connexion. */
   readonly auth?: {
     readonly providers: readonly OidcProviderConfig[];
@@ -230,6 +233,26 @@ function parseAuth(value: unknown): {
   return { providers, ...(destinations ? { destinations } : {}) };
 }
 
+function parseAudit(value: unknown): AuditConfig {
+  if (!isRecord(value)) fail("audit doit être un objet");
+  const content = value.content ?? "none";
+  if (content !== "none" && content !== "redacted") fail('audit.content : "none" ou "redacted"');
+  const retentionDays = value.retentionDays ?? 14;
+  if (
+    typeof retentionDays !== "number" ||
+    !Number.isInteger(retentionDays) ||
+    retentionDays < 1 ||
+    retentionDays > 365
+  ) {
+    fail("audit.retentionDays : entier de 1 à 365");
+  }
+  const onWriteFailure = value.onWriteFailure ?? "best-effort";
+  if (onWriteFailure !== "best-effort" && onWriteFailure !== "fail-closed") {
+    fail('audit.onWriteFailure : "best-effort" ou "fail-closed"');
+  }
+  return { enabled: value.enabled === true, content, retentionDays, onWriteFailure };
+}
+
 export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
   if (!isRecord(raw)) fail("objet attendu");
   if (raw.version !== MANAGED_CONFIG_VERSION) fail(`version ${String(raw.version)} non supportée`);
@@ -281,8 +304,10 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
     traces = { url: raw.traces.url };
   }
   const auth = raw.auth === undefined ? undefined : parseAuth(raw.auth);
+  const audit = raw.audit === undefined ? undefined : parseAudit(raw.audit);
   return {
     ...bundle,
+    ...(audit ? { audit } : {}),
     ...(auth ? { auth } : {}),
     ...(traces ? { traces } : {}),
     ...(models ? { models } : {}),

@@ -6,6 +6,7 @@ import type {
   DesktopToolStatus,
 } from "../../contracts/app-config";
 import type { AboutInfo, UsageReport } from "../../contracts/account";
+import type { AuditEvent, AuditQuery, AuditState } from "../../contracts/audit";
 import type { AuthState } from "../../contracts/auth";
 import type { SideConversationView } from "../../contracts/side-conversation";
 import type { RunCommandResult } from "../../contracts/run-command";
@@ -231,6 +232,15 @@ export interface DesktopIpcCapabilities {
   readonly usageReport: () => Promise<UsageReport>;
   readonly aboutInfo: () => AboutInfo;
   readonly takeReleaseNotice: () => Promise<boolean>;
+  readonly audit: {
+    readonly state: () => AuditState;
+    readonly query: (query: AuditQuery) => readonly AuditEvent[];
+    readonly export: (
+      window: BrowserWindow,
+      query: AuditQuery,
+      format: "jsonl" | "csv",
+    ) => Promise<boolean>;
+  };
   readonly runProposedCommand: (
     window: BrowserWindow,
     workspaceId: string,
@@ -463,6 +473,19 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.getAboutInfo, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.aboutInfo();
+  });
+  ipcMain.handle(desktopIpc.getAuditState, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.audit.state();
+  });
+  ipcMain.handle(desktopIpc.queryAudit, (event, rawQuery: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.audit.query(expectAuditQuery(rawQuery));
+  });
+  ipcMain.handle(desktopIpc.exportAudit, (event, rawQuery: unknown, rawFormat: unknown) => {
+    const window = windows.windowForSender(event.sender);
+    if (rawFormat !== "jsonl" && rawFormat !== "csv") throw new Error("Invalid export format");
+    return capabilities.audit.export(window, expectAuditQuery(rawQuery), rawFormat);
   });
   ipcMain.handle(desktopIpc.takeReleaseNotice, (event) => {
     windows.windowForSender(event.sender);
@@ -1465,4 +1488,24 @@ async function openOwnedFileInFinder(
     throw new Error(`Unknown ${kind}: ${requestedPath}`);
   }
   await shell.openPath(path.dirname(resolvedPath));
+}
+
+/** A query from the Activity screen: known string fields only, bounded. */
+function expectAuditQuery(raw: unknown): AuditQuery {
+  if (typeof raw !== "object" || raw === null) return {};
+  const record = raw as Record<string, unknown>;
+  const text = (key: string) => {
+    const value = record[key];
+    return typeof value === "string" && value.length > 0 && value.length <= 200 ? value : undefined;
+  };
+  const limit = record.limit;
+  const query: Record<string, unknown> = {};
+  for (const key of ["from", "to", "sessionId", "tool", "type", "decision", "decidedBy"]) {
+    const value = text(key);
+    if (value !== undefined) query[key] = value;
+  }
+  if (typeof limit === "number" && Number.isInteger(limit) && limit > 0 && limit <= 5000) {
+    query.limit = limit;
+  }
+  return query as AuditQuery;
 }

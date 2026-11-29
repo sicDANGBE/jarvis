@@ -93,6 +93,11 @@ export class VaultService {
     return this.vault ? this.vault.list().map((secret) => secret.name) : [];
   }
 
+  /** Masque les valeurs connues si le coffre est ouvert ; le texte tel quel sinon. */
+  redact(text: string): string {
+    return this.vault ? this.vault.redact(text) : text;
+  }
+
   /** Pour les outils (issue #14) : le coffre ouvert, ou undefined. */
   async opened(): Promise<SecretVault | undefined> {
     await this.open();

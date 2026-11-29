@@ -7,6 +7,7 @@ import {
   nativeImage,
   nativeTheme,
   net,
+  Notification,
   protocol,
   safeStorage,
   shell,
@@ -27,7 +28,7 @@ import type {
   ExtensionContext,
   ExtensionToolContext,
 } from "@earendil-works/pi-coding-agent";
-import { readFile, stat } from "node:fs/promises";
+import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { augmentPosixPath } from "../scripts/augment-path.cjs";
@@ -50,6 +51,7 @@ import { AuthSession } from "./jarvis/auth-session";
 import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
 import { SideConversations } from "./jarvis/side-conversations";
+import { AuditLog, DEFAULT_AUDIT_CONFIG, toolTarget } from "./jarvis/audit-log";
 import { detectDesktopTools } from "./jarvis/desktop-tools";
 import { EncryptedTextBackend, McpSecretBindings, moveMcpJsonSecrets } from "./jarvis/mcp-secrets";
 import { takeReleaseNotice } from "./jarvis/release-notice";
@@ -1217,6 +1219,12 @@ const managedSettings = new ManagedSettings(
   path.join(configuredUserDataDir, "jarvis-settings.json"),
   (key) => {
     if (key === "network.internet" || key === "traces.internet.upload") applyNetworkPolicy();
+    auditLog.record({
+      type: "setting-changed",
+      target: key,
+      decidedBy: "user",
+      detail: String(managedSettings.getBoolean(key)),
+    });
   },
 );
 // Internet traces (issue #42): kept 48 h on this computer; when their upload is required and has
@@ -1326,6 +1334,56 @@ if (localConfig.status === "invalid") {
     .catch((error: unknown) => console.error("[main] local config warning failed", error));
 }
 
+// Audit log (issue #31): off unless the agency's configuration turns it on.
+const auditLog = new AuditLog({
+  directory: path.join(configuredUserDataDir, "audit"),
+  config: agencyConfig?.audit ?? DEFAULT_AUDIT_CONFIG,
+  redact: (text) => vaultService.redact(text),
+  onProblem: (problem, detail) => {
+    console.error(`[jarvis] audit ${problem}: ${detail}`);
+    if (problem === "chain-broken") {
+      auditLog.record({ type: "audit-chain-broken", detail });
+    }
+    if (!Notification.isSupported()) return;
+    new Notification({
+      title: "Jarvis",
+      body: mainT(problem === "chain-broken" ? "audit.chainBroken" : "audit.writeFailed"),
+    }).show();
+  },
+});
+const auditToolStarts = new Map<string, number>();
+function auditSessionEvent(event: SessionDriverEvent): void {
+  if (!auditLog.enabled) return;
+  const base = {
+    sessionId: event.sessionRef.sessionId,
+    workspace: event.sessionRef.workspaceId,
+  };
+  if (event.type === "toolStarted") {
+    auditToolStarts.set(event.callId, Date.now());
+    auditLog.record({
+      ...base,
+      type: "tool-call",
+      step: "started",
+      callId: event.callId,
+      tool: event.toolName,
+      target: toolTarget(event.toolName, event.input),
+      decidedBy: "automatic",
+      ...(event.input === undefined ? {} : { args: event.input }),
+    });
+  } else if (event.type === "toolFinished") {
+    const startedAt = auditToolStarts.get(event.callId);
+    auditToolStarts.delete(event.callId);
+    auditLog.record({
+      ...base,
+      type: "tool-call",
+      step: "finished",
+      callId: event.callId,
+      success: event.success,
+      ...(startedAt === undefined ? {} : { durationMs: Date.now() - startedAt }),
+    });
+  }
+}
+
 // Secrets in tools (issue #14): the user allows each use once, for a discussion or for a project.
 const SECRET_ANSWERS: readonly SecretGrantAnswer[] = ["deny", "once", "session", "project"];
 async function askSecretUse(request: SecretUseRequest): Promise<SecretGrantAnswer> {
@@ -1363,6 +1421,19 @@ const secretsExtension = createSecretsExtension({
     const project = store?.projectForPath(cwd);
     return project ? `projet:${project.id}` : cwd;
   },
+  // Each access, by name only, in the audit log (issue #31); refused in fail-closed when it
+  // cannot be written.
+  beforeAccess: () => auditLog.assertWritable(),
+  onAccess: (access) =>
+    auditLog.record({
+      type: "secret-access",
+      sessionId: access.sessionId,
+      tool: access.toolName,
+      target: access.secret,
+      decision: access.decision,
+      decidedBy: access.decidedBy,
+      ...(access.reason ? { reason: access.reason } : {}),
+    }),
 });
 
 // Provider credentials (issue #15): encrypted by the system keyring in auth.json.enc instead of
@@ -1723,7 +1794,11 @@ app
     });
     // Turn log (issue #52): starts, ends and failures of the agent's turns, never their content.
     const turnLog = new TurnLog(path.join(configuredUserDataDir, "logs", "turns.log"));
-    store.subscribeToSessionEvents((event) => turnLog.record(event));
+    store.subscribeToSessionEvents((event) => {
+      turnLog.record(event);
+      auditSessionEvent(event);
+    });
+    auditLog.start();
     notificationManager = new NotificationManager(
       store,
       () => mainWindow,
@@ -1781,6 +1856,7 @@ app
         // Without an agency configuration (development builds), every tool stays available.
         runProposedCommand: async (window, workspaceId, rawCommand) => {
           const command = validateCommand(rawCommand);
+          auditLog.assertWritable();
           const state = await store.getState();
           const workspace = state.workspaces.find((entry) => entry.id === workspaceId);
           if (!workspace) throw new Error("Dossier inconnu.");
@@ -1795,14 +1871,40 @@ app
               cancelId: 0,
               noLink: true,
             });
-            if (response !== 1) return { status: "declined" };
+            if (response !== 1) {
+              auditLog.record({
+                type: "command-run",
+                workspace: workspaceId,
+                target: toolTarget("bash", { command }),
+                decision: "denied",
+                decidedBy: "user",
+              });
+              return { status: "declined" };
+            }
           }
+          auditLog.record({
+            type: "command-run",
+            step: "started",
+            workspace: workspaceId,
+            target: toolTarget("bash", { command }),
+            decision: "allowed",
+            decidedBy: "user",
+            args: { command },
+          });
           const vault = await vaultService.opened().catch(() => undefined);
           const run = await runCommand({
             command,
             cwd: workspace.path,
             timeoutMs: 120_000,
             redact: (text) => (vault ? vault.redact(text) : text),
+          });
+          auditLog.record({
+            type: "command-run",
+            step: "finished",
+            workspace: workspaceId,
+            target: toolTarget("bash", { command }),
+            success: run.exitCode === 0,
+            detail: `exit ${run.exitCode ?? "?"}`,
           });
           return { status: "ran", ...run };
         },
@@ -1828,6 +1930,28 @@ app
           pi: PI_VERSION,
           license: "MIT",
         }),
+        audit: {
+          state: () => ({
+            enabled: auditLog.enabled,
+            ...(auditLog.enabled
+              ? {
+                  config: auditLog.config,
+                  integrity: auditLog.verify(),
+                  writeFailed: auditLog.writeFailed,
+                }
+              : {}),
+          }),
+          query: (query) => auditLog.query(query),
+          export: async (window, query, format) => {
+            const { canceled, filePath } = await dialog.showSaveDialog(window, {
+              title: mainT("audit.export.title"),
+              defaultPath: `jarvis-audit-${new Date().toISOString().slice(0, 10)}.${format}`,
+            });
+            if (canceled || !filePath) return false;
+            await writeFile(filePath, auditLog.export(query, format), { mode: 0o600 });
+            return true;
+          },
+        },
         takeReleaseNotice: () =>
           takeReleaseNotice(
             path.join(configuredUserDataDir, "last-version.json"),
@@ -1946,7 +2070,12 @@ app.on("window-all-closed", () => {
   }
 });
 
+let auditStopped = false;
 app.on("before-quit", (event) => {
+  if (!auditStopped) {
+    auditStopped = true;
+    auditLog.stop();
+  }
   stopNotifications?.();
   stopNotifications = undefined;
   notificationManager = undefined;

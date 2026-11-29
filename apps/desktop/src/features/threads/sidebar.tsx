@@ -6,7 +6,7 @@ import {
 } from "./sidebar-projects";
 import { useAppFeatures } from "../../app/app-features";
 import { useTranslation } from "../../i18n";
-import { SidebarAccount } from "./sidebar-account";
+import { AuditIndicator, SidebarAccount } from "./sidebar-account";
 import type { SettingsSection } from "../settings/settings-sections";
 import {
   createContext,
@@ -824,6 +824,11 @@ export function Sidebar(props: SidebarProps) {
             }}
           />
         ) : null}
+        <AuditIndicator
+          onOpen={() =>
+            onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id, "activity")
+          }
+        />
         <SidebarAccount
           onOpenSettings={(section) =>
             onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id, section)

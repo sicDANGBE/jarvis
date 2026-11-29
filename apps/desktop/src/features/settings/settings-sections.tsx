@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { translate, type MessageKey, type Translate } from "../../i18n";
 import {
   BellIcon,
+  ClockIcon,
   ExtensionIcon,
   KeyboardIcon,
   LockIcon,
@@ -85,6 +86,15 @@ export const SETTINGS_SECTIONS = [
     icon: <LockIcon />,
     keywords: ["secrets", "passwords", "keys", "keychain", "coffre", "mot de passe", "trousseau"],
     descriptionKey: "settings.section.vault.description",
+    needsWorkspace: false,
+  },
+  {
+    id: "activity",
+    titleKey: "settings.nav.activity",
+    groupKey: "settings.group.app",
+    icon: <ClockIcon />,
+    keywords: ["audit", "journal", "activité", "history", "historique", "log", "export"],
+    descriptionKey: "settings.section.activity.description",
     needsWorkspace: false,
   },
   {

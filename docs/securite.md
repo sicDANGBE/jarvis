@@ -299,7 +299,41 @@ l'exécution sinon. Chaque exécution est confirmée dans un dialogue natif qui 
 et le dossier ; elle tourne avec les droits de l'utilisateur (jamais root), sans entrée
 standard, 2 minutes au plus. La sortie renvoyée à l'agent est tronquée et les valeurs du coffre y
 sont masquées. Limite : comme l'outil `bash` de Pi, le processus lancé n'est pas soumis à la
-passerelle réseau du process main (bac à sable des commandes : issue #55).
+passerelle réseau du process main (bac à sable des commandes : issue #55). Chaque exécution, et
+chaque refus, est noté dans le journal d'audit quand il est actif.
+
+## Journal d'audit — ✅ (issue #31, décision D12)
+
+Désactivé par défaut ; seule la configuration de l'agence l'active (bloc `audit` de
+`jarvis-config.json`). Code : [`audit-log.ts`](../apps/desktop/electron/jarvis/audit-log.ts).
+
+- **Événements.** Appels d'outils de l'agent (début, fin, durée, réussite), commandes proposées
+  (accord ou refus de l'utilisateur, code retour), accès aux secrets (nom seulement, outil,
+  autorisé ou refusé, par l'utilisateur ou par une autorisation enregistrée), changements de
+  réglages administrés, démarrage, arrêt, purge, rupture de chaîne. Les décisions du relecteur
+  (#54) et les refus du bac à sable (#55) s'y ajouteront.
+- **Sans contenu par défaut.** Outil, cible réduite (chemin, programme lancé sans ses arguments,
+  hôte), durée. En mode `redacted`, les arguments sont gardés, passés par le masquage du coffre,
+  les clés sensibles (`token`, `password`, `authorization`, `cookie`…) masquées et les chaînes
+  tronquées à 200 caractères. Les sorties ne sont jamais conservées.
+- **Intégrité.** `~/.config/Jarvis/audit/AAAA-MM-JJ.jsonl`, en ajout seul, droits `0600`. Chaque
+  ligne porte l'empreinte SHA-256 de la précédente et la sienne ; la première ligne d'un jour
+  reprend l'empreinte finale du jour précédent. La chaîne est vérifiée au démarrage et à chaque
+  consultation ; une ligne modifiée, supprimée ou insérée est signalée (notification, écran,
+  événement `audit-chain-broken`). Limite : sans envoi vers un serveur, le chaînage ne détecte
+  pas la réécriture complète du journal par quelqu'un qui a accès au compte de l'utilisateur.
+- **Rétention.** 14 jours par défaut, de 1 à 365. Les fichiers entiers plus anciens sont supprimés
+  au démarrage ; la purge est journalisée.
+- **Échec d'écriture.** `best-effort` (défaut) : notification, le travail continue.
+  `fail-closed` : les commandes proposées et les usages de secrets sont refusés tant que le
+  journal ne peut pas écrire.
+- **Consultation.** Paramètres › Activité : état de l'intégrité, filtres (période, type,
+  discussion), étapes de chaque appel, actions faites sans demander, export CSV ou JSONL avec
+  l'ancre d'intégrité. Consultation seule.
+- **Information de l'utilisateur.** Tant que le journal est actif, un indicateur « Journal
+  d'activité actif » reste visible en bas de la barre latérale, avec un texte explicatif.
+- **À venir.** Remontée vers un serveur (même mécanisme que les traces Internet), protection des
+  fichiers contre l'agent par les règles plancher (#53).
 
 ## Sandbox Chromium et AppArmor — ✅
 

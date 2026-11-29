@@ -160,6 +160,9 @@ const en = {
   "tool.label.createScheduledTask": "Create scheduled task",
   "tool.label.listScheduledTasks": "List scheduled tasks",
   "tool.label.updateScheduledTask": "Update scheduled task",
+  "audit.writeFailed": "The audit log could not be written. Check the disk space.",
+  "audit.chainBroken": "The audit log was modified: an entry is missing or changed.",
+  "audit.export.title": "Export the activity",
 } as const;
 
 export type MainMessageKey = keyof typeof en;
@@ -322,6 +325,9 @@ const fr: Record<MainMessageKey, string> = {
   "tool.label.createScheduledTask": "Créer une tâche planifiée",
   "tool.label.listScheduledTasks": "Lister les tâches planifiées",
   "tool.label.updateScheduledTask": "Modifier une tâche planifiée",
+  "audit.writeFailed": "Le journal d'audit n'a pas pu être écrit. Vérifiez l'espace disque.",
+  "audit.chainBroken": "Le journal d'audit a été modifié : une entrée manque ou a changé.",
+  "audit.export.title": "Exporter l'activité",
 };
 
 const CATALOGS = { en, fr } as const;

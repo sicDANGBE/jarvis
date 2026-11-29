@@ -5,6 +5,7 @@ import type { SideConversationView } from "./side-conversation";
 import type { RunCommandResult } from "./run-command";
 import type { AppFeatures, DesktopToolStatus } from "./app-config";
 import type { AboutInfo, UsageReport } from "./account";
+import type { AuditEvent, AuditQuery, AuditState } from "./audit";
 import type { ManagedSettingView } from "./managed-settings";
 import type {
   ExtensionViewOpenFile,
@@ -148,6 +149,9 @@ export const desktopIpc = {
   getUsageReport: "jarvis:get-usage-report",
   getAboutInfo: "jarvis:get-about-info",
   takeReleaseNotice: "jarvis:take-release-notice",
+  getAuditState: "jarvis:get-audit-state",
+  queryAudit: "jarvis:query-audit",
+  exportAudit: "jarvis:export-audit",
   runProposedCommand: "jarvis:run-proposed-command",
   startSideConversation: "jarvis:start-side-conversation",
   askSideConversation: "jarvis:ask-side-conversation",
@@ -815,6 +819,10 @@ export interface PiDesktopApi {
   getAboutInfo(): Promise<AboutInfo>;
   /** True once after an update, to show « Nouveautés » (issue #49). */
   takeReleaseNotice(): Promise<boolean>;
+  /** Journal d'audit (issue #31) : état, consultation, export d'une période. */
+  getAuditState(): Promise<AuditState>;
+  queryAudit(query: AuditQuery): Promise<readonly AuditEvent[]>;
+  exportAudit(query: AuditQuery, format: "jsonl" | "csv"): Promise<boolean>;
   /** Runs an agent-proposed command after the user confirms it (issue #23, developer mode). */
   runProposedCommand(workspaceId: string, command: string): Promise<RunCommandResult>;
   /** Side conversations (issue #21): a question on a passage, without touching the thread. */
