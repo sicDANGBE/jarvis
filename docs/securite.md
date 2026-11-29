@@ -334,7 +334,18 @@ embarqué dans l'AppImage. Il ne demande aucun privilège ni aucune installation
 
 **Risque résiduel de la couche standard.** Landlock filtre par port, pas par adresse : une
 connexion TCP vers une adresse IP littérale extérieure, sur le port du proxy, reste possible. Le
-DNS étant bloqué (pas d'UDP) et le port tiré au hasard à chaque démarrage, c'est improbable.
+DNS étant bloqué (pas d'UDP) et le port tiré au hasard à chaque démarrage, c'est improbable. Le
+dossier temporaire du système est partagé : une commande y voit les fichiers des autres processus
+de l'utilisateur. Rien de Jarvis n'y est rangé en production (le coffre, les identifiants et les
+traces sont sous `~/.config/Jarvis`).
+
+**Vérifié** (`tests/core/sandbox.spec.ts`, sur la vraie surface Electron) : écriture dans le
+dossier de la discussion permise et refusée ailleurs sous `$HOME` ; `~/.ssh` et un fichier de
+`$HOME` hors liste illisibles ; variable secrète absente ; HTTPS vers Internet refusé et signalé ;
+UDP (DNS direct) refusé ; un serveur de l'intranet joint par le proxy, et signalé quand l'adresse
+est privée (la boucle locale, par principe, ne l'est pas) ; un serveur MCP stdio isolé. Un
+`cat ~/.config/Jarvis/vault.json` est même refusé avant le bac à sable par la règle plancher des
+validations (#53).
 
 **À venir (couche renforcée).** `bwrap` statique embarqué, quand les user namespaces sont permis :
 namespace réseau vide (seul lien : le socket du proxy), `/tmp` et `$HOME` privés, dossiers
@@ -402,7 +413,7 @@ règle plancher et n'est jamais consulté pour une action « humain obligatoire 
   seul.
 
 Limites : la détection d'un fichier cité dans une commande reste textuelle (une commande qui
-reconstruit un chemin peut y échapper) ; le bac à sable des commandes (#55) complétera ces règles.
+reconstruit un chemin peut y échapper) ; le bac à sable des commandes (#55) l'arrête alors.
 Les tests du harnais lancent l'application en _Accès complet_
 (`JARVIS_APPROVAL_DEFAULT_MODE=full`, build non empaqueté seulement), les règles plancher restant
 actives.
@@ -415,8 +426,8 @@ Désactivé par défaut ; seule la configuration de l'agence l'active (bloc `aud
 - **Événements.** Appels d'outils de l'agent (début, fin, durée, réussite), commandes proposées
   (accord ou refus de l'utilisateur, code retour), accès aux secrets (nom seulement, outil,
   autorisé ou refusé, par l'utilisateur ou par une autorisation enregistrée), changements de
-  réglages administrés, démarrage, arrêt, purge, rupture de chaîne. Les décisions du relecteur
-  (#54) et les refus du bac à sable (#55) s'y ajouteront.
+  réglages administrés, démarrage, arrêt, purge, rupture de chaîne, décisions du relecteur (#54),
+  commandes refusées ou exécutées sans isolement faute de bac à sable (#55).
 - **Sans contenu par défaut.** Outil, cible réduite (chemin, programme lancé sans ses arguments,
   hôte), durée. En mode `redacted`, les arguments sont gardés, passés par le masquage du coffre,
   les clés sensibles (`token`, `password`, `authorization`, `cookie`…) masquées et les chaînes

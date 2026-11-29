@@ -113,6 +113,23 @@ test("the proxy applies the gateway and tells the user", async () => {
   }
 });
 
+test("the proxy lets an intranet host through, and tells the user too", async () => {
+  const events: NetworkActivityEvent[] = [];
+  const gateway = new NetworkGateway(DEFAULT_NETWORK_POLICY, (event) => events.push(event));
+  const proxy = new SandboxProxy(gateway);
+  const port = await proxy.start();
+  try {
+    const req = request({ host: "127.0.0.1", port, method: "CONNECT", path: "10.255.255.1:443" });
+    req.on("error", () => undefined);
+    req.end();
+    await expect.poll(() => events.length).toBe(1);
+    expect(events[0]).toMatchObject({ source: "sandbox", host: "10.255.255.1", allowed: true });
+    req.destroy();
+  } finally {
+    proxy.stop();
+  }
+});
+
 const launcher = join(__dirname, "../../../../native/jarvis-sandbox/target/release/jarvis-sandbox");
 test("the launcher refuses Jarvis's folder and writes outside the discussion", () => {
   test.skip(!existsSync(launcher), "jarvis-sandbox not built (cargo build --release)");

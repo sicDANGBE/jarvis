@@ -1,6 +1,8 @@
 import { existsSync } from "node:fs";
-import { readFile, writeFile } from "node:fs/promises";
-import { homedir } from "node:os";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { homedir, networkInterfaces } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import {
@@ -12,6 +14,7 @@ import {
   seedAgentDir,
 } from "../helpers/electron-app";
 import { startScriptedOpenAiServer } from "../helpers/scripted-openai-server";
+import { classifyAddress } from "../../electron/jarvis/network-gateway";
 
 const launcher = join(__dirname, "../../../../native/jarvis-sandbox/target/release/jarvis-sandbox");
 
@@ -22,6 +25,22 @@ test("bash runs in the command sandbox", async () => {
   test.skip(!existsSync(launcher), "jarvis-sandbox not built (cargo build --release)");
   test.setTimeout(150_000);
   const userDataDir = await makeUserDataDir();
+  // A file in the home folder, like ~/.config/Jarvis/vault.json (whose name the approval floor rule already refuses).
+  const vaultDir = await mkdtemp(join(homedir(), ".jarvis-sandbox-vault-"));
+  await writeFile(join(vaultDir, "coffre.dat"), "{}");
+  // An intranet server on the machine's private address (else the loopback), through the proxy.
+  const intranetHost =
+    Object.values(networkInterfaces())
+      .flat()
+      .find(
+        (entry) =>
+          entry?.family === "IPv4" &&
+          !entry.internal &&
+          classifyAddress(entry.address) === "private",
+      )?.address ?? "127.0.0.1";
+  const intranet = createServer((_request, response) => response.end("reponse-intranet"));
+  await new Promise<void>((resolve) => intranet.listen(0, intranetHost, resolve));
+  const intranetPort = (intranet.address() as AddressInfo).port;
   const agentDir = join(userDataDir, "agent");
   // Each command prints a marker its own text does not contain, so the reply proves the output.
   const commands = [
@@ -30,6 +49,9 @@ test("bash runs in the command sandbox", async () => {
     "ls ~/.ssh >/dev/null 2>&1 && echo ssh-$((4+4)) || echo ssh-$((5+5))",
     "echo jeton-${SANDBOX_TEST_TOKEN:-vide}",
     "curl -s -m 10 -o /dev/null https://203.0.113.7/ && echo net-$((6+6)) || echo net-$((7+7))",
+    `cat ${join(vaultDir, "coffre.dat")} >/dev/null 2>&1 && echo coffre-$((8+8)) || echo coffre-$((9+9))`,
+    "(echo x > /dev/udp/10.0.0.1/53) 2>/dev/null && echo dns-$((10+10)) || echo dns-$((11+11))",
+    `curl -s -m 10 http://${intranetHost}:${intranetPort}/`,
   ];
   const outputs: string[] = [];
   let step = 0;
@@ -90,11 +112,22 @@ test("bash runs in the command sandbox", async () => {
     await expect(reply).toContainText("ssh-10"); // ~/.ssh is out of reach
     await expect(reply).toContainText("jeton-vide"); // secret-like variables are not passed on
     await expect(reply).toContainText("net-14"); // no direct Internet
+    await expect(reply).toContainText("coffre-18"); // Jarvis's vault is out of reach
+    await expect(reply).toContainText("dns-22"); // no UDP, so no direct DNS
+    await expect(reply).toContainText("reponse-intranet"); // the intranet goes through the proxy
     expect(existsSync(join(homedir(), "jarvis-sandbox-escape.txt"))).toBe(false);
     // The blocked Internet attempt went through the gateway, which told the user.
     await expect(
       window.getByTestId("network-notice").filter({ hasText: "203.0.113.7" }),
     ).toBeVisible();
+    // The allowed intranet access is reported too (the loopback, by design, is not).
+    if (intranetHost !== "127.0.0.1") {
+      await expect(
+        window.locator('[data-testid="network-notice"][data-allowed="true"]', {
+          hasText: intranetHost,
+        }),
+      ).toBeVisible();
+    }
 
     // Settings shows the active layer.
     await window.keyboard.press(desktopShortcut(","));
@@ -104,6 +137,8 @@ test("bash runs in the command sandbox", async () => {
   } finally {
     await harness.close();
     await server.close();
+    intranet.close();
+    await rm(vaultDir, { recursive: true, force: true });
   }
 });
 
