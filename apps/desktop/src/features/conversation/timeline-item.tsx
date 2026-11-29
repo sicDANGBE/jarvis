@@ -294,6 +294,18 @@ const RUN_ENDINGS = {
     action: "conversation.runEnd.overflow.action",
     prompt: undefined,
   },
+  EMPTY_REPLY: {
+    title: "conversation.runEnd.empty.title",
+    description: "conversation.runEnd.empty.description",
+    action: "conversation.runEnd.empty.action",
+    prompt: "conversation.runEnd.empty.prompt",
+  },
+  ERROR: {
+    title: "conversation.runEnd.error.title",
+    description: "conversation.runEnd.error.description",
+    action: "conversation.runEnd.error.action",
+    prompt: "conversation.runEnd.error.prompt",
+  },
 } as const satisfies Record<
   string,
   {
@@ -321,7 +333,9 @@ function RunEndingNotice({
       role="alert"
     >
       <span className="timeline-activity__label">{t(ending.title)}</span>
-      <span className="timeline-run-ending__description">{t(ending.description)}</span>
+      <span className="timeline-run-ending__description">
+        {item.code === "ERROR" ? `${t(ending.description)} ${item.label}` : t(ending.description)}
+      </span>
       <button
         className="button button--secondary timeline-run-ending__action"
         type="button"

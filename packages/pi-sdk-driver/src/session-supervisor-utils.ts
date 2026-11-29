@@ -303,6 +303,13 @@ export function determineRunOutcome(
             },
           };
     }
+    // A finished turn with nothing to show: say so instead of ending in silence (issue #52).
+    if (stopReason === "stop" && Array.isArray(message.content) && !hasAssistantOutput(message)) {
+      return {
+        status: "failed",
+        error: { message: "The model returned an empty reply", code: "EMPTY_REPLY" },
+      };
+    }
     if (stopReason === "error" || stopReason === "aborted") {
       const messageText =
         typeof message.errorMessage === "string" && message.errorMessage.trim().length > 0

@@ -81,7 +81,9 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 > **Fin de tour expliquée (issue #52).** Une réponse arrêtée à la limite de longueur affiche
 > « Réponse interrompue » avec **Continuer** ; une fenêtre de contexte pleine (le modèle n'a rien
 > pu produire) affiche « La discussion est trop longue pour le modèle » avec **Compacter la
-> discussion**. Chaque tour est noté, sans contenu, dans `~/.config/Jarvis/logs/turns.log`.
+> discussion**. Un tour terminé sans aucune réponse affiche « Jarvis n'a pas répondu » avec
+> **Relancer** ; un tour en erreur affiche l'erreur avec **Réessayer**. Chaque tour est noté, sans
+> contenu, dans `~/.config/Jarvis/logs/turns.log`.
 >
 > **Barre sous le champ de saisie (issue #26).** Modèle, niveau de raisonnement, jauge de contexte
 > (détail au survol : contexte, cache, quotas du fournisseur), pièce jointe et envoi. Au-delà de

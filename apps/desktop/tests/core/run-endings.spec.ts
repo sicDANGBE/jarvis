@@ -23,6 +23,8 @@ function scriptModel(request: ScriptedChatRequest): ScriptedReply {
     return { text: "First half of the answer", finishReason: "length" };
   if (text.includes("Continue exactly")) return { text: "Second half." };
   if (text.includes("too much")) return { text: "", finishReason: "length" };
+  if (text.includes("Say nothing")) return { text: "" };
+  if (text.includes("did not answer")) return { text: "Here is my answer." };
   return { text: "ok" };
 }
 
@@ -86,6 +88,14 @@ test("explains a cut-off reply and a full context, with the next step", async ()
     await expect(
       transcript.getByRole("button", { name: "Compact the conversation" }),
     ).toBeVisible();
+
+    // A turn that ends with nothing says so and can be tried again.
+    await composer.fill("Say nothing");
+    await composer.press("Enter");
+    const empty = transcript.getByTestId("run-ending").last();
+    await expect(empty).toContainText("Jarvis did not answer");
+    await empty.getByRole("button", { name: "Try again" }).click();
+    await expect(transcript).toContainText("Here is my answer.");
   } finally {
     await harness.close();
     await server.close();

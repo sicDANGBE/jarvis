@@ -213,6 +213,15 @@ export const fr: Partial<Messages> = {
   "message.run.noOutput": "(aucune sortie)",
   "conversation.context.chip": "Contexte {percent}",
   "conversation.context.compact": "Compacter",
+  "conversation.runEnd.empty.title": "Jarvis n'a pas répondu",
+  "conversation.runEnd.empty.description": "Le modèle a terminé son tour sans aucune réponse.",
+  "conversation.runEnd.empty.action": "Relancer",
+  "conversation.runEnd.empty.prompt":
+    "Tu n'as pas répondu. Réponds à mon dernier message, s'il te plaît.",
+  "conversation.runEnd.error.title": "La réponse a échoué",
+  "conversation.runEnd.error.description": "Erreur :",
+  "conversation.runEnd.error.action": "Réessayer",
+  "conversation.runEnd.error.prompt": "Ta dernière réponse a échoué. Réessaie, s'il te plaît.",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

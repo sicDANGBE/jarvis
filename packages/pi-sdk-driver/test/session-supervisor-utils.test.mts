@@ -86,6 +86,11 @@ await test("a reply stopped at the length limit is a run the user must act on", 
       error: { message: "Response truncated at the length limit", code: "LENGTH" },
     },
   );
+  // A finished turn with nothing in it.
+  assert.deepEqual(determineRunOutcome([{ role: "assistant", stopReason: "stop", content: [] }]), {
+    status: "failed",
+    error: { message: "The model returned an empty reply", code: "EMPTY_REPLY" },
+  });
   // No output at all: the context window is full (pi's isContextOverflow).
   assert.deepEqual(
     determineRunOutcome([
