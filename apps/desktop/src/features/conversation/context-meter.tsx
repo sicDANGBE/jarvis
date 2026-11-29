@@ -63,6 +63,25 @@ export function ContextMeter({ usage }: ContextMeterProps) {
           />
         </svg>
       </button>
+      {/* Near the limit the meter speaks up without a hover (issues #26 and #52). */}
+      {percent !== null && (tone === "warning" || tone === "danger") ? (
+        <span className="context-meter__chip" data-tone={tone} data-testid="context-alert">
+          {t("conversation.context.chip", { percent: formatPercent(percent) })}
+        </span>
+      ) : null}
+      {tone === "danger" ? (
+        <button
+          className="context-meter__compact"
+          type="button"
+          onClick={() => {
+            window.piApp?.submitComposer("/compact").catch((error: unknown) => {
+              console.error("[renderer] compact failed", error);
+            });
+          }}
+        >
+          {t("conversation.context.compact")}
+        </button>
+      ) : null}
       {open ? (
         <div className="context-meter__card" id={cardId} role="tooltip">
           <section className="context-meter__section">

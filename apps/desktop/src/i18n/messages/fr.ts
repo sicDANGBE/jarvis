@@ -211,6 +211,8 @@ export const fr: Partial<Messages> = {
   "message.run.timedOut": "arrêtée après 2 minutes",
   "message.run.truncated": "(sortie tronquée : en voici la fin)",
   "message.run.noOutput": "(aucune sortie)",
+  "conversation.context.chip": "Contexte {percent}",
+  "conversation.context.compact": "Compacter",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

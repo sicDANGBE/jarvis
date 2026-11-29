@@ -17,7 +17,12 @@ export interface ScriptedChatRequest {
 
 /** One model reply: plain text, or a single tool call that pi runs before asking again. */
 export type ScriptedReply =
-  | { readonly text: string; readonly finishReason?: "stop" | "length" }
+  | {
+      readonly text: string;
+      readonly finishReason?: "stop" | "length";
+      /** Token counts to report, so the context meter has something to show. */
+      readonly usage?: { readonly prompt: number; readonly completion: number };
+    }
   | { readonly tool: string; readonly args: Readonly<Record<string, unknown>> };
 
 export interface ScriptedOpenAiServer {
@@ -88,6 +93,21 @@ export async function startScriptedOpenAiServer(
       } else {
         if (next.text) chunk({ role: "assistant", content: next.text }, null);
         chunk(next.text ? {} : { role: "assistant" }, next.finishReason ?? "stop");
+        if (next.usage) {
+          response.write(
+            `data: ${JSON.stringify({
+              id: "scripted",
+              object: "chat.completion.chunk",
+              model: "scripted",
+              choices: [],
+              usage: {
+                prompt_tokens: next.usage.prompt,
+                completion_tokens: next.usage.completion,
+                total_tokens: next.usage.prompt + next.usage.completion,
+              },
+            })}\n\n`,
+          );
+        }
       }
       response.end("data: [DONE]\n\n");
     });

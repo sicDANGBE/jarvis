@@ -203,6 +203,8 @@ export const en = {
   "message.run.timedOut": "stopped after 2 minutes",
   "message.run.truncated": "(output truncated: its end is below)",
   "message.run.noOutput": "(no output)",
+  "conversation.context.chip": "Context {percent}",
+  "conversation.context.compact": "Compact",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

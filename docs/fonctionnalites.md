@@ -82,6 +82,11 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 > « Réponse interrompue » avec **Continuer** ; une fenêtre de contexte pleine (le modèle n'a rien
 > pu produire) affiche « La discussion est trop longue pour le modèle » avec **Compacter la
 > discussion**. Chaque tour est noté, sans contenu, dans `~/.config/Jarvis/logs/turns.log`.
+>
+> **Barre sous le champ de saisie (issue #26).** Modèle, niveau de raisonnement, jauge de contexte
+> (détail au survol : contexte, cache, quotas du fournisseur), pièce jointe et envoi. Au-delà de
+> 70 % de la fenêtre de contexte, la part utilisée s'affiche à côté de la jauge ; au-delà de 90 %,
+> un bouton **Compacter** lance `/compact`.
 
 Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 

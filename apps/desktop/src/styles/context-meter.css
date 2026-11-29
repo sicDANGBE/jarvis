@@ -130,3 +130,32 @@
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
+
+/* Near the context limit (issues #26 and #52): visible without a hover. */
+.context-meter {
+  gap: 6px;
+}
+
+.context-meter__chip {
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.context-meter__chip[data-tone="warning"] {
+  color: var(--warning);
+}
+
+.context-meter__chip[data-tone="danger"] {
+  color: var(--error);
+}
+
+.context-meter__compact {
+  padding: 2px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--error);
+  font: inherit;
+  font-size: 11.5px;
+  cursor: pointer;
+}
