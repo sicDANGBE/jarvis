@@ -1154,6 +1154,13 @@ const authSession = agencyConfig?.auth
       providers: agencyConfig.auth.providers,
       storePath: path.join(configuredUserDataDir, "auth-session.enc"),
       cipher: keyringCipher,
+      // Chromium's network stack: the system's certificate authorities (an agency's internal CA)
+      // and proxy, after the network gateway's decision, which the user is told about.
+      fetch: async (url, init) => {
+        const decision = await networkGateway.checkUrl(url);
+        if (!decision.allowed) throw new Error(`Accès réseau refusé : ${decision.reason}`);
+        return net.fetch(url, init);
+      },
       openBrowser: async (url) => {
         // Tests of an unpackaged app drive the provider's page themselves.
         if (!app.isPackaged && process.env.JARVIS_OIDC_TEST_CAPTURE === "1") {

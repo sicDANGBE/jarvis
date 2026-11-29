@@ -178,18 +178,18 @@ manuelle répond « No stable Jarvis release has been published yet ».
 
 Détails : [securite.md](securite.md).
 
-| Fonctionnalité                                                                                               | État |
-| ------------------------------------------------------------------------------------------------------------ | ---- |
-| Lanceur Linux qui choisit la sandbox Chromium ; profil AppArmor optionnel pour l'admin                       | ✅   |
-| Configuration centrale signée Ed25519 (prompt système, sorties réseau, modèles, paquets, savoirs)            | 🧱   |
-| Passerelle réseau : intranet seulement par défaut, chaque tentative d'accès réseau signalée à l'utilisateur  | ✅   |
-| Garde de sortie réseau (liste d'hôtes autorisés, refus des redirections hors liste)                          | 🧱   |
-| Coffre-fort : écran de gestion (Réglages › Coffre-fort), valeurs chiffrées et jamais affichées               | ✅   |
-| Coffre-fort : références `{{secret:nom}}` dans les outils, autorisations, masquage des sorties               | ✅   |
-| Filtre « ceci ressemble à un secret » pour la mémoire                                                        | 🧱   |
-| Refus de démarrer en root (message, arrêt avant toute écriture)                                              | ✅   |
-| Autostart et daemon `systemd --user`                                                                         | 🧱   |
-| Connexion OIDC à un ou plusieurs Keycloak (PKCE, rôles, session gardée chiffrée) ; carte à puce PKCS#11 (📐) | ✅   |
+| Fonctionnalité                                                                                                            | État |
+| ------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Lanceur Linux qui choisit la sandbox Chromium ; profil AppArmor optionnel pour l'admin                                    | ✅   |
+| Configuration centrale signée Ed25519 (prompt système, sorties réseau, modèles, paquets, savoirs)                         | 🧱   |
+| Passerelle réseau : intranet seulement par défaut, chaque tentative d'accès réseau signalée à l'utilisateur               | ✅   |
+| Garde de sortie réseau (liste d'hôtes autorisés, refus des redirections hors liste)                                       | 🧱   |
+| Coffre-fort : écran de gestion (Réglages › Coffre-fort), valeurs chiffrées et jamais affichées                            | ✅   |
+| Coffre-fort : références `{{secret:nom}}` dans les outils, autorisations, masquage des sorties                            | ✅   |
+| Filtre « ceci ressemble à un secret » pour la mémoire                                                                     | 🧱   |
+| Refus de démarrer en root (message, arrêt avant toute écriture)                                                           | ✅   |
+| Autostart et daemon `systemd --user`                                                                                      | 🧱   |
+| Connexion OIDC à un ou plusieurs Keycloak (PKCE, rôles, session gardée chiffrée), y compris par carte à puce via Keycloak | ✅   |
 
 ## Modules métier
 

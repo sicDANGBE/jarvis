@@ -356,9 +356,34 @@ issue #18). Tests : [`jarvis-oidc.spec.ts`](../apps/desktop/tests/unit/jarvis-oi
 (validation des jetons, et parcours complet contre le Keycloak de développement quand il tourne)
 et [`oidc-sign-in.spec.ts`](../apps/desktop/tests/core/oidc-sign-in.spec.ts) (application réelle).
 
-**PKCS#11 (issue #17), prévu** : authentification par carte à puce au niveau du fournisseur
-d'identité (recommandé : Jarvis hérite de la carte sans code natif), ou par mTLS vers le serveur de
-configuration avec la base NSS de l'utilisateur.
+Les appels OIDC du process main passent par la pile réseau de Chromium (`net.fetch`) après la
+décision de la passerelle : un Keycloak d'agence signé par une autorité interne est reconnu s'il
+l'est par le système, et le proxy du système s'applique.
+
+**Carte à puce (issue #17) — ✅ par le fournisseur d'identité.** Jarvis n'a aucun code natif :
+la carte est lue par le **navigateur du système** quand Keycloak demande un certificat client,
+puis Keycloak délivre les jetons OIDC habituels. Jarvis hérite donc de la carte sans toucher au
+PIN ni à la clé. Configuration (détaillée dans [exploitation.md](exploitation.md#carte-à-puce-par-keycloak)) :
+
+- Keycloak en HTTPS avec demande de certificat client (`https-client-auth=request`) et l'autorité
+  qui émet les cartes dans son magasin de confiance ;
+- un flux de connexion avec l'authentificateur « X509/Validate Username Form », qui identifie
+  l'utilisateur par le sujet du certificat (repli possible sur le mot de passe) ;
+- sur le poste, le module PKCS#11 de la carte (OpenSC, `p11-kit`) déclaré dans la base NSS de
+  l'utilisateur (`~/.pki/nssdb`, sans root) ou dans le navigateur.
+
+Testé contre le Keycloak de développement (`scripts/dev-keycloak.sh --x509`, royaume
+`agence-carte`) : Chromium présente le certificat d'alice, comme il le ferait depuis la carte, et
+Jarvis reçoit l'identité et les rôles sans mot de passe.
+
+**Option mTLS dans l'application — évaluée, non retenue pour l'instant.** Jarvis pourrait
+présenter lui-même le certificat de la carte au serveur de configuration ou à LiteLLM : Chromium
+lit les jetons PKCS#11 par NSS et Electron laisse choisir le certificat
+(`select-client-certificate`). Mais les appels de l'agent vers les modèles partent du process
+Node de Pi, qui ne sait pas utiliser une clé non exportable de la carte, et le PIN devrait être
+demandé par Jarvis. Avec OIDC, le jeton d'accès issu de la connexion par carte suffit à
+authentifier ces appels (issue #18) : l'mTLS n'apporterait qu'une seconde preuve. À reconsidérer
+si l'agence exige une authentification mutuelle au niveau TLS.
 
 ## Chaîne de distribution
 

@@ -1,5 +1,6 @@
 import { generateKeyPairSync, sign } from "node:crypto";
-import { mkdtempSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync } from "node:fs";
+import { request as httpsRequest } from "node:https";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -146,6 +147,92 @@ test.describe("connexion OIDC contre Keycloak", () => {
       });
       session.dispose();
       after.dispose();
+    } finally {
+      await browser.close();
+    }
+  });
+});
+
+// Carte à puce via le fournisseur d'identité (issue #17) : Keycloak demande le certificat client,
+// que le navigateur prend dans la carte (ici, Chromium présente le certificat d'alice). Jarvis
+// ne fait que de l'OIDC. Nécessite `scripts/dev-keycloak.sh --x509`.
+test.describe("connexion par carte à puce via Keycloak", () => {
+  const CARD_ISSUER = "https://127.0.0.1:8443/realms/agence-carte";
+  const pki = join(process.env.HOME ?? "", ".cache", "jarvis-dev", "x509");
+
+  /** fetch qui fait confiance à l'autorité de développement, comme un poste d'agence à la sienne. */
+  const caFetch = (url: string, init?: RequestInit): Promise<Response> =>
+    new Promise((resolve, reject) => {
+      const request = httpsRequest(
+        url,
+        {
+          method: init?.method ?? "GET",
+          headers: init?.headers as Record<string, string> | undefined,
+          ca: readFileSync(join(pki, "ca.pem")),
+        },
+        (response) => {
+          const chunks: Buffer[] = [];
+          response.on("data", (chunk: Buffer) => chunks.push(chunk));
+          response.on("end", () =>
+            resolve(new Response(Buffer.concat(chunks), { status: response.statusCode ?? 500 })),
+          );
+        },
+      );
+      request.on("error", reject);
+      if (typeof init?.body === "string") request.write(init.body);
+      request.end();
+    });
+
+  test("se connecte avec le certificat d'alice, sans mot de passe", async () => {
+    test.setTimeout(60_000);
+    const up =
+      existsSync(join(pki, "alice.pem")) &&
+      (await caFetch(`${CARD_ISSUER}/.well-known/openid-configuration`).then(
+        (response) => response.ok,
+        () => false,
+      ));
+    test.skip(!up, "Keycloak de développement sans --x509");
+    const executablePath = process.env.JARVIS_TEST_CHROMIUM;
+    const browser = await chromium
+      .launch(executablePath ? { executablePath } : {})
+      .catch((error: unknown) => {
+        test.skip(true, `Chromium indisponible (JARVIS_TEST_CHROMIUM) : ${String(error)}`);
+        throw error;
+      });
+    try {
+      const context = await browser.newContext({
+        ignoreHTTPSErrors: true,
+        clientCertificates: [
+          {
+            origin: "https://127.0.0.1:8443",
+            certPath: join(pki, "alice.pem"),
+            keyPath: join(pki, "alice.key"),
+          },
+        ],
+      });
+      const session = new AuthSession({
+        providers: [
+          { id: "carte", label: "Carte", issuer: CARD_ISSUER, clientId: "jarvis-desktop" },
+        ],
+        storePath: join(mkdtempSync(join(tmpdir(), "jarvis-card-")), "auth-session.enc"),
+        cipher: () => TEST_ONLY_CIPHER,
+        fetch: caFetch,
+        openBrowser: async (url) => {
+          const page = await context.newPage();
+          await page.goto(url);
+          // Keycloak montre le certificat reconnu ; aucun champ de mot de passe.
+          await expect(page.locator("#password")).toHaveCount(0);
+          await expect(page.locator("body")).toContainText("alice");
+          await page.click("#kc-login");
+          await page.waitForURL(/127\.0\.0\.1:\d+\/callback/);
+          await page.close();
+        },
+        onChange: () => undefined,
+      });
+      const state = await session.signIn("carte");
+      expect(state.error).toBeUndefined();
+      expect(state.user).toMatchObject({ username: "alice", isAdmin: true });
+      session.dispose();
     } finally {
       await browser.close();
     }
