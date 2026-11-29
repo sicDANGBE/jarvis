@@ -11,6 +11,7 @@ import {
   type AgentSessionEvent,
   type CreateAgentSessionOptions,
   type InlineExtension,
+  type ExtensionFactory,
   type ExtensionCommandContextActions,
   type ExtensionUIDialogOptions,
   type ExtensionUIContext,
@@ -174,6 +175,14 @@ export interface PiSdkDriverOptions {
   ) => Promise<AgentSessionRuntime>;
   readonly agentDir?: string;
   readonly builtinExtensions?: readonly BuiltinExtension[];
+  /**
+   * Host extensions every session loads, hidden from the extension lists and never disabled
+   * (for example the host's secret handling, whose masking must not be switched off).
+   */
+  readonly hiddenExtensions?: readonly {
+    readonly name: string;
+    readonly factory: ExtensionFactory;
+  }[];
   /**
    * Instructions appended to pi's system prompt for every session (after pi's own
    * APPEND_SYSTEM.md). Read each time a session is created or reloaded.
@@ -346,6 +355,7 @@ export class SessionSupervisor {
   private readonly agentDir: string | undefined;
   private readonly credentialStore: CredentialStore | undefined;
   private readonly builtinExtensions: readonly InlineExtension[];
+  private readonly hiddenExtensions: readonly InlineExtension[];
   private readonly piAddons: readonly InlineExtension[];
   private readonly desktopExtensions: PiDesktopExtensionObserver | undefined;
   private readonly extensionFlagValuesForSession: PiSdkDriverOptions["extensionFlagValuesForSession"];
@@ -376,6 +386,11 @@ export class SessionSupervisor {
         : new JsonCatalogStore());
     this.createAgentSessionRuntimeImpl =
       options.createAgentSessionRuntimeImpl ?? createAgentSessionRuntimeWithNpmFallback;
+    this.hiddenExtensions = (options.hiddenExtensions ?? []).map(({ name, factory }) => ({
+      name,
+      factory,
+      hidden: true,
+    }));
     this.builtinExtensions = gatedBuiltinExtensions(
       options.builtinExtensions ?? [],
       options.isBuiltinExtensionEnabled ?? (() => true),
@@ -440,6 +455,7 @@ export class SessionSupervisor {
         extensionFactories: [
           ...this.piAddons,
           ...this.builtinExtensions,
+          ...this.hiddenExtensions,
           {
             name: "jarvis-plan-limits",
             hidden: true,

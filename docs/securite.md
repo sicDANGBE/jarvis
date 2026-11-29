@@ -192,7 +192,7 @@ les tests automatisés (`JARVIS_VAULT_TEST_CIPHER=1`), ignoré par une applicati
 
 **Utilisation par les outils (issue #14).** L'extension Pi `jarvis-secrets`
 ([`electron/jarvis/secrets-extension.ts`](../apps/desktop/electron/jarvis/secrets-extension.ts))
-fait le lien entre l'agent et le coffre :
+fait le lien entre l'agent et le coffre. Elle est toujours chargée et n'apparaît pas dans la liste des extensions : on ne peut pas la désactiver, donc pas couper le masquage.
 
 1. Le prompt système explique à l'agent d'écrire `{{secret:nom}}` dans les arguments d'un outil, et
    liste les **noms** des secrets (jamais les valeurs).

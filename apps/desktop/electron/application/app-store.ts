@@ -192,6 +192,7 @@ export interface DesktopAppStoreOptions {
     | "appendSystemPrompt"
     | "isModelAllowed"
     | "credentialStore"
+    | "hiddenExtensions"
     | "builtinExtensions"
     | "desktopExtensions"
     | "onTurnCaptureBoundary"

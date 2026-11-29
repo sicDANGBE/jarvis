@@ -1444,13 +1444,9 @@ app
       // Models the agency allows (issue #4); every model when the configuration lists none.
       isModelAllowed: modelAllowed,
       ...(credentialStore ? { credentialStore } : {}),
+      // Secrets in tools (issue #14): always loaded, never listed, so masking cannot be turned off.
+      hiddenExtensions: [{ name: "jarvis-secrets", factory: secretsExtension }],
       builtinExtensions: [
-        {
-          name: "jarvis-secrets",
-          displayName: "Secrets",
-          description: "Uses vault secrets in tools without showing them to the model",
-          factory: secretsExtension,
-        },
         {
           name: "jarvis-thread-orchestration",
           displayName: "Thread orchestration",
