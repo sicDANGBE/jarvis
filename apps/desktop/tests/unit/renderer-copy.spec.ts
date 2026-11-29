@@ -50,6 +50,7 @@ const sourceRoot = resolve(__dirname, "../../src");
  * it, so a new Settings section is checked without anyone adding it here.
  */
 const translatedSurfaces = [
+  "features/account",
   "features/settings",
   "features/workbench",
   "features/conversation",

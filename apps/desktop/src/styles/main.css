@@ -3930,3 +3930,77 @@ mark.thread-find-active {
 .tool-state[data-state="available"] {
   color: var(--success, var(--text-strong));
 }
+
+/* Account windows (issue #49). */
+.account-dialog {
+  overflow: auto;
+}
+
+.account-dialog__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.account-dialog__body {
+  display: grid;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.account-dialog__note,
+.account-dialog__step {
+  margin: 0;
+  color: var(--muted-strong);
+}
+
+.account-dialog__subtitle {
+  margin: 4px 0 0;
+  font-size: 14px;
+}
+
+.account-release ul {
+  margin: 4px 0 0;
+  padding-left: 18px;
+}
+
+.account-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-table th,
+.account-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+
+.account-table th:first-child {
+  text-align: left;
+  font-weight: 500;
+}
+
+.account-table thead th {
+  color: var(--muted-strong);
+  font-weight: 500;
+}
+
+.account-facts {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  margin: 0;
+}
+
+.account-facts dt {
+  color: var(--muted-strong);
+}
+
+.account-facts dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}

@@ -7,6 +7,7 @@ import {
 import { useAppFeatures } from "../../app/app-features";
 import { useTranslation } from "../../i18n";
 import { SidebarAccount } from "./sidebar-account";
+import type { SettingsSection } from "../settings/settings-sections";
 import {
   createContext,
   forwardRef,
@@ -115,7 +116,7 @@ interface SidebarProps {
   readonly onSetActiveView: (view: AppView) => void;
   readonly onOpenSkills: (workspaceId?: string) => void;
   readonly onOpenExtensions: (workspaceId?: string) => void;
-  readonly onOpenSettings: (workspaceId?: string) => void;
+  readonly onOpenSettings: (workspaceId?: string, section?: SettingsSection) => void;
   readonly onArchiveSession: (target: { workspaceId: string; sessionId: string }) => void;
   readonly onSelectSession: (target: { workspaceId: string; sessionId: string }) => void;
   readonly onSetSessionPinned: (
@@ -824,8 +825,8 @@ export function Sidebar(props: SidebarProps) {
           />
         ) : null}
         <SidebarAccount
-          onOpenSettings={() =>
-            onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
+          onOpenSettings={(section) =>
+            onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id, section)
           }
         />
       </aside>

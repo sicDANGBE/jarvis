@@ -47,6 +47,17 @@ Code : [`src/features/threads`](../apps/desktop/src/features/threads).
 | Espaces de travail distants via SSH (alias de `~/.ssh/config`, dossier Linux absolu)                                                                            | ✅   |
 | Personnalisation de la barre latérale (regroupement)                                                                                                            | ✅   |
 | Bloc utilisateur en bas de la barre latérale : prénom, rôle ou forfait, accès aux réglages (utilisateur simulé administrateur en développement)                 | ✅   |
+| Menu du compte (issue #49) : Paramètres, Raccourcis clavier, Utilisation, Langue, Aide, Tutoriel, Nouveautés, En savoir plus ; souris et clavier                | ✅   |
+
+> **Menu du compte (issue #49).** Un clic (ou `Entrée`) sur le bloc utilisateur ouvre le menu ;
+> flèches, `Début`, `Fin` et `Échap` au clavier. **Utilisation** additionne les réponses des
+> sessions Pi enregistrées sur le poste (aujourd'hui, 7 et 30 jours, par modèle : réponses, jetons,
+> cache, coût) ; rien n'est envoyé. **Nouveautés** affiche les notes de version embarquées
+> ([`release-notes.ts`](../apps/desktop/src/features/account/release-notes.ts)) et s'ouvre seule
+> une fois après une mise à jour (jamais à la première installation ; version vue dans
+> `~/.config/Jarvis/last-version.json`). **En savoir plus** donne les versions (Jarvis, Pi,
+> Electron, Chromium, Node.js) et la licence ; **Aide** et **Tutoriel** (4 étapes) sont des textes
+> embarqués, sans accès réseau.
 
 Pour SSH, l'authentification passe par OpenSSH en mode `BatchMode` (clés déjà configurées) ; Node
 et Pi doivent être installés sur la machine distante, où Jarvis installe un petit hôte

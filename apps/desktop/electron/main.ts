@@ -13,7 +13,7 @@ import {
   type MenuItemConstructorOptions,
   type MessageBoxOptions,
 } from "electron";
-import { createSideConversation, isValidHttpBaseUrl } from "@jarvis/pi-sdk-driver";
+import { PI_VERSION, createSideConversation, isValidHttpBaseUrl } from "@jarvis/pi-sdk-driver";
 import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
@@ -46,6 +46,8 @@ import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
 import { SideConversations } from "./jarvis/side-conversations";
 import { detectDesktopTools } from "./jarvis/desktop-tools";
+import { takeReleaseNotice } from "./jarvis/release-notice";
+import { buildUsageReport } from "./jarvis/usage-report";
 import { runCommand, validateCommand } from "./jarvis/run-command";
 import type { AuthState } from "../contracts/auth";
 import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
@@ -1765,6 +1767,20 @@ app
         ),
         appFeatures: () => ({ developerMode: agencyConfig?.features.developerMode ?? true }),
         desktopTools: () => detectDesktopTools(),
+        usageReport: () => buildUsageReport(path.join(agentDirSetup.agentDir, "sessions")),
+        aboutInfo: () => ({
+          version: app.getVersion(),
+          electron: process.versions.electron,
+          chrome: process.versions.chrome,
+          node: process.versions.node,
+          pi: PI_VERSION,
+          license: "MIT",
+        }),
+        takeReleaseNotice: () =>
+          takeReleaseNotice(
+            path.join(configuredUserDataDir, "last-version.json"),
+            app.getVersion(),
+          ),
         setUiLocale: (locale) => {
           if (setMainLocale(locale)) installApplicationMenu();
         },

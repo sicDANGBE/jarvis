@@ -4,6 +4,7 @@ import { earlyModifierChords, getSidePanelTabCommand } from "../contracts/ipc";
 import App from "./app/App";
 import { RendererErrorBoundary } from "./app/desktop-recovery";
 import { AuthGate } from "./features/auth/auth-gate";
+import { ReleaseNoticeHost } from "./features/account/account-dialogs";
 import { SideConversationHost } from "./features/conversation/side-conversation";
 import { WindowFrame } from "./app/window-titlebar";
 import { I18nProvider } from "./i18n";
@@ -51,6 +52,7 @@ ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(
           <AuthGate>
             <App />
             <SideConversationHost />
+            <ReleaseNoticeHost />
           </AuthGate>
         </RendererErrorBoundary>
       </WindowFrame>

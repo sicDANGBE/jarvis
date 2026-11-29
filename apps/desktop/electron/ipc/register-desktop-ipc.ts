@@ -5,6 +5,7 @@ import type {
   AppFeatures,
   DesktopToolStatus,
 } from "../../contracts/app-config";
+import type { AboutInfo, UsageReport } from "../../contracts/account";
 import type { AuthState } from "../../contracts/auth";
 import type { SideConversationView } from "../../contracts/side-conversation";
 import type { RunCommandResult } from "../../contracts/run-command";
@@ -227,6 +228,9 @@ export interface DesktopIpcCapabilities {
   readonly setUiLocale: (locale: string) => void;
   readonly appFeatures: () => AppFeatures;
   readonly desktopTools: () => Promise<readonly DesktopToolStatus[]>;
+  readonly usageReport: () => Promise<UsageReport>;
+  readonly aboutInfo: () => AboutInfo;
+  readonly takeReleaseNotice: () => Promise<boolean>;
   readonly runProposedCommand: (
     window: BrowserWindow,
     workspaceId: string,
@@ -451,6 +455,18 @@ export function registerDesktopIpc({
       throw new TypeError("workspaceId and command must be strings");
     }
     return capabilities.runProposedCommand(window, workspaceId, command);
+  });
+  ipcMain.handle(desktopIpc.getUsageReport, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.usageReport();
+  });
+  ipcMain.handle(desktopIpc.getAboutInfo, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.aboutInfo();
+  });
+  ipcMain.handle(desktopIpc.takeReleaseNotice, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.takeReleaseNotice();
   });
   ipcMain.handle(desktopIpc.getDesktopTools, (event) => {
     windows.windowForSender(event.sender);

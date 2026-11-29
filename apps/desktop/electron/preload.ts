@@ -5,6 +5,7 @@ import type {
   AppFeatures,
   DesktopToolStatus,
 } from "../contracts/app-config";
+import type { AboutInfo, UsageReport } from "../contracts/account";
 import type { AuthState } from "../contracts/auth";
 import type { SideConversationView } from "../contracts/side-conversation";
 import type { RunCommandResult } from "../contracts/run-command";
@@ -205,6 +206,9 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.saveAppConfig, text) as Promise<AppConfigState>,
   restartApp: () => ipcRenderer.invoke(desktopIpc.restartApp) as Promise<void>,
   getAppFeatures: () => ipcRenderer.invoke(desktopIpc.getAppFeatures) as Promise<AppFeatures>,
+  getUsageReport: () => ipcRenderer.invoke(desktopIpc.getUsageReport) as Promise<UsageReport>,
+  getAboutInfo: () => ipcRenderer.invoke(desktopIpc.getAboutInfo) as Promise<AboutInfo>,
+  takeReleaseNotice: () => ipcRenderer.invoke(desktopIpc.takeReleaseNotice) as Promise<boolean>,
   getDesktopTools: () =>
     ipcRenderer.invoke(desktopIpc.getDesktopTools) as Promise<readonly DesktopToolStatus[]>,
   runProposedCommand: (workspaceId: string, command: string) =>

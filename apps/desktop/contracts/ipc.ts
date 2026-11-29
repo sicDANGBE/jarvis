@@ -4,6 +4,7 @@ import type { AuthState } from "./auth";
 import type { SideConversationView } from "./side-conversation";
 import type { RunCommandResult } from "./run-command";
 import type { AppFeatures, DesktopToolStatus } from "./app-config";
+import type { AboutInfo, UsageReport } from "./account";
 import type { ManagedSettingView } from "./managed-settings";
 import type {
   ExtensionViewOpenFile,
@@ -144,6 +145,9 @@ export const desktopIpc = {
   setUiLocale: "jarvis:set-ui-locale",
   getAppFeatures: "jarvis:get-app-features",
   getDesktopTools: "jarvis:get-desktop-tools",
+  getUsageReport: "jarvis:get-usage-report",
+  getAboutInfo: "jarvis:get-about-info",
+  takeReleaseNotice: "jarvis:take-release-notice",
   runProposedCommand: "jarvis:run-proposed-command",
   startSideConversation: "jarvis:start-side-conversation",
   askSideConversation: "jarvis:ask-side-conversation",
@@ -806,6 +810,11 @@ export interface PiDesktopApi {
   getAppFeatures(): Promise<AppFeatures>;
   /** Desktop programs the agent can drive, found on this computer (issue #43). */
   getDesktopTools(): Promise<readonly DesktopToolStatus[]>;
+  /** The user's consumption from this computer's sessions (issue #49). */
+  getUsageReport(): Promise<UsageReport>;
+  getAboutInfo(): Promise<AboutInfo>;
+  /** True once after an update, to show « Nouveautés » (issue #49). */
+  takeReleaseNotice(): Promise<boolean>;
   /** Runs an agent-proposed command after the user confirms it (issue #23, developer mode). */
   runProposedCommand(workspaceId: string, command: string): Promise<RunCommandResult>;
   /** Side conversations (issue #21): a question on a passage, without touching the thread. */

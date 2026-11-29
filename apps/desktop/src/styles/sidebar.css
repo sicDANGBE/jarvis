@@ -1045,6 +1045,7 @@
 
 /* User block at the bottom of the sidebar (issue #25). */
 .sidebar-account {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--space-1);
@@ -1190,4 +1191,58 @@
   display: flex;
   justify-content: flex-end;
   gap: 8px;
+}
+
+/* ---- Account menu (issue #49) --------------------------------------------- */
+.account-menu {
+  position: absolute;
+  left: var(--space-2);
+  right: var(--space-2);
+  bottom: calc(100% + 4px);
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--elevation-popover);
+  z-index: 30;
+}
+
+.account-menu__email,
+.account-menu__heading {
+  padding: 4px 10px;
+  color: var(--muted-strong);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.account-menu__item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.account-menu__item:hover,
+.account-menu__item:focus-visible {
+  background: var(--overlay-hover);
+  outline: none;
+}
+
+.account-menu__separator {
+  height: 1px;
+  margin: 4px 6px;
+  background: var(--line);
 }
