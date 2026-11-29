@@ -9,6 +9,7 @@ import {
   PlugIcon,
   SettingsIcon,
   SkillIcon,
+  SlidersIcon,
   SunIcon,
 } from "../../ui/icons";
 
@@ -56,6 +57,25 @@ export const SETTINGS_SECTIONS = [
     icon: <BellIcon />,
     keywords: ["alerts", "background", "completion", "failures", "approval", "macos"],
     descriptionKey: "settings.section.notifications.description",
+    needsWorkspace: false,
+  },
+  {
+    id: "application",
+    titleKey: "settings.nav.application",
+    groupKey: "settings.group.app",
+    icon: <SlidersIcon />,
+    keywords: [
+      "configuration",
+      "harness",
+      "internet",
+      "network",
+      "réseau",
+      "traces",
+      "agency",
+      "agence",
+      "jarvis-config.json",
+    ],
+    descriptionKey: "settings.section.application.description",
     needsWorkspace: false,
   },
   {

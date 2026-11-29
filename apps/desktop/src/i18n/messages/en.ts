@@ -9,6 +9,35 @@ import type { PluralCategory, PluralVariantKey } from "../plural";
 export const en = {
   "vault.shortWarning":
     "A value under {length} characters is only masked in outputs when it stands as a whole word.",
+  "settings.nav.application": "Application",
+  "settings.section.application.description":
+    "How Jarvis runs: network access, traces and the agency configuration.",
+  "application.settings.title": "Managed settings",
+  "application.settings.description": "The agency can set a value, a default, or lock a setting.",
+  "application.setting.internet.title": "Internet access",
+  "application.setting.internet.description":
+    "Off: intranet only. Every access is announced and Internet requests are traced for 48 hours.",
+  "application.setting.tracesUpload.title": "Send Internet traces",
+  "application.setting.tracesUpload.description":
+    "Sends Internet traces to the agency's trace server; without a successful upload for 48 hours, Internet is cut.",
+  "application.source.locked": "Locked by the agency.",
+  "application.source.agency": "Agency default.",
+  "application.source.user": "Your choice.",
+  "application.source.jarvis": "Jarvis default.",
+  "application.config.title": "Configuration",
+  "application.config.description":
+    "The agency configuration file. Its schema documents every field and its default.",
+  "application.config.status.loaded": "Configuration in effect",
+  "application.config.status.absent": "No configuration file: intranet only, default settings",
+  "application.config.status.invalid": "Invalid configuration, ignored at startup",
+  "application.config.status.production": "Configuration provided by the agency server",
+  "application.config.editor": "Configuration file",
+  "application.config.check": "Check",
+  "application.config.save": "Save",
+  "application.config.restart": "Restart Jarvis",
+  "application.config.valid": "The configuration is valid.",
+  "application.config.saved":
+    "Saved: restart Jarvis to apply it. The previous version, if any, is kept as jarvis-config.json.bak.",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

@@ -1,4 +1,5 @@
 import type { VaultState } from "./vault";
+import type { AppConfigCheck, AppConfigState } from "./app-config";
 import type { ManagedSettingView } from "./managed-settings";
 import type {
   ExtensionViewOpenFile,
@@ -125,6 +126,10 @@ export const desktopIpc = {
   setVaultSecret: "jarvis:set-vault-secret",
   deleteVaultSecret: "jarvis:delete-vault-secret",
   setManagedSetting: "jarvis:set-managed-setting",
+  getAppConfig: "jarvis:get-app-config",
+  checkAppConfig: "jarvis:check-app-config",
+  saveAppConfig: "jarvis:save-app-config",
+  restartApp: "jarvis:restart-app",
   getNetworkActivity: "jarvis:get-network-activity",
   extensionViewOpenFile: "jarvis:extension-view-open-file",
   listExtensionViews: "jarvis:list-extension-views",
@@ -764,6 +769,12 @@ export interface PiDesktopApi {
   deleteVaultSecret(name: string): Promise<VaultState>;
   /** Saves the user's choice; rejected when the agency locked the setting. */
   setManagedSetting(key: string, value: unknown): Promise<readonly ManagedSettingView[]>;
+  /** The local configuration file (issue #43); editable in development builds by an admin. */
+  getAppConfig(): Promise<AppConfigState>;
+  checkAppConfig(text: string): Promise<AppConfigCheck>;
+  saveAppConfig(text: string): Promise<AppConfigState>;
+  /** Restarts Jarvis so a saved configuration applies. */
+  restartApp(): Promise<void>;
   onNetworkActivity(listener: NetworkActivityListener): () => void;
   getSelectedTranscript(): Promise<SelectedTranscriptRecord | null>;
   onSelectedTranscriptChanged(listener: PiDesktopSelectedTranscriptListener): () => void;

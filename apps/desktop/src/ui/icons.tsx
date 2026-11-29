@@ -705,6 +705,22 @@ export function KeyboardIcon() {
   );
 }
 
+export function SlidersIcon() {
+  return (
+    <Icon>
+      <path
+        d="M4 6h7M14 6h2M4 10h2M9 10h7M4 14h9M16 14h0"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.35"
+      />
+      <circle cx="12.5" cy="6" r="1.5" stroke="currentColor" strokeWidth="1.35" />
+      <circle cx="7.5" cy="10" r="1.5" stroke="currentColor" strokeWidth="1.35" />
+      <circle cx="14.5" cy="14" r="1.5" stroke="currentColor" strokeWidth="1.35" />
+    </Icon>
+  );
+}
+
 export function LockIcon() {
   return (
     <Icon>

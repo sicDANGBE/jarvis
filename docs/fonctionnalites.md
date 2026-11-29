@@ -143,18 +143,20 @@ Code : [`src/features/extensions`](../apps/desktop/src/features/extensions).
 
 Code : [`src/features/settings`](../apps/desktop/src/features/settings). Rubriques de navigation :
 
-| Rubrique                                                 | Contenu                                                                                                    | État |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---- |
-| General                                                  | Portée des réglages de modèle (globale ou par dépôt), commandes `/` des compétences, shell du terminal     | ✅   |
-| Appearance                                               | Langue (système, anglais, chinois), thème clair/sombre, palettes de couleurs                               | ✅   |
-| Notifications                                            | Fin de tâche en arrière-plan, échecs, demandes d'action ; accès aux notifications (écran pensé pour macOS) | ✅   |
-| Keyboard shortcuts                                       | Liste des raccourcis                                                                                       | ✅   |
-| Providers                                                | Connexion aux fournisseurs par OAuth ou clé d'API (stockées par Pi dans `auth.json`)                       | ✅   |
-| Models                                                   | Modèles activés, modèle par défaut, niveaux de raisonnement                                                | ✅   |
-| Points d'accès personnalisés                             | Serveur compatible OpenAI (Chat Completions, Responses), Anthropic Messages, vLLM, Ollama (`models.json`)  | ✅   |
-| MCP servers                                              | Ajout, modification et suppression de serveurs MCP globaux ou de projet (`mcp.json`)                       | ✅   |
-| Skills and extensions                                    | Voir la section précédente                                                                                 | ✅   |
-| Compte (OIDC), mail, coffre de secrets, mémoire, plugins | —                                                                                                          | 📐   |
+| Rubrique                                               | Contenu                                                                                                                                                                                    | État |
+| ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ---- |
+| General                                                | Portée des réglages de modèle (globale ou par dépôt), commandes `/` des compétences, shell du terminal                                                                                     | ✅   |
+| Appearance                                             | Langue (système, anglais, chinois), thème clair/sombre, palettes de couleurs                                                                                                               | ✅   |
+| Notifications                                          | Fin de tâche en arrière-plan, échecs, demandes d'action ; accès aux notifications (écran pensé pour macOS)                                                                                 | ✅   |
+| Application                                            | Réglages administrés (accès Internet, envoi des traces) avec provenance et verrou ; éditeur validé de `jarvis-config.json` (développement, administrateur), sauvegarde `.bak`, redémarrage | ✅   |
+| Coffre-fort                                            | Secrets de l'utilisateur : nom et date, jamais la valeur                                                                                                                                   | ✅   |
+| Keyboard shortcuts                                     | Liste des raccourcis                                                                                                                                                                       | ✅   |
+| Providers                                              | Connexion aux fournisseurs par OAuth ou clé d'API (stockées par Pi dans `auth.json`)                                                                                                       | ✅   |
+| Models                                                 | Modèles activés, modèle par défaut, niveaux de raisonnement                                                                                                                                | ✅   |
+| Points d'accès personnalisés                           | Serveur compatible OpenAI (Chat Completions, Responses), Anthropic Messages, vLLM, Ollama (`models.json`)                                                                                  | ✅   |
+| MCP servers                                            | Ajout, modification et suppression de serveurs MCP globaux ou de projet (`mcp.json`)                                                                                                       | ✅   |
+| Skills and extensions                                  | Voir la section précédente                                                                                                                                                                 | ✅   |
+| Compte (OIDC), mail, mémoire, plugins, état des outils | —                                                                                                                                                                                          | 📐   |
 
 ## Mises à jour
 

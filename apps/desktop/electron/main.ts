@@ -39,6 +39,13 @@ import {
   simulatedDevUser,
 } from "./jarvis/local-config";
 import { CONFIG_SCHEMA_FILE, installConfigSchema } from "./jarvis/config-schema";
+import {
+  checkLocalConfigText,
+  localConfigPath,
+  readLocalConfigText,
+  saveLocalConfigText,
+} from "./jarvis/config-editor";
+import type { AppConfigState } from "../contracts/app-config";
 import type { DesktopUser } from "../contracts/user";
 import type { NetworkActivityEvent } from "../contracts/network";
 import { DesktopAppStore } from "./application/app-store";
@@ -1206,6 +1213,38 @@ if (localConfig.status === "invalid") {
     .catch((error: unknown) => console.error("[main] local config warning failed", error));
 }
 
+// Settings › Application (issue #43): the local configuration, editable in development builds by an
+// administrator. A saved file applies at the next start.
+let appConfigSaved = false;
+const appConfigEditable = localConfig.status !== "production" && currentUser?.isAdmin === true;
+function appConfigState(): AppConfigState {
+  const file = appConfigEditable
+    ? readLocalConfigText(configuredUserDataDir)
+    : { text: "", exists: false };
+  return {
+    editable: appConfigEditable,
+    path: localConfigPath(configuredUserDataDir),
+    ...file,
+    status: localConfig.status,
+    ...(localConfig.status === "invalid" ? { error: localConfig.error } : {}),
+    restartRequired: appConfigSaved,
+  };
+}
+const appConfigCapability = {
+  state: appConfigState,
+  check: checkLocalConfigText,
+  save(text: string): AppConfigState {
+    if (!appConfigEditable) throw new Error("La configuration est fournie par l'agence.");
+    saveLocalConfigText(configuredUserDataDir, text);
+    appConfigSaved = true;
+    return appConfigState();
+  },
+  restart(): void {
+    app.relaunch();
+    app.quit();
+  },
+};
+
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
   // app.quit() before ready can leave a windowless macOS process alive.
@@ -1490,6 +1529,7 @@ app
         currentUser: () => currentUser,
         managedSettings,
         vault: vaultService,
+        appConfig: appConfigCapability,
         ping: () =>
           devReloadMarkersEnabled
             ? `Jarvis desktop ready:${MAIN_DEV_RELOAD_MARKER}`

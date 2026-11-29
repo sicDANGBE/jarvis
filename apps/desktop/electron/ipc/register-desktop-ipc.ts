@@ -1,4 +1,5 @@
 import type { VaultState } from "../../contracts/vault";
+import type { AppConfigCheck, AppConfigState } from "../../contracts/app-config";
 import type { ManagedSettingView } from "../../contracts/managed-settings";
 import type { DesktopUser } from "../../contracts/user";
 import type { NetworkActivityEvent } from "../../contracts/network";
@@ -201,6 +202,13 @@ export interface DesktopIpcCapabilities {
     list(): readonly ManagedSettingView[];
     set(key: string, value: unknown): unknown;
   };
+  readonly appConfig: {
+    state(): AppConfigState;
+    check(text: string): AppConfigCheck;
+    /** Refused unless the file is editable (development build, administrator). */
+    save(text: string): AppConfigState;
+    restart(): void;
+  };
   readonly theme: ThemeManager;
   readonly editors: EditorService;
   readonly openExternal: (url: string) => Promise<void>;
@@ -335,6 +343,24 @@ export function registerDesktopIpc({
     // The settings owner checks the key, the value's type and the agency's lock.
     capabilities.managedSettings.set(key, value);
     return capabilities.managedSettings.list();
+  });
+  ipcMain.handle(desktopIpc.getAppConfig, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.appConfig.state();
+  });
+  ipcMain.handle(desktopIpc.checkAppConfig, (event, text: unknown) => {
+    windows.windowForSender(event.sender);
+    if (typeof text !== "string") throw new Error("Invalid configuration text");
+    return capabilities.appConfig.check(text);
+  });
+  ipcMain.handle(desktopIpc.saveAppConfig, (event, text: unknown) => {
+    windows.windowForSender(event.sender);
+    if (typeof text !== "string") throw new Error("Invalid configuration text");
+    return capabilities.appConfig.save(text);
+  });
+  ipcMain.handle(desktopIpc.restartApp, (event) => {
+    windows.windowForSender(event.sender);
+    capabilities.appConfig.restart();
   });
   ipcMain.handle(desktopIpc.getCurrentUser, (event) => {
     windows.windowForSender(event.sender);

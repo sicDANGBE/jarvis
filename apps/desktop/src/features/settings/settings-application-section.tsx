@@ -1,0 +1,234 @@
+import { useEffect, useState } from "react";
+
+import type { AppConfigCheck, AppConfigState } from "../../../contracts/app-config";
+import type { ManagedSettingView } from "../../../contracts/managed-settings";
+import { useTranslation, type MessageKey } from "../../i18n";
+import { SettingsSwitch } from "./settings-controls";
+import { SettingsGroup, SettingsRow } from "./settings-utils";
+
+/** Copy for each managed setting the main process knows (electron/jarvis/managed-settings.ts). */
+const SETTING_COPY: Record<
+  string,
+  { readonly title: MessageKey; readonly description: MessageKey }
+> = {
+  "network.internet": {
+    title: "application.setting.internet.title",
+    description: "application.setting.internet.description",
+  },
+  "traces.internet.upload": {
+    title: "application.setting.tracesUpload.title",
+    description: "application.setting.tracesUpload.description",
+  },
+};
+
+const SOURCE_KEYS: Record<ManagedSettingView["source"], MessageKey> = {
+  agency: "application.source.agency",
+  user: "application.source.user",
+  jarvis: "application.source.jarvis",
+};
+
+const STATUS_KEYS: Record<AppConfigState["status"], MessageKey> = {
+  loaded: "application.config.status.loaded",
+  absent: "application.config.status.absent",
+  invalid: "application.config.status.invalid",
+  production: "application.config.status.production",
+};
+
+function errorMessage(reason: unknown): string {
+  return reason instanceof Error
+    ? reason.message.replace(/^Error invoking remote method '[^']+': (Error: )?/, "")
+    : String(reason);
+}
+
+/**
+ * Settings › Application (issue #43): the harness's managed settings with their source and lock,
+ * and, in development builds for an administrator, the local configuration file itself.
+ */
+export function SettingsApplicationSection() {
+  const { t } = useTranslation();
+  const [settings, setSettings] = useState<readonly ManagedSettingView[]>([]);
+  const [config, setConfig] = useState<AppConfigState | undefined>();
+  const [text, setText] = useState("");
+  const [check, setCheck] = useState<AppConfigCheck | undefined>();
+  const [error, setError] = useState<string | undefined>();
+  const [saved, setSaved] = useState(false);
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    let active = true;
+    Promise.all([window.piApp?.getManagedSettings(), window.piApp?.getAppConfig()])
+      .then(([nextSettings, nextConfig]) => {
+        if (!active) return;
+        setSettings(nextSettings ?? []);
+        if (nextConfig) {
+          setConfig(nextConfig);
+          setText(nextConfig.text);
+        }
+      })
+      .catch((reason: unknown) => setError(errorMessage(reason)));
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const changeSetting = (key: string, value: boolean) => {
+    setError(undefined);
+    window.piApp
+      ?.setManagedSetting(key, value)
+      .then(setSettings)
+      .catch((reason: unknown) => setError(errorMessage(reason)));
+  };
+
+  const runCheck = async () => {
+    setError(undefined);
+    setSaved(false);
+    const result = await window.piApp?.checkAppConfig(text);
+    setCheck(result);
+    return result;
+  };
+
+  const save = async () => {
+    setBusy(true);
+    try {
+      const result = await runCheck();
+      if (!result?.ok) return;
+      const next = await window.piApp?.saveAppConfig(text);
+      if (next) {
+        setConfig(next);
+        setText(next.text);
+      }
+      setSaved(true);
+    } catch (reason) {
+      setError(errorMessage(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const dirty = config !== undefined && text !== config.text;
+
+  return (
+    <>
+      <SettingsGroup
+        title={t("application.settings.title")}
+        description={t("application.settings.description")}
+      >
+        {settings.map((setting) => {
+          const copy = SETTING_COPY[setting.key];
+          const title = copy ? t(copy.title) : setting.key;
+          const source = setting.locked
+            ? t("application.source.locked")
+            : t(SOURCE_KEYS[setting.source]);
+          return (
+            <SettingsRow
+              key={setting.key}
+              title={title}
+              description={`${copy ? `${t(copy.description)} ` : ""}${source}`}
+            >
+              {typeof setting.value === "boolean" ? (
+                <SettingsSwitch
+                  label={title}
+                  checked={setting.value}
+                  disabled={setting.locked}
+                  onChange={(value) => changeSetting(setting.key, value)}
+                />
+              ) : (
+                <code>{JSON.stringify(setting.value)}</code>
+              )}
+            </SettingsRow>
+          );
+        })}
+      </SettingsGroup>
+
+      {config ? (
+        <SettingsGroup
+          title={t("application.config.title")}
+          description={t("application.config.description")}
+        >
+          <SettingsRow
+            title={t(STATUS_KEYS[config.status])}
+            description={config.error ? `${config.path} — ${config.error}` : config.path}
+          />
+          {config.editable ? (
+            <>
+              <div className="settings-row">
+                <textarea
+                  aria-label={t("application.config.editor")}
+                  className="app-config-editor"
+                  spellCheck={false}
+                  value={text}
+                  onChange={(event) => {
+                    setText(event.target.value);
+                    setCheck(undefined);
+                    setSaved(false);
+                  }}
+                />
+              </div>
+              <div className="settings-row app-config-actions">
+                <button
+                  className="button button--secondary"
+                  disabled={busy}
+                  type="button"
+                  onClick={() => {
+                    runCheck().catch((reason: unknown) => setError(errorMessage(reason)));
+                  }}
+                >
+                  {t("application.config.check")}
+                </button>
+                <button
+                  className="button button--primary"
+                  disabled={busy || (!dirty && config.exists)}
+                  type="button"
+                  onClick={() => {
+                    save().catch(console.error);
+                  }}
+                >
+                  {t("application.config.save")}
+                </button>
+                {config.restartRequired ? (
+                  <button
+                    className="button button--secondary"
+                    type="button"
+                    onClick={() => {
+                      window.piApp?.restartApp().catch(console.error);
+                    }}
+                  >
+                    {t("application.config.restart")}
+                  </button>
+                ) : null}
+              </div>
+            </>
+          ) : null}
+          {check?.ok === false ? (
+            <p className="app-config-message app-config-message--error" role="alert">
+              {check.error}
+            </p>
+          ) : null}
+          {check?.ok
+            ? check.warnings.map((warning) => (
+                <p className="app-config-message app-config-message--warning" key={warning}>
+                  {warning}
+                </p>
+              ))
+            : null}
+          {check?.ok && !saved ? (
+            <p className="app-config-message" role="status">
+              {t("application.config.valid")}
+            </p>
+          ) : null}
+          {saved ? (
+            <p className="app-config-message" role="status">
+              {t("application.config.saved")}
+            </p>
+          ) : null}
+        </SettingsGroup>
+      ) : null}
+
+      {error ? (
+        <p className="app-config-message app-config-message--error" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </>
+  );
+}

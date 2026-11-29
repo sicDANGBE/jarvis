@@ -1,0 +1,18 @@
+/** The local configuration file as the Settings › Application page sees it (issue #43). */
+export interface AppConfigState {
+  /** Development build with an administrator: the file can be edited from the app. */
+  readonly editable: boolean;
+  readonly path: string;
+  /** The file's text, or a starter document when it does not exist yet. */
+  readonly text: string;
+  readonly exists: boolean;
+  /** The configuration in effect since startup: loaded, absent, invalid or ignored (production). */
+  readonly status: "loaded" | "absent" | "invalid" | "production";
+  readonly error?: string;
+  /** Saved since startup: some changes apply only after a restart. */
+  readonly restartRequired: boolean;
+}
+
+export type AppConfigCheck =
+  | { readonly ok: true; readonly warnings: readonly string[] }
+  | { readonly ok: false; readonly error: string };

@@ -1,4 +1,5 @@
 import type { VaultState } from "../contracts/vault";
+import type { AppConfigCheck, AppConfigState } from "../contracts/app-config";
 import type { ManagedSettingView } from "../contracts/managed-settings";
 import type { DesktopUser } from "../contracts/user";
 import type {
@@ -187,6 +188,12 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.setManagedSetting, key, value) as Promise<
       readonly ManagedSettingView[]
     >,
+  getAppConfig: () => ipcRenderer.invoke(desktopIpc.getAppConfig) as Promise<AppConfigState>,
+  checkAppConfig: (text: string) =>
+    ipcRenderer.invoke(desktopIpc.checkAppConfig, text) as Promise<AppConfigCheck>,
+  saveAppConfig: (text: string) =>
+    ipcRenderer.invoke(desktopIpc.saveAppConfig, text) as Promise<AppConfigState>,
+  restartApp: () => ipcRenderer.invoke(desktopIpc.restartApp) as Promise<void>,
   getCurrentUser: () =>
     ipcRenderer.invoke(desktopIpc.getCurrentUser) as Promise<DesktopUser | undefined>,
   getNetworkActivity: () =>

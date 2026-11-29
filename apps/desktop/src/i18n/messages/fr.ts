@@ -7,6 +7,37 @@ import type { Messages } from "./en";
 export const fr: Partial<Messages> = {
   "vault.shortWarning":
     "Une valeur de moins de {length} caractères n'est masquée dans les sorties que lorsqu'elle forme un mot entier.",
+  "settings.nav.application": "Application",
+  "settings.section.application.description":
+    "Fonctionnement de Jarvis : accès réseau, traces et configuration de l'agence.",
+  "application.settings.title": "Réglages administrés",
+  "application.settings.description":
+    "L'agence peut imposer une valeur, fixer un défaut ou verrouiller un réglage.",
+  "application.setting.internet.title": "Accès à Internet",
+  "application.setting.internet.description":
+    "Désactivé : intranet seul. Chaque accès est signalé et les requêtes Internet sont tracées 48 heures.",
+  "application.setting.tracesUpload.title": "Envoi des traces Internet",
+  "application.setting.tracesUpload.description":
+    "Envoie les traces Internet au serveur de traces de l'agence ; sans envoi réussi depuis 48 heures, Internet est coupé.",
+  "application.source.locked": "Verrouillé par l'agence.",
+  "application.source.agency": "Défaut de l'agence.",
+  "application.source.user": "Votre choix.",
+  "application.source.jarvis": "Défaut de Jarvis.",
+  "application.config.title": "Configuration",
+  "application.config.description":
+    "Le fichier de configuration de l'agence. Son schéma documente chaque champ et sa valeur par défaut.",
+  "application.config.status.loaded": "Configuration appliquée",
+  "application.config.status.absent":
+    "Aucun fichier de configuration : intranet seul, réglages par défaut",
+  "application.config.status.invalid": "Configuration invalide, ignorée au démarrage",
+  "application.config.status.production": "Configuration fournie par le serveur de l'agence",
+  "application.config.editor": "Fichier de configuration",
+  "application.config.check": "Vérifier",
+  "application.config.save": "Enregistrer",
+  "application.config.restart": "Redémarrer Jarvis",
+  "application.config.valid": "La configuration est valide.",
+  "application.config.saved":
+    "Enregistré : redémarrez Jarvis pour l'appliquer. L'ancienne version, s'il y en avait une, est gardée dans jarvis-config.json.bak.",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",
