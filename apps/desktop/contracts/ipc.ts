@@ -68,10 +68,35 @@ import type {
 export type DesktopNotificationPermissionStatus =
   "granted" | "denied" | "default" | "unsupported" | "unknown";
 
-export interface CustomProviderModelConfig {
-  readonly id: string;
+/** What is known about a model: from the gateway (LiteLLM `/model/info`) or typed by the user. */
+export interface CustomProviderModelDetails {
   readonly contextWindow?: number;
+  /** Maximum output tokens. */
+  readonly maxTokens?: number;
   readonly reasoning?: boolean;
+  /** The model reads images. */
+  readonly images?: boolean;
+  /** USD per million tokens. */
+  readonly cost?: {
+    readonly input: number;
+    readonly output: number;
+    readonly cacheRead: number;
+    readonly cacheWrite: number;
+  };
+}
+
+export interface CustomProviderModelConfig extends CustomProviderModelDetails {
+  readonly id: string;
+}
+
+/** A key's spend and budget, as a LiteLLM gateway reports it (issue #58). */
+export interface ProviderBudget {
+  readonly providerId: string;
+  readonly spendUsd: number;
+  readonly maxBudgetUsd?: number;
+  /** "30d", "1mo"… */
+  readonly period?: string;
+  readonly resetsAt?: string;
 }
 
 export interface CustomProviderConfig {
@@ -89,7 +114,12 @@ export interface CustomProviderProbeInput {
 }
 
 export type CustomProviderProbeResult =
-  | { readonly ok: true; readonly models: readonly string[] }
+  | {
+      readonly ok: true;
+      readonly models: readonly string[];
+      /** Per model, what the gateway publishes (LiteLLM), to prefill limits and prices. */
+      readonly details?: Readonly<Record<string, CustomProviderModelDetails>>;
+    }
   | { readonly ok: false; readonly error: string };
 
 export type McpServerScope = "global" | "project";
@@ -148,6 +178,7 @@ export const desktopIpc = {
   getAppFeatures: "jarvis:get-app-features",
   getDesktopTools: "jarvis:get-desktop-tools",
   getSandboxStatus: "jarvis:get-sandbox-status",
+  getProviderBudgets: "jarvis:get-provider-budgets",
   getUsageReport: "jarvis:get-usage-report",
   getAboutInfo: "jarvis:get-about-info",
   takeReleaseNotice: "jarvis:take-release-notice",
@@ -927,6 +958,8 @@ export interface PiDesktopApi {
   setCustomProvider(workspaceId: string, config: CustomProviderConfig): Promise<DesktopAppState>;
   deleteCustomProvider(workspaceId: string, providerId: string): Promise<DesktopAppState>;
   probeCustomProviderModels(input: CustomProviderProbeInput): Promise<CustomProviderProbeResult>;
+  /** Spend and budget of the custom endpoints' keys, when their gateway reports them (#58). */
+  getProviderBudgets(): Promise<readonly ProviderBudget[]>;
   setEnableSkillCommands(workspaceId: string, enabled: boolean): Promise<DesktopAppState>;
   setScopedModelPatterns(
     workspaceId: string,

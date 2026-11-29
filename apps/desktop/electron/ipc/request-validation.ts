@@ -28,6 +28,7 @@ import {
 } from "../../contracts/desktop-state";
 import type {
   CustomProviderConfig,
+  CustomProviderModelConfig,
   CustomProviderProbeInput,
   McpServerScope,
   NewMcpServerInput,
@@ -359,12 +360,42 @@ export function expectCustomProviderConfig(value: unknown): CustomProviderConfig
       ) {
         throw new TypeError(`config.models[${index}].contextWindow must be a positive integer`);
       }
+      const positive = (value: unknown, field: string) => {
+        if (value === undefined) return undefined;
+        if (typeof value !== "number" || !Number.isSafeInteger(value) || value <= 0) {
+          throw new TypeError(`config.models[${index}].${field} must be a positive integer`);
+        }
+        return value;
+      };
+      const maxTokens = positive(entry.maxTokens, "maxTokens");
+      let cost: CustomProviderModelConfig["cost"];
+      if (entry.cost !== undefined) {
+        const raw = expectRecord(entry.cost, `config.models[${index}].cost`);
+        const price = (field: string) => {
+          const value = raw[field];
+          if (typeof value !== "number" || !Number.isFinite(value) || value < 0) {
+            throw new TypeError(`config.models[${index}].cost.${field} must be a price`);
+          }
+          return value;
+        };
+        cost = {
+          input: price("input"),
+          output: price("output"),
+          cacheRead: price("cacheRead"),
+          cacheWrite: price("cacheWrite"),
+        };
+      }
       return {
         id: expectNonEmptyString(entry.id, `config.models[${index}].id`),
         ...(entry.reasoning !== undefined
           ? { reasoning: expectBoolean(entry.reasoning, "model.reasoning") }
           : {}),
+        ...(entry.images !== undefined
+          ? { images: expectBoolean(entry.images, "model.images") }
+          : {}),
         contextWindow,
+        ...(maxTokens !== undefined ? { maxTokens } : {}),
+        ...(cost ? { cost } : {}),
       };
     }),
   };

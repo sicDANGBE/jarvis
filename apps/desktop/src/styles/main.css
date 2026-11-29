@@ -4170,3 +4170,90 @@ mark.thread-find-active {
   color: var(--muted-strong);
   font-size: 12px;
 }
+
+/* Model limits and prices (issue #58). */
+.model-details {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+}
+
+.model-details legend {
+  padding: 0 4px;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.model-details__source {
+  margin-left: 8px;
+  color: var(--muted-strong);
+  font-weight: 400;
+  font-size: 12px;
+}
+
+.model-details__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 8px;
+}
+
+.model-details__field {
+  display: grid;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--muted-strong);
+}
+
+.model-details__flags {
+  display: flex;
+  gap: 16px;
+  font-size: 13px;
+}
+
+.model-details__flags label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* Key budgets (issue #58). */
+.account-budgets {
+  display: grid;
+  gap: 8px;
+}
+
+.account-budget {
+  display: grid;
+  gap: 4px;
+}
+
+.account-budget__line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+.account-budget__bar {
+  height: 6px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  overflow: hidden;
+}
+
+.account-budget__bar span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.account-budget[data-warning] .account-budget__bar span {
+  background: var(--warning);
+}
+
+.account-budget__warning {
+  color: var(--warning-ink);
+}

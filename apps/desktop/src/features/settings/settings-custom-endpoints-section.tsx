@@ -5,7 +5,11 @@ import {
   isValidHttpBaseUrl,
 } from "@jarvis/pi-sdk-driver/custom-provider-types";
 import { trapDialogFocus } from "../../ui/dialog-focus";
-import type { CustomProviderConfig, CustomProviderModelConfig } from "../../../contracts/ipc";
+import type {
+  CustomProviderConfig,
+  CustomProviderModelConfig,
+  CustomProviderModelDetails,
+} from "../../../contracts/ipc";
 import { SettingsGroup } from "./settings-utils";
 
 interface SettingsCustomEndpointsSectionProps {
@@ -179,6 +183,9 @@ function CustomEndpointDialog({
     initial ? [...initial.models] : [],
   );
   const [probeCandidates, setProbeCandidates] = useState<readonly string[]>([]);
+  const [probeDetails, setProbeDetails] = useState<
+    Readonly<Record<string, CustomProviderModelDetails>>
+  >({});
   const [probeError, setProbeError] = useState<string | undefined>();
   const [probePending, setProbePending] = useState(false);
   const [formError, setFormError] = useState<string | undefined>();
@@ -232,6 +239,12 @@ function CustomEndpointDialog({
       return;
     }
     setProbeCandidates(result.models);
+    const details = result.details ?? {};
+    setProbeDetails(details);
+    // Models already selected take the gateway's limits and prices; typed values stay.
+    setModels((current) =>
+      current.map((model) => (details[model.id] ? { ...details[model.id], ...model } : model)),
+    );
   };
 
   const toggleModel = (id: string, contextWindow?: number) => {
@@ -240,9 +253,20 @@ function CustomEndpointDialog({
       if (existing) {
         return current.filter((model) => model.id !== id);
       }
-      return [...current, contextWindow !== undefined ? { id, contextWindow } : { id }];
+      return [
+        ...current,
+        {
+          ...probeDetails[id],
+          id,
+          ...(contextWindow !== undefined ? { contextWindow } : {}),
+        },
+      ];
     });
   };
+  const updateModel = (id: string, change: Partial<CustomProviderModelConfig>) =>
+    setModels((current) =>
+      current.map((entry) => (entry.id === id ? { ...entry, ...change } : entry)),
+    );
 
   const handleManualAdd = (id: string) => {
     const trimmed = id.trim();
@@ -420,28 +444,13 @@ function CustomEndpointDialog({
               disabled={savePending}
             />
             {models.map((model) => (
-              <label
+              <ModelDetailsEditor
                 key={model.id}
-                className="settings-field"
-                style={{ display: "flex", gap: 8, alignItems: "center" }}
-              >
-                <input
-                  type="checkbox"
-                  aria-label={t("ui.reasoningSupportedLabel", { id: model.id })}
-                  checked={model.reasoning === true}
-                  disabled={savePending}
-                  onChange={(event) =>
-                    setModels((current) =>
-                      current.map((entry) =>
-                        entry.id === model.id
-                          ? { ...entry, reasoning: event.target.checked }
-                          : entry,
-                      ),
-                    )
-                  }
-                />
-                <span>{t("ui.supportsReasoning", { id: model.id })}</span>
-              </label>
+                model={model}
+                fromGateway={probeDetails[model.id]}
+                disabled={savePending}
+                onChange={(change) => updateModel(model.id, change)}
+              />
             ))}
             <p className="settings-row__description">
               {t("ui.toolCallingIsRequiredSmallerModels7BOftenDoNotEmitOpenAI")}
@@ -584,4 +593,120 @@ function validateProviderId(
     return t("providers.idInUse", { trimmed: trimmed });
   }
   return undefined;
+}
+
+/**
+ * One model's limits and prices (issue #58): prefilled from the gateway when it publishes them
+ * (LiteLLM `/model/info`), editable otherwise. Empty: Pi's defaults (128k context, 16k output).
+ */
+function ModelDetailsEditor({
+  model,
+  fromGateway,
+  disabled,
+  onChange,
+}: {
+  readonly model: CustomProviderModelConfig;
+  readonly fromGateway: CustomProviderModelDetails | undefined;
+  readonly disabled: boolean;
+  readonly onChange: (change: Partial<CustomProviderModelConfig>) => void;
+}) {
+  const { t } = useTranslation();
+  const integer = (value: string) => {
+    const parsed = Number(value.replace(/[\s_]/g, ""));
+    return value.trim() && Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
+  };
+  const price = (value: string) => {
+    const parsed = Number(value.replace(",", "."));
+    return value.trim() && Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined;
+  };
+  const cost = model.cost ?? { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 };
+  const setPrice = (field: keyof typeof cost, value: string) => {
+    const next = { ...cost, [field]: price(value) ?? 0 };
+    onChange({
+      cost: Object.values(next).some((entry) => entry > 0) ? next : undefined,
+    });
+  };
+  const numberField = (
+    label: string,
+    value: number | undefined,
+    set: (value: string) => void,
+    placeholder: string,
+  ) => (
+    <label className="model-details__field">
+      <span>{label}</span>
+      <input
+        aria-label={`${label} — ${model.id}`}
+        className="settings-text-input"
+        disabled={disabled}
+        inputMode="decimal"
+        placeholder={placeholder}
+        value={value ?? ""}
+        onChange={(event) => set(event.target.value)}
+      />
+    </label>
+  );
+  return (
+    <fieldset className="model-details" data-testid="model-details">
+      <legend>
+        {model.id}
+        {fromGateway ? (
+          <span className="model-details__source">{t("models.details.fromGateway")}</span>
+        ) : null}
+      </legend>
+      <div className="model-details__grid">
+        {numberField(
+          t("models.details.context"),
+          model.contextWindow,
+          (value) => onChange({ contextWindow: integer(value) }),
+          "128000",
+        )}
+        {numberField(
+          t("models.details.maxOutput"),
+          model.maxTokens,
+          (value) => onChange({ maxTokens: integer(value) }),
+          "16384",
+        )}
+        {numberField(
+          t("models.details.costInput"),
+          model.cost?.input,
+          (value) => setPrice("input", value),
+          "0",
+        )}
+        {numberField(
+          t("models.details.costOutput"),
+          model.cost?.output,
+          (value) => setPrice("output", value),
+          "0",
+        )}
+        {numberField(
+          t("models.details.costCache"),
+          model.cost?.cacheRead,
+          (value) => setPrice("cacheRead", value),
+          "0",
+        )}
+      </div>
+      <div className="model-details__flags">
+        <label>
+          <input
+            type="checkbox"
+            aria-label={t("ui.reasoningSupportedLabel", { id: model.id })}
+            checked={model.reasoning === true}
+            disabled={disabled}
+            onChange={(event) => onChange({ reasoning: event.target.checked })}
+          />
+          <span>{t("models.details.reasoning")}</span>
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            aria-label={t("models.details.imagesLabel", { id: model.id })}
+            checked={model.images === true}
+            disabled={disabled}
+            onChange={(event) => onChange({ images: event.target.checked })}
+          />
+          <span>{t("models.details.images")}</span>
+        </label>
+      </div>
+    </fieldset>
+  );
 }

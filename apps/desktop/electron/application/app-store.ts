@@ -1777,6 +1777,9 @@ export class DesktopAppStore {
         id: model.id,
         ...(model.reasoning !== undefined ? { reasoning: model.reasoning } : {}),
         ...(model.contextWindow !== undefined ? { contextWindow: model.contextWindow } : {}),
+        ...(model.maxTokens !== undefined ? { maxTokens: model.maxTokens } : {}),
+        ...(model.images !== undefined ? { images: model.images } : {}),
+        ...(model.cost !== undefined ? { cost: model.cost } : {}),
       })),
     }));
   }
@@ -1797,6 +1800,9 @@ export class DesktopAppStore {
             id: model.id,
             ...(model.reasoning !== undefined ? { reasoning: model.reasoning } : {}),
             ...(model.contextWindow !== undefined ? { contextWindow: model.contextWindow } : {}),
+            ...(model.maxTokens !== undefined ? { maxTokens: model.maxTokens } : {}),
+            ...(model.images !== undefined ? { images: model.images } : {}),
+            ...(model.cost !== undefined ? { cost: model.cost } : {}),
           })),
         }),
       { refreshAllWorkspaces: true },

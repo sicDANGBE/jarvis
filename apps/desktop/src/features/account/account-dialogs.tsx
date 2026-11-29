@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import type { AboutInfo, UsageReport, UsageTotals } from "../../../contracts/account";
+import type { ProviderBudget } from "../../../contracts/ipc";
 import { useTranslation, type MessageKey } from "../../i18n";
 import { trapDialogFocus } from "../../ui/dialog-focus";
 import { formatTokens } from "../conversation/context-meter";
@@ -108,6 +109,7 @@ function UsageContent() {
     };
   }, []);
   if (failed) return <p>{t("account.usage.failed")}</p>;
+  const budgetSection = <BudgetContent />;
   if (!report) return <p>{t("account.usage.loading")}</p>;
   const cost = new Intl.NumberFormat(locale, {
     style: "currency",
@@ -121,6 +123,7 @@ function UsageContent() {
   ];
   return (
     <>
+      {budgetSection}
       <p className="account-dialog__note">{t("account.usage.description")}</p>
       <table className="account-table" data-testid="usage-table">
         <thead>
@@ -162,6 +165,67 @@ function UsageContent() {
         </>
       ) : null}
     </>
+  );
+}
+
+/** The keys' spend and budget when the gateway reports them (LiteLLM, issue #58). */
+function BudgetContent() {
+  const { t, locale } = useTranslation();
+  const [budgets, setBudgets] = useState<readonly ProviderBudget[]>([]);
+  useEffect(() => {
+    let active = true;
+    window.piApp
+      ?.getProviderBudgets?.()
+      .then((next) => {
+        if (active) setBudgets(next);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+  if (budgets.length === 0) return null;
+  const money = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });
+  const date = new Intl.DateTimeFormat(locale, { dateStyle: "medium" });
+  return (
+    <section className="account-budgets" data-testid="provider-budgets">
+      <h3 className="account-dialog__subtitle">{t("account.budget.title")}</h3>
+      {budgets.map((budget) => {
+        const share =
+          budget.maxBudgetUsd !== undefined ? budget.spendUsd / budget.maxBudgetUsd : undefined;
+        const warn = share !== undefined && share >= 0.8;
+        return (
+          <div key={budget.providerId} className="account-budget" data-warning={warn || undefined}>
+            <div className="account-budget__line">
+              <strong>{budget.providerId}</strong>
+              <span>
+                {budget.maxBudgetUsd !== undefined
+                  ? t("account.budget.spentOf", {
+                      spent: money.format(budget.spendUsd),
+                      max: money.format(budget.maxBudgetUsd),
+                    })
+                  : t("account.budget.spent", { spent: money.format(budget.spendUsd) })}
+              </span>
+            </div>
+            {share !== undefined ? (
+              <div className="account-budget__bar" aria-hidden="true">
+                <span style={{ width: `${Math.min(100, Math.round(share * 100))}%` }} />
+              </div>
+            ) : null}
+            {budget.resetsAt ? (
+              <p className="account-dialog__note">
+                {t("account.budget.resets", { date: date.format(new Date(budget.resetsAt)) })}
+              </p>
+            ) : null}
+            {warn ? (
+              <p className="account-dialog__note account-budget__warning" role="alert">
+                {t("account.budget.warning", { percent: Math.round((share ?? 0) * 100) })}
+              </p>
+            ) : null}
+          </div>
+        );
+      })}
+    </section>
   );
 }
 

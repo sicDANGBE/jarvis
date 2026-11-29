@@ -66,6 +66,7 @@ import {
   type SandboxConfig,
 } from "./jarvis/sandbox";
 import { createSandboxExtension } from "./jarvis/sandbox-extension";
+import { liteLlmRoute, parseLiteLlmKeyInfo, parseLiteLlmModelInfo } from "./jarvis/litellm";
 import { SandboxProxy } from "./jarvis/sandbox-proxy";
 import { reviewAction } from "./jarvis/reviewer";
 import { isApprovalMode, type ApprovalsConfig } from "../contracts/approvals";
@@ -147,6 +148,8 @@ import {
   getSidePanelTabCommand,
   platformShortcutModifier,
   type CustomProviderProbeInput,
+  type CustomProviderModelDetails,
+  type ProviderBudget,
   type CustomProviderProbeResult,
 } from "../contracts/ipc";
 import {
@@ -2204,6 +2207,7 @@ app
         pickWorkspace: (window) => pickWorkspaceViaDialog(window),
         createLoginCallbacks: (window) => createRuntimeLoginCallbacks(window),
         probeCustomProviderModels,
+        providerBudgets,
         notificationPermission: () => notificationPermissionService,
         terminal: getTerminalService,
         optionalTerminal: () => terminalService,
@@ -2667,6 +2671,7 @@ async function probeCustomProviderModels(
     if (!Array.isArray(data)) {
       return { ok: false, error: `Response from ${target} is missing a "data" array` };
     }
+    const details = await fetchLiteLlmModelInfo(root, authHeaders(input.api, apiKey));
     const models = data
       .map((entry) => {
         if (
@@ -2679,10 +2684,76 @@ async function probeCustomProviderModels(
         return undefined;
       })
       .filter((id): id is string => Boolean(id && id.length > 0));
-    return { ok: true, models };
+    return { ok: true, models, ...(Object.keys(details).length > 0 ? { details } : {}) };
   } catch (error) {
     return { ok: false, error: describeProbeError(error, target) };
   }
+}
+
+function authHeaders(
+  api: CustomProviderProbeInput["api"],
+  apiKey: string | undefined,
+): Record<string, string> | undefined {
+  return api === "anthropic-messages"
+    ? { "anthropic-version": "2023-06-01", ...(apiKey ? { "x-api-key": apiKey } : {}) }
+    : apiKey
+      ? { Authorization: `Bearer ${apiKey}` }
+      : undefined;
+}
+
+/**
+ * Limits and prices a LiteLLM gateway publishes (issue #58). Any other server answers 404 or
+ * something else: no details, the user types them. Through net.fetch, so the gateway sees it.
+ */
+async function fetchLiteLlmModelInfo(
+  baseUrl: string,
+  headers: Record<string, string> | undefined,
+): Promise<Record<string, CustomProviderModelDetails>> {
+  for (const url of liteLlmRoute(baseUrl, "/model/info")) {
+    try {
+      const response = await net.fetch(url, {
+        method: "GET",
+        headers,
+        signal: AbortSignal.timeout(5000),
+      });
+      if (!response.ok) continue;
+      const details = parseLiteLlmModelInfo(await response.json());
+      if (Object.keys(details).length > 0) return details;
+    } catch {
+      // Not LiteLLM, or unreachable: no details.
+    }
+  }
+  return {};
+}
+
+/** The custom endpoints' key budgets, when their gateway is LiteLLM (issue #58). */
+async function providerBudgets(): Promise<readonly ProviderBudget[]> {
+  const providers = await store.listCustomProviders();
+  const budgets: ProviderBudget[] = [];
+  for (const provider of providers) {
+    const stored = await reviewerCredentialStore?.read(provider.providerId).catch(() => undefined);
+    const apiKey =
+      stored && stored.type === "api_key" ? stored.key : (provider.apiKey ?? undefined);
+    if (!apiKey) continue;
+    for (const url of liteLlmRoute(provider.baseUrl, "/key/info")) {
+      try {
+        const response = await net.fetch(url, {
+          method: "GET",
+          headers: { Authorization: `Bearer ${apiKey}` },
+          signal: AbortSignal.timeout(5000),
+        });
+        if (!response.ok) continue;
+        const budget = parseLiteLlmKeyInfo(await response.json());
+        if (budget) {
+          budgets.push({ providerId: provider.providerId, ...budget });
+          break;
+        }
+      } catch {
+        // Not LiteLLM, or unreachable.
+      }
+    }
+  }
+  return budgets;
 }
 
 function describeProbeError(error: unknown, target: string): string {

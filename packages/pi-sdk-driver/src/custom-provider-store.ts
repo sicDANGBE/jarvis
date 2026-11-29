@@ -9,12 +9,14 @@ import {
   JARVIS_CUSTOM_PROVIDER_MARKER,
   type CustomProviderEntry,
   type CustomProviderInput,
+  type CustomProviderModelCost,
   type CustomProviderModelInput,
 } from "./custom-provider-types.js";
 
 export type {
   CustomProviderEntry,
   CustomProviderInput,
+  CustomProviderModelCost,
   CustomProviderModelInput,
 } from "./custom-provider-types.js";
 export {
@@ -113,6 +115,18 @@ function validateInput(input: CustomProviderInput): void {
     if (model.contextWindow !== undefined && !Number.isFinite(model.contextWindow)) {
       throw new Error(`Model ${model.id} has non-numeric contextWindow.`);
     }
+    if (
+      model.maxTokens !== undefined &&
+      !(Number.isSafeInteger(model.maxTokens) && model.maxTokens > 0)
+    ) {
+      throw new Error(`Model ${model.id} has an invalid maxTokens.`);
+    }
+    if (
+      model.cost !== undefined &&
+      !Object.values(model.cost).every((value) => Number.isFinite(value) && value >= 0)
+    ) {
+      throw new Error(`Model ${model.id} has an invalid cost.`);
+    }
   }
 }
 
@@ -142,8 +156,23 @@ function toProviderConfig(
       if (model.contextWindow !== undefined) {
         entry.contextWindow = model.contextWindow;
       }
+      if (model.maxTokens !== undefined) entry.maxTokens = model.maxTokens;
+      if (model.images !== undefined) entry.input = model.images ? ["text", "image"] : ["text"];
+      if (model.cost !== undefined) entry.cost = { ...model.cost };
       return entry;
     }),
+  };
+}
+
+function readCost(value: unknown): CustomProviderModelCost | undefined {
+  if (!isRecord(value)) return undefined;
+  const fields = ["input", "output", "cacheRead", "cacheWrite"] as const;
+  if (!fields.every((field) => typeof value[field] === "number")) return undefined;
+  return {
+    input: value.input as number,
+    output: value.output as number,
+    cacheRead: value.cacheRead as number,
+    cacheWrite: value.cacheWrite as number,
   };
 }
 
@@ -177,12 +206,20 @@ function readCustomProviders(data: ModelsJson): readonly CustomProviderEntry[] {
             }
             const contextWindow =
               typeof modelConfig.contextWindow === "number" ? modelConfig.contextWindow : undefined;
+            const cost = readCost(modelConfig.cost);
             return {
               id: modelConfig.id,
               ...(contextWindow !== undefined ? { contextWindow } : {}),
+              ...(typeof modelConfig.maxTokens === "number"
+                ? { maxTokens: modelConfig.maxTokens }
+                : {}),
               ...(typeof modelConfig.reasoning === "boolean"
                 ? { reasoning: modelConfig.reasoning }
                 : {}),
+              ...(Array.isArray(modelConfig.input)
+                ? { images: modelConfig.input.includes("image") }
+                : {}),
+              ...(cost ? { cost } : {}),
             };
           })
           .filter((entry): entry is CustomProviderModelInput => entry !== undefined)

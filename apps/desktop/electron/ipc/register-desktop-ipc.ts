@@ -34,6 +34,8 @@ import {
   desktopIpc,
   type ChangedFilesResult,
   type CustomProviderProbeInput,
+  type CustomProviderModelDetails,
+  type ProviderBudget,
   type CustomProviderProbeResult,
 } from "../../contracts/ipc";
 import type { DesktopAppStore } from "../application/app-store";
@@ -271,6 +273,7 @@ export interface DesktopIpcCapabilities {
   readonly createLoginCallbacks: (
     window: BrowserWindow,
   ) => Parameters<DesktopAppStore["loginProvider"]>[2];
+  readonly providerBudgets: () => Promise<readonly ProviderBudget[]>;
   readonly probeCustomProviderModels: (
     input: CustomProviderProbeInput,
   ) => Promise<CustomProviderProbeResult>;
@@ -876,6 +879,10 @@ export function registerDesktopIpc({
         ),
       ),
   );
+  ipcMain.handle(desktopIpc.getProviderBudgets, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.providerBudgets();
+  });
   ipcMain.handle(desktopIpc.probeCustomProviderModels, (event, rawInput: unknown) => {
     windows.windowForSender(event.sender);
     return capabilities.probeCustomProviderModels(expectCustomProviderProbeInput(rawInput));

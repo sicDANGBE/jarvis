@@ -33,6 +33,8 @@ import {
   type PiDesktopApi,
   type CustomProviderConfig,
   type CustomProviderProbeInput,
+  type CustomProviderModelDetails,
+  type ProviderBudget,
   type CustomProviderProbeResult,
   type McpServerScope,
   type McpServersSnapshot,
@@ -500,6 +502,8 @@ contextBridge.exposeInMainWorld("piApp", {
       workspaceId,
       providerId,
     ) as Promise<DesktopAppState>,
+  getProviderBudgets: () =>
+    ipcRenderer.invoke(desktopIpc.getProviderBudgets) as Promise<readonly ProviderBudget[]>,
   probeCustomProviderModels: (input: CustomProviderProbeInput) =>
     ipcRenderer.invoke(
       desktopIpc.probeCustomProviderModels,

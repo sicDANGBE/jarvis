@@ -1,7 +1,20 @@
+/** Prices in USD per million tokens, as pi's `models.json` states them. */
+export interface CustomProviderModelCost {
+  readonly input: number;
+  readonly output: number;
+  readonly cacheRead: number;
+  readonly cacheWrite: number;
+}
+
 export interface CustomProviderModelInput {
   readonly id: string;
   readonly contextWindow?: number;
+  /** Maximum output tokens. */
+  readonly maxTokens?: number;
   readonly reasoning?: boolean;
+  /** The model reads images. */
+  readonly images?: boolean;
+  readonly cost?: CustomProviderModelCost;
 }
 
 export type CustomProviderApi = "openai-completions" | "openai-responses" | "anthropic-messages";

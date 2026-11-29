@@ -454,6 +454,21 @@ export const fr: Partial<Messages> = {
   "tools.sandbox.preferred":
     "Préféré : sans lui, les commandes tournent sans isolement, avec un avertissement.",
   "tools.sandbox.modeOff": "Désactivé.",
+  "models.details.fromGateway": "Limites et tarifs fournis par la passerelle",
+  "models.details.context": "Contexte (jetons)",
+  "models.details.maxOutput": "Sortie max (jetons)",
+  "models.details.costInput": "Entrée ($/M jetons)",
+  "models.details.costOutput": "Sortie ($/M jetons)",
+  "models.details.costCache": "Cache lu ($/M)",
+  "models.details.reasoning": "Raisonnement",
+  "models.details.images": "Lit les images",
+  "models.details.imagesLabel": "{id} lit les images",
+  "account.budget.title": "Budget de vos clés",
+  "account.budget.spentOf": "{spent} sur {max}",
+  "account.budget.spent": "{spent} dépensés",
+  "account.budget.resets": "Renouvelé le {date}.",
+  "account.budget.warning":
+    "{percent} % du budget est utilisé : les requêtes seront refusées une fois atteint.",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",
