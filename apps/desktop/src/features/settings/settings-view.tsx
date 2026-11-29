@@ -167,7 +167,7 @@ export function SettingsView({
 
           {section === "shortcuts" ? <SettingsShortcutsSection platform={platform} /> : null}
 
-          {section === "application" ? <SettingsApplicationSection /> : null}
+          {section === "application" ? <SettingsApplicationSection runtime={runtime} /> : null}
 
           {section === "vault" ? <SettingsVaultSection /> : null}
 

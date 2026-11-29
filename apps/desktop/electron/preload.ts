@@ -1,5 +1,10 @@
 import type { VaultState } from "../contracts/vault";
-import type { AppConfigCheck, AppConfigState, AppFeatures } from "../contracts/app-config";
+import type {
+  AppConfigCheck,
+  AppConfigState,
+  AppFeatures,
+  DesktopToolStatus,
+} from "../contracts/app-config";
 import type { AuthState } from "../contracts/auth";
 import type { SideConversationView } from "../contracts/side-conversation";
 import type { RunCommandResult } from "../contracts/run-command";
@@ -200,6 +205,8 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.saveAppConfig, text) as Promise<AppConfigState>,
   restartApp: () => ipcRenderer.invoke(desktopIpc.restartApp) as Promise<void>,
   getAppFeatures: () => ipcRenderer.invoke(desktopIpc.getAppFeatures) as Promise<AppFeatures>,
+  getDesktopTools: () =>
+    ipcRenderer.invoke(desktopIpc.getDesktopTools) as Promise<readonly DesktopToolStatus[]>,
   runProposedCommand: (workspaceId: string, command: string) =>
     ipcRenderer.invoke(
       desktopIpc.runProposedCommand,

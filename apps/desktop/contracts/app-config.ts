@@ -24,3 +24,11 @@ export type AppConfigCheck =
 export interface AppFeatures {
   readonly developerMode: boolean;
 }
+
+/** A desktop program the agent can drive, as found on this computer (issue #43). */
+export interface DesktopToolStatus {
+  readonly id: "browser" | "drawio" | "keyring" | "office" | "git";
+  readonly state: "available" | "missing";
+  /** The program found, for example "firefox". */
+  readonly program?: string;
+}

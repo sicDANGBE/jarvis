@@ -1,5 +1,10 @@
 import type { VaultState } from "../../contracts/vault";
-import type { AppConfigCheck, AppConfigState, AppFeatures } from "../../contracts/app-config";
+import type {
+  AppConfigCheck,
+  AppConfigState,
+  AppFeatures,
+  DesktopToolStatus,
+} from "../../contracts/app-config";
 import type { AuthState } from "../../contracts/auth";
 import type { SideConversationView } from "../../contracts/side-conversation";
 import type { RunCommandResult } from "../../contracts/run-command";
@@ -221,6 +226,7 @@ export interface DesktopIpcCapabilities {
   };
   readonly setUiLocale: (locale: string) => void;
   readonly appFeatures: () => AppFeatures;
+  readonly desktopTools: () => Promise<readonly DesktopToolStatus[]>;
   readonly runProposedCommand: (
     window: BrowserWindow,
     workspaceId: string,
@@ -445,6 +451,10 @@ export function registerDesktopIpc({
       throw new TypeError("workspaceId and command must be strings");
     }
     return capabilities.runProposedCommand(window, workspaceId, command);
+  });
+  ipcMain.handle(desktopIpc.getDesktopTools, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.desktopTools();
   });
   ipcMain.handle(desktopIpc.getAppFeatures, (event) => {
     windows.windowForSender(event.sender);

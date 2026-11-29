@@ -45,6 +45,7 @@ import { AuthSession } from "./jarvis/auth-session";
 import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
 import { SideConversations } from "./jarvis/side-conversations";
+import { detectDesktopTools } from "./jarvis/desktop-tools";
 import { runCommand, validateCommand } from "./jarvis/run-command";
 import type { AuthState } from "../contracts/auth";
 import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
@@ -1763,6 +1764,7 @@ app
           () => jarvisSystemInstructions(agencyConfig?.systemPrompt),
         ),
         appFeatures: () => ({ developerMode: agencyConfig?.features.developerMode ?? true }),
+        desktopTools: () => detectDesktopTools(),
         setUiLocale: (locale) => {
           if (setMainLocale(locale)) installApplicationMenu();
         },

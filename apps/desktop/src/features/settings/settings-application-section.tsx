@@ -8,6 +8,8 @@ import { AppConfigForm } from "./app-config-form";
 import { parseConfigText, serializeConfig } from "./app-config-model";
 import { SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
+import { SettingsToolsGroups } from "./settings-tools-group";
+import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
 
 /** Copy for each managed setting the main process knows (electron/jarvis/managed-settings.ts). */
 const SETTING_COPY: Record<
@@ -47,7 +49,9 @@ function errorMessage(reason: unknown): string {
  * Settings › Application (issue #43): the harness's managed settings with their source and lock,
  * and, in development builds for an administrator, the local configuration file itself.
  */
-export function SettingsApplicationSection() {
+export function SettingsApplicationSection({
+  runtime,
+}: { readonly runtime?: RuntimeSnapshot } = {}) {
   const { t } = useTranslation();
   const [settings, setSettings] = useState<readonly ManagedSettingView[]>([]);
   const [config, setConfig] = useState<AppConfigState | undefined>();
@@ -173,6 +177,8 @@ export function SettingsApplicationSection() {
           );
         })}
       </SettingsGroup>
+
+      <SettingsToolsGroups runtime={runtime} />
 
       {config ? (
         <SettingsGroup

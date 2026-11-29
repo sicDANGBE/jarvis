@@ -86,3 +86,28 @@ test("controls the harness and edits the configuration from the application", as
     await harness.close();
   }
 });
+
+// Issue #43: the agent's tools and the desktop programs found on this computer, with their state.
+test("lists the agent's tools and the programs on this computer", async () => {
+  test.setTimeout(90_000);
+  const userDataDir = await makeUserDataDir();
+  const harness = await launchDesktop(userDataDir, {
+    initialWorkspaces: [await makeWorkspace("application-tools")],
+    testMode: "background",
+  });
+  try {
+    const window = await harness.firstWindow();
+    await window.keyboard.press(desktopShortcut(","));
+    const surface = window.getByTestId("settings-surface");
+    await surface.getByRole("button", { name: "Application", exact: true }).click();
+    await expect(surface).toContainText("Agent tools");
+    await expect(surface).toContainText("Runs shell commands in the conversation's folder.");
+    await expect(surface).toContainText("Programs on this computer");
+    await expect(surface).toContainText("Office suite");
+    // git runs the test suite, so it is on the PATH.
+    await expect(surface).toContainText("Found: git.");
+    await expect(surface.getByTestId("tool-state").first()).toHaveText("Available");
+  } finally {
+    await harness.close();
+  }
+});

@@ -3914,3 +3914,19 @@ mark.thread-find-active {
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* Tools table state (Settings › Application, issue #43). */
+.tool-state {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  white-space: nowrap;
+  background: var(--overlay-hover);
+  color: var(--muted-strong);
+}
+
+.tool-state[data-state="available"] {
+  color: var(--success, var(--text-strong));
+}
