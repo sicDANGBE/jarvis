@@ -1,8 +1,10 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { AppConfigCheck, AppConfigState } from "../../../contracts/app-config";
 import type { ManagedSettingView } from "../../../contracts/managed-settings";
 import { useTranslation, type MessageKey } from "../../i18n";
+import { AppConfigForm } from "./app-config-form";
+import { parseConfigText, serializeConfig } from "./app-config-model";
 import { SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
 
@@ -106,6 +108,13 @@ export function SettingsApplicationSection() {
   };
 
   const dirty = config !== undefined && text !== config.text;
+  // The form edits the parsed text; while the advanced editor holds invalid JSON, it waits.
+  const parsed = useMemo(() => parseConfigText(text), [text]);
+  const editText = (next: string) => {
+    setText(next);
+    setCheck(undefined);
+    setSaved(false);
+  };
 
   return (
     <>
@@ -149,56 +158,65 @@ export function SettingsApplicationSection() {
             title={t(STATUS_KEYS[config.status])}
             description={config.error ? `${config.path} — ${config.error}` : config.path}
           />
-          {config.editable ? (
-            <>
-              <div className="settings-row">
-                <textarea
-                  aria-label={t("application.config.editor")}
-                  className="app-config-editor"
-                  spellCheck={false}
-                  value={text}
-                  onChange={(event) => {
-                    setText(event.target.value);
-                    setCheck(undefined);
-                    setSaved(false);
-                  }}
-                />
-              </div>
-              <div className="settings-row app-config-actions">
+        </SettingsGroup>
+      ) : null}
+
+      {config?.editable && parsed ? (
+        <AppConfigForm config={parsed} onChange={(next) => editText(serializeConfig(next))} />
+      ) : null}
+
+      {config?.editable ? (
+        <SettingsGroup>
+          <>
+            {parsed ? null : (
+              <p className="app-config-message app-config-message--warning">
+                {t("application.config.unparsable")}
+              </p>
+            )}
+            <details className="settings-row app-config-advanced">
+              <summary>{t("application.config.advanced")}</summary>
+              <textarea
+                aria-label={t("application.config.editor")}
+                className="app-config-editor"
+                spellCheck={false}
+                value={text}
+                onChange={(event) => editText(event.target.value)}
+              />
+            </details>
+            <div className="settings-row app-config-actions">
+              <button
+                className="button button--secondary"
+                disabled={busy}
+                type="button"
+                onClick={() => {
+                  runCheck().catch((reason: unknown) => setError(errorMessage(reason)));
+                }}
+              >
+                {t("application.config.check")}
+              </button>
+              <button
+                className="button button--primary"
+                disabled={busy || (!dirty && config.exists)}
+                type="button"
+                onClick={() => {
+                  save().catch(console.error);
+                }}
+              >
+                {t("application.config.save")}
+              </button>
+              {config.restartRequired ? (
                 <button
                   className="button button--secondary"
-                  disabled={busy}
                   type="button"
                   onClick={() => {
-                    runCheck().catch((reason: unknown) => setError(errorMessage(reason)));
+                    window.piApp?.restartApp().catch(console.error);
                   }}
                 >
-                  {t("application.config.check")}
+                  {t("application.config.restart")}
                 </button>
-                <button
-                  className="button button--primary"
-                  disabled={busy || (!dirty && config.exists)}
-                  type="button"
-                  onClick={() => {
-                    save().catch(console.error);
-                  }}
-                >
-                  {t("application.config.save")}
-                </button>
-                {config.restartRequired ? (
-                  <button
-                    className="button button--secondary"
-                    type="button"
-                    onClick={() => {
-                      window.piApp?.restartApp().catch(console.error);
-                    }}
-                  >
-                    {t("application.config.restart")}
-                  </button>
-                ) : null}
-              </div>
-            </>
-          ) : null}
+              ) : null}
+            </div>
+          </>
           {check?.ok === false ? (
             <p className="app-config-message app-config-message--error" role="alert">
               {check.error}

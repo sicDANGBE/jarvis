@@ -29,34 +29,59 @@ test("controls the harness and edits the configuration from the application", as
     await expect(surface).toContainText("Configuration in effect");
 
     // A setting the user may change is saved; a locked one cannot be changed.
-    const internet = surface.getByRole("switch", { name: "Internet access" });
+    const internet = surface.getByRole("switch", { name: "Internet access", exact: true });
     await expect(internet).not.toBeChecked();
     await internet.click();
     await expect(internet).toBeChecked();
     await expect
       .poll(async () => readFile(join(userDataDir, "jarvis-settings.json"), "utf8"))
       .toContain('"network.internet": true');
-    const upload = surface.getByRole("switch", { name: "Send Internet traces" });
+    const upload = surface.getByRole("switch", { name: "Send Internet traces", exact: true });
     await expect(upload).toBeChecked();
     await expect(upload).toBeDisabled();
     await expect(surface).toContainText("Locked by the agency.");
 
-    // An invalid configuration is refused and the file is left untouched.
-    const editor = surface.getByRole("textbox", { name: "Configuration file" });
-    await editor.fill('{ "egress": { "mode": "everywhere" } }');
-    await surface.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(surface.getByRole("alert")).toContainText("egress.mode");
-    expect(await readFile(configPath, "utf8")).toContain("traces.internet.upload");
-
-    // A valid one is saved as typed, the previous one is kept, and a restart is offered.
-    const next = '{\n  "$schema": "./jarvis-config.schema.json",\n  "systemPrompt": "Agence"\n}\n';
-    await editor.fill(next);
-    await surface.getByRole("button", { name: "Check", exact: true }).click();
-    await expect(surface).toContainText("The configuration is valid.");
+    // The configuration is a form: tiles, chips, segmented choices and switches.
+    await surface.getByRole("radio", { name: /Host list/ }).click();
+    const hosts = surface.getByRole("textbox", { name: "Allowed hosts" });
+    await hosts.fill("llm.example.org");
+    await hosts.press("Enter");
+    await surface
+      .getByRole("group", { name: 'How "Internet access" is administered' })
+      .getByRole("button", { name: "Imposed" })
+      .click();
+    await surface.getByRole("switch", { name: '"Internet access" value' }).click();
+    await surface.getByRole("switch", { name: "Use the agency gateway" }).click();
+    await surface.getByRole("textbox", { name: "Address" }).fill("https://llm.example.org/v1");
+    await surface.getByRole("textbox", { name: "Model 1 identifier" }).fill("mistral");
+    await surface.getByRole("textbox", { name: "Model 1 context" }).fill("131072");
+    await surface.getByRole("switch", { name: "Restrict models" }).click();
+    await surface.getByRole("combobox", { name: "Default model" }).selectOption("agence:mistral");
     await surface.getByRole("button", { name: "Save", exact: true }).click();
     await expect(surface.getByRole("button", { name: "Restart Jarvis" })).toBeVisible();
-    expect(await readFile(configPath, "utf8")).toBe(next);
-    expect(await readFile(`${configPath}.bak`, "utf8")).toContain("traces.internet.upload");
+    const saved = JSON.parse(await readFile(configPath, "utf8")) as Record<string, unknown>;
+    expect(saved).toMatchObject({
+      egress: { mode: "allowlist", hosts: ["llm.example.org"] },
+      settings: {
+        "network.internet": { value: true },
+        "traces.internet.upload": { value: true, locked: true },
+      },
+      llm: {
+        baseUrl: "https://llm.example.org/v1",
+        models: [{ id: "mistral", contextWindow: 131072 }],
+      },
+      models: { allowed: ["agence:*"], default: "agence:mistral" },
+    });
+    expect(await readFile(`${configPath}.bak`, "utf8")).not.toContain("allowlist");
+
+    // An invalid configuration typed in the advanced editor is refused and not written.
+    await surface.getByText("Advanced JSON").click();
+    await surface
+      .getByRole("textbox", { name: "Configuration file" })
+      .fill('{ "egress": { "mode": "everywhere" } }');
+    await surface.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(surface.getByRole("alert")).toContainText("egress.mode");
+    expect(await readFile(configPath, "utf8")).toContain("allowlist");
   } finally {
     await harness.close();
   }

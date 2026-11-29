@@ -3575,3 +3575,171 @@ mark.thread-find-active {
 .app-config-message--warning {
   color: #b45309;
 }
+
+/* Configuration form (issue #43). */
+.config-block {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+
+.config-tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  gap: var(--space-2);
+}
+
+.config-tile {
+  display: grid;
+  gap: 4px;
+  align-content: start;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.config-tile:hover {
+  background: var(--overlay-hover);
+}
+
+.config-tile[aria-checked="true"] {
+  border-color: var(--accent, #2563eb);
+  box-shadow: 0 0 0 1px var(--accent, #2563eb);
+}
+
+.config-tile__title {
+  font-weight: var(--font-medium);
+  font-size: 13px;
+}
+
+.config-tile__description {
+  color: var(--muted-soft);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+.config-chips {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.config-chips__field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+  min-height: 40px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+}
+
+.config-chips__input {
+  flex: 1;
+  min-width: 160px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 13px;
+}
+
+.config-chips__suggestions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.config-chip {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  padding: 2px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.config-chip--selected {
+  border-style: solid;
+  background: var(--overlay-hover);
+  cursor: default;
+}
+
+.config-chip__remove {
+  border: 0;
+  background: transparent;
+  color: var(--muted-soft);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.config-block > .button {
+  align-self: flex-start;
+}
+
+.config-input--wide {
+  width: 100%;
+}
+
+.config-model {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: center;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-xl);
+}
+
+.config-model .settings-text-input {
+  width: 100%;
+}
+
+.config-model__flag {
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 12.5px;
+}
+
+.config-setting {
+  flex-wrap: wrap;
+}
+
+.config-setting__controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.app-config-editor--prose {
+  min-height: 120px;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.app-config-advanced {
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.app-config-advanced summary {
+  cursor: pointer;
+  font-size: 12.5px;
+  color: var(--muted-soft);
+}
+
+.app-config-advanced[open] summary {
+  margin-bottom: var(--space-2);
+}

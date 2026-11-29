@@ -10,9 +10,9 @@ export const fr: Partial<Messages> = {
   "settings.nav.application": "Application",
   "settings.section.application.description":
     "Fonctionnement de Jarvis : accès réseau, traces et configuration de l'agence.",
-  "application.settings.title": "Réglages administrés",
+  "application.settings.title": "Réglages en vigueur",
   "application.settings.description":
-    "L'agence peut imposer une valeur, fixer un défaut ou verrouiller un réglage.",
+    "Ce qui s'applique sur ce poste ; un réglage imposé ou verrouillé par l'agence est grisé.",
   "application.setting.internet.title": "Accès à Internet",
   "application.setting.internet.description":
     "Désactivé : intranet seul. Chaque accès est signalé et les requêtes Internet sont tracées 48 heures.",
@@ -38,6 +38,97 @@ export const fr: Partial<Messages> = {
   "application.config.valid": "La configuration est valide.",
   "application.config.saved":
     "Enregistré : redémarrez Jarvis pour l'appliquer. L'ancienne version, s'il y en avait une, est gardée dans jarvis-config.json.bak.",
+  "application.config.advanced": "JSON avancé",
+  "application.config.unparsable":
+    "Le texte n'est pas un JSON valide : le formulaire reprendra quand il le sera.",
+  "configForm.removeItem": "Retirer {value}",
+  "configForm.network.title": "Réseau",
+  "configForm.network.description":
+    "Ce que Jarvis peut joindre. Chaque accès est signalé à l'utilisateur.",
+  "configForm.network.mode": "Accès réseau de base",
+  "configForm.egress.intranet": "Intranet",
+  "configForm.egress.intranet.description":
+    "Adresses privées et poste local, plus les hôtes listés. Recommandé.",
+  "configForm.egress.allowlist": "Liste d'hôtes",
+  "configForm.egress.allowlist.description": "Seulement les hôtes listés et le poste local.",
+  "configForm.egress.denyAll": "Aucune sortie",
+  "configForm.egress.denyAll.description":
+    "Rien ne sort du poste ; Internet ne peut pas être ouvert.",
+  "configForm.egress.open": "Tout",
+  "configForm.egress.open.description": "Tout est joignable. À réserver au développement.",
+  "configForm.network.hosts": "Hôtes autorisés",
+  "configForm.network.hosts.description":
+    "Un nom, *.domaine pour ses sous-domaines, ou hôte:port. Entrée pour ajouter.",
+  "configForm.network.hosts.placeholder": "llm.agence.fr, *.agence.fr…",
+  "configForm.prompt.title": "Consignes de l'agence",
+  "configForm.prompt.description": "Ajoutées au prompt système, après celles de Jarvis.",
+  "configForm.prompt.placeholder": "Par exemple : cite toujours tes sources internes.",
+  "configForm.gateway.title": "Passerelle de modèles",
+  "configForm.gateway.description":
+    "Serveur LiteLLM de l'agence, compatible OpenAI. Il devient un fournisseur géré.",
+  "configForm.gateway.enabled": "Utiliser la passerelle de l'agence",
+  "configForm.gateway.enabled.description":
+    "Les modèles déclarés ici apparaissent dans les sélecteurs.",
+  "configForm.gateway.baseUrl": "Adresse",
+  "configForm.gateway.baseUrl.description": "URL de l'API, en général terminée par /v1.",
+  "configForm.gateway.providerId": "Identifiant",
+  "configForm.gateway.providerId.description":
+    "Nom du fournisseur dans Jarvis : minuscules, chiffres, tirets.",
+  "configForm.gateway.apiKey": "Clé d'API",
+  "configForm.gateway.apiKey.description":
+    "Une référence $VARIABLE : la clé reste dans l'environnement.",
+  "configForm.gateway.apiKey.plain":
+    "Attention : clé en clair dans le fichier. Préférez une référence $VARIABLE.",
+  "configForm.gateway.models": "Modèles servis",
+  "configForm.gateway.models.description":
+    "Avec leurs vraies limites ; sans elles, Pi suppose 128 000 jetons de contexte et 16 384 en sortie.",
+  "configForm.gateway.addModel": "Ajouter un modèle",
+  "configForm.model.card": "Modèle {n}",
+  "configForm.model.id": "Identifiant du modèle {n}",
+  "configForm.model.id.placeholder": "Identifiant",
+  "configForm.model.label": "Nom affiché du modèle {n}",
+  "configForm.model.label.placeholder": "Nom affiché",
+  "configForm.model.contextWindow": "Contexte du modèle {n}",
+  "configForm.model.contextWindow.placeholder": "Contexte (jetons)",
+  "configForm.model.maxOutputTokens": "Sortie maximale du modèle {n}",
+  "configForm.model.maxOutputTokens.placeholder": "Sortie max (jetons)",
+  "configForm.model.reasoning": "Le modèle {n} raisonne",
+  "configForm.model.reasoning.short": "Raisonnement",
+  "configForm.model.images": "Le modèle {n} lit les images",
+  "configForm.model.images.short": "Images",
+  "configForm.model.remove": "Retirer le modèle {n}",
+  "configForm.models.title": "Modèles proposés",
+  "configForm.models.description": "Les modèles que les utilisateurs peuvent choisir.",
+  "configForm.models.restrict": "Restreindre les modèles",
+  "configForm.models.restrict.description":
+    "Désactivé : tous les modèles configurés sont proposés.",
+  "configForm.models.allowed": "Modèles autorisés",
+  "configForm.models.allowed.description":
+    "fournisseur:modèle ; un * final couvre tous ceux qui commencent ainsi.",
+  "configForm.models.allowed.placeholder": "agence:*",
+  "configForm.models.default": "Modèle par défaut",
+  "configForm.models.default.description":
+    "Remplace le défaut de l'utilisateur s'il est absent ou interdit.",
+  "configForm.models.default.none": "Aucun (garder celui de l'utilisateur)",
+  "configForm.settings.title": "Réglages administrés",
+  "configForm.settings.description":
+    "Non administré : l'utilisateur choisit. Par défaut : valeur de départ, verrouillable. Imposé : l'utilisateur ne peut pas changer.",
+  "configForm.setting.internet.description":
+    "Ouvre Internet au-delà de l'intranet (sauf « Aucune sortie »).",
+  "configForm.setting.tracesUpload.description":
+    "Envoie les traces des requêtes Internet au serveur de traces.",
+  "configForm.settings.policy": "Administration de « {setting} »",
+  "configForm.settings.none": "Non administré",
+  "configForm.settings.default": "Par défaut",
+  "configForm.settings.imposed": "Imposé",
+  "configForm.settings.value": "Valeur de « {setting} »",
+  "configForm.settings.enabled": "Activé",
+  "configForm.settings.locked": "Verrouiller « {setting} »",
+  "configForm.settings.lockedShort": "Verrouillé",
+  "configForm.traces.title": "Traces",
+  "configForm.traces.url": "Serveur de traces",
+  "configForm.traces.url.description":
+    "Reçoit toutes les 15 minutes les traces des requêtes Internet.",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",
