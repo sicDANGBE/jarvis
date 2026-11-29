@@ -4,6 +4,7 @@ import type {
   AppConfigState,
   AppFeatures,
   DesktopToolStatus,
+  SandboxStatus,
 } from "../contracts/app-config";
 import type { AboutInfo, UsageReport } from "../contracts/account";
 import type { AuditEvent, AuditQuery, AuditState } from "../contracts/audit";
@@ -220,6 +221,7 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.queryAudit, query) as Promise<readonly AuditEvent[]>,
   exportAudit: (query: AuditQuery, format: "jsonl" | "csv") =>
     ipcRenderer.invoke(desktopIpc.exportAudit, query, format) as Promise<boolean>,
+  getSandboxStatus: () => ipcRenderer.invoke(desktopIpc.getSandboxStatus) as Promise<SandboxStatus>,
   getDesktopTools: () =>
     ipcRenderer.invoke(desktopIpc.getDesktopTools) as Promise<readonly DesktopToolStatus[]>,
   runProposedCommand: (workspaceId: string, command: string) =>

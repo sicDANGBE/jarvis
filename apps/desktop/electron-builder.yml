@@ -62,6 +62,10 @@ mac:
       to: MacOS/jarvis-notification-status-helper
 
 linux:
+  # The command sandbox's launcher (issue #55), built by cargo before packaging.
+  extraResources:
+    - from: ../../native/jarvis-sandbox/target/release/jarvis-sandbox
+      to: jarvis-sandbox
   category: Office
   executableName: jarvis
   # electron-builder writes "Exec=AppRun --no-sandbox %U" when this list is empty, which would

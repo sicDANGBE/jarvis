@@ -36,3 +36,6 @@ index.html
 
 # Local verification evidence (verify-jarvis runs, proof workspaces)
 /.artifacts/
+
+# Command sandbox build (issue #55)
+native/jarvis-sandbox/target/

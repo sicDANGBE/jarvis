@@ -440,6 +440,20 @@ export const fr: Partial<Messages> = {
   "approval.mode.autoHint": "Un modèle relecteur décide (bientôt : en attendant, on vous demande).",
   "approval.mode.full": "Accès complet",
   "approval.mode.fullHint": "Rien n'est demandé, sauf les règles de sécurité de Jarvis.",
+  "tools.sandbox.title": "Bac à sable des commandes",
+  "tools.sandbox.landlock":
+    "Les commandes tournent isolées (Landlock et seccomp) : seul le dossier de la discussion est modifiable, les fichiers de Jarvis et vos clés sont hors d'atteinte, le réseau passe par la passerelle de Jarvis.",
+  "tools.sandbox.noNetwork":
+    "Les commandes tournent isolées, sans réseau (ce noyau ne sait pas le filtrer).",
+  "tools.sandbox.unavailable":
+    "Ce poste ne peut pas isoler les commandes (Landlock absent ou lanceur introuvable).",
+  "tools.sandbox.off": "Désactivé par la configuration.",
+  "tools.sandbox.stateStandard": "Standard (Landlock)",
+  "tools.sandbox.stateNoNetwork": "Sans réseau (noyau ancien)",
+  "tools.sandbox.required": "Obligatoire : une commande ne tourne jamais hors de lui.",
+  "tools.sandbox.preferred":
+    "Préféré : sans lui, les commandes tournent sans isolement, avec un avertissement.",
+  "tools.sandbox.modeOff": "Désactivé.",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

@@ -19,8 +19,9 @@ import {
   createSideConversation,
   isValidHttpBaseUrl,
   type McpSecretOptions,
+  type McpStdioLaunch,
 } from "@jarvis/pi-sdk-driver";
-import { mkdirSync } from "node:fs";
+import { mkdirSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import type {
@@ -28,6 +29,8 @@ import type {
   ExtensionContext,
   ExtensionToolContext,
 } from "@earendil-works/pi-coding-agent";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
 import { readFile, stat, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
@@ -54,6 +57,16 @@ import { SideConversations } from "./jarvis/side-conversations";
 import { AuditLog, DEFAULT_AUDIT_CONFIG, toolTarget } from "./jarvis/audit-log";
 import { ApprovalModes } from "./jarvis/approval-modes";
 import { createApprovalsExtension } from "./jarvis/approvals-extension";
+import {
+  findSandboxLauncher,
+  mcpLaunchPaths,
+  sandboxArgv,
+  sandboxPolicy,
+  sandboxStatus,
+  type SandboxConfig,
+} from "./jarvis/sandbox";
+import { createSandboxExtension } from "./jarvis/sandbox-extension";
+import { SandboxProxy } from "./jarvis/sandbox-proxy";
 import { reviewAction } from "./jarvis/reviewer";
 import { isApprovalMode, type ApprovalsConfig } from "../contracts/approvals";
 import { detectDesktopTools } from "./jarvis/desktop-tools";
@@ -1390,6 +1403,87 @@ function auditSessionEvent(event: SessionDriverEvent): void {
   }
 }
 
+// Command sandbox (issue #55): Landlock + seccomp through jarvis-sandbox, network only through
+// the proxy below. Required in the packaged app unless the agency says otherwise; preferred in
+// development (an unpackaged build may set JARVIS_SANDBOX_MODE).
+function sandboxConfig(): SandboxConfig {
+  const configured = agencyConfig?.sandbox;
+  if (configured) return configured;
+  const testMode = process.env.JARVIS_SANDBOX_MODE;
+  const mode =
+    !app.isPackaged && (testMode === "off" || testMode === "preferred" || testMode === "required")
+      ? testMode
+      : app.isPackaged
+        ? "required"
+        : "preferred";
+  return { mode, readPaths: [], writePaths: [] };
+}
+const sandboxLauncher = findSandboxLauncher({
+  packaged: app.isPackaged,
+  resourcesPath: process.resourcesPath,
+  appRoot: app.getAppPath(),
+  ...(process.env.JARVIS_SANDBOX_BIN ? { override: process.env.JARVIS_SANDBOX_BIN } : {}),
+});
+const execFileAsync = promisify(execFile);
+/** What the launcher reports about this kernel; read once at startup, before any session. */
+let sandboxProbe: { landlock: number; network: boolean } | undefined;
+async function probeSandbox(): Promise<void> {
+  if (!sandboxLauncher) return;
+  try {
+    const { stdout } = await execFileAsync(sandboxLauncher, ["--probe"], { timeout: 5000 });
+    sandboxProbe = JSON.parse(stdout) as { landlock: number; network: boolean };
+  } catch (error) {
+    console.error("[jarvis] sandbox probe failed", error);
+  }
+}
+const sandboxProxy = new SandboxProxy(networkGateway);
+function sandboxReady(): boolean {
+  return sandboxLauncher !== undefined && (sandboxProbe?.landlock ?? 0) > 0;
+}
+/** The argv that runs a command in the sandbox for these folders, or the argv itself. */
+function sandboxWrap(
+  argv: readonly string[],
+  folders: readonly string[],
+  keepEnv: readonly string[] = [],
+  readPaths: readonly string[] = [],
+): readonly string[] {
+  const config = sandboxConfig();
+  if (config.mode === "off") return argv;
+  if (!sandboxLauncher || !sandboxReady()) {
+    if (config.mode === "required") throw new Error(mainT("sandbox.unavailable"));
+    console.warn("[jarvis] sandbox unavailable: running without it (preferred mode)");
+    return argv;
+  }
+  const base = sandboxPolicy({ config, folders, proxyPort: sandboxProxy.port || undefined });
+  const policy = { ...base, read: [...base.read, ...readPaths], keepEnv };
+  return sandboxArgv(sandboxLauncher, policy, argv);
+}
+const sandboxExtension = createSandboxExtension({
+  config: sandboxConfig,
+  launcher: () => sandboxLauncher,
+  available: sandboxReady,
+  proxyPort: () => sandboxProxy.port || undefined,
+  labels: () => ({ unavailable: mainT("sandbox.unavailable") }),
+  onRefused: (refusal) =>
+    auditLog.record({
+      type: "sandbox-denied",
+      sessionId: refusal.sessionId,
+      tool: refusal.tool,
+      decision: "denied",
+      decidedBy: "rule",
+      reason: refusal.reason,
+    }),
+  onUnsandboxed: (refusal) =>
+    auditLog.record({
+      type: "sandbox-denied",
+      sessionId: refusal.sessionId,
+      tool: refusal.tool,
+      decision: "allowed",
+      decidedBy: "rule",
+      reason: `preferred: ${refusal.reason}`,
+    }),
+});
+
 /** The provider credentials, for the reviewer's model calls (issue #54); set once the app is ready. */
 let reviewerCredentialStore: EncryptedCredentialStore | undefined;
 // Approvals (issue #53): floor rules, then each discussion's mode, before every tool. In an
@@ -1703,7 +1797,33 @@ app
     authSession?.restore().catch((error: unknown) => console.error("[jarvis] OIDC restore", error));
     const credentialStore = providerCredentialStore();
     reviewerCredentialStore = credentialStore;
-    const mcpSecrets = mcpSecretOptions();
+    await Promise.all([
+      probeSandbox(),
+      sandboxProxy
+        .start()
+        .catch((error: unknown) => console.error("[jarvis] sandbox proxy", error)),
+    ]);
+    const mcpSecrets = {
+      ...(mcpSecretOptions() ?? {}),
+      // Stdio MCP servers run in the sandbox too, in their own folder (issue #55).
+      wrapStdio: (server: McpStdioLaunch) => {
+        const paths = mcpLaunchPaths(server.command, server.args, (path) => {
+          try {
+            const stats = statSync(path);
+            return stats.isDirectory() ? "directory" : stats.isFile() ? "file" : undefined;
+          } catch {
+            return undefined;
+          }
+        });
+        const [command, ...args] = sandboxWrap(
+          [server.command, ...server.args],
+          [server.cwd, ...paths.write],
+          server.envNames,
+          paths.read,
+        );
+        return { command: command!, args };
+      },
+    };
     if (credentialStore) {
       // Keys typed into models.json (custom endpoints, the agency gateway) move to the store.
       await moveModelsJsonKeys(path.join(agentDirSetup.agentDir, "models.json"), credentialStore)
@@ -1738,6 +1858,8 @@ app
         // First: an action is approved before a secret is asked for (issue #53).
         { name: "jarvis-approvals", factory: approvalsExtension },
         { name: "jarvis-secrets", factory: secretsExtension },
+        // Last: bash runs in the sandbox with the secrets already resolved (issue #55).
+        { name: "jarvis-sandbox", factory: sandboxExtension },
         // The signed-in user's token and configured headers on agency calls (issue #18).
         {
           name: "jarvis-request-auth",
@@ -1991,6 +2113,7 @@ app
             cwd: workspace.path,
             timeoutMs: 120_000,
             redact: (text) => (vault ? vault.redact(text) : text),
+            wrap: (argv) => sandboxWrap(argv, [workspace.path]),
           });
           auditLog.record({
             type: "command-run",
@@ -2015,6 +2138,8 @@ app
         ),
         appFeatures: () => ({ developerMode: agencyConfig?.features.developerMode ?? true }),
         desktopTools: () => detectDesktopTools(),
+        sandboxStatus: () =>
+          sandboxStatus(sandboxConfig().mode, sandboxLauncher ? sandboxProbe : undefined),
         usageReport: () => buildUsageReport(path.join(agentDirSetup.agentDir, "sessions")),
         aboutInfo: () => ({
           version: app.getVersion(),

@@ -44,4 +44,6 @@ export {
   type AuthStorageBackend,
   type McpSecretOptions,
   type McpSecretTarget,
+  type McpStdioLaunch,
+  withWrappedStdio,
 } from "./mcp-secrets.js";

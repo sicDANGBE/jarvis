@@ -17,6 +17,7 @@ export type AuditEventType =
   | "tool-call"
   | "secret-access"
   | "approval"
+  | "sandbox-denied"
   | "command-run"
   | "setting-changed"
   | "unreadable";

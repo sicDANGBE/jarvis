@@ -32,3 +32,13 @@ export interface DesktopToolStatus {
   /** The program found, for example "firefox". */
   readonly program?: string;
 }
+
+export type SandboxMode = "off" | "preferred" | "required";
+
+/** The command sandbox's state, for Settings (issue #55). */
+export interface SandboxStatus {
+  readonly mode: SandboxMode;
+  /** landlock : couche standard ; no-network : noyau sans filtrage réseau ; unavailable ; off. */
+  readonly layer: "landlock" | "no-network" | "unavailable" | "off";
+  readonly landlockAbi: number;
+}

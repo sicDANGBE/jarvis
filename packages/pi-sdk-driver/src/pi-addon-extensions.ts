@@ -29,7 +29,9 @@ const PI_ADDONS = [
     create: (options: PiAddonExtensionOptions) => {
       const base = options.openUrl ? { openUrl: options.openUrl } : {};
       const secrets = options.mcpSecrets;
-      if (!secrets?.credentialsBackend && !secrets?.resolveSecret) return createMcpExtension(base);
+      if (!secrets?.credentialsBackend && !secrets?.resolveSecret && !secrets?.wrapStdio) {
+        return createMcpExtension(base);
+      }
       return async (pi: ExtensionAPI) => {
         const extra = await mcpExtensionSecretOptions(secrets);
         await createMcpExtension({ ...base, ...extra } as McpExtensionOptions)(pi);

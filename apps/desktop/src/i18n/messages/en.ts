@@ -423,6 +423,19 @@ export const en = {
   "approval.mode.autoHint": "A reviewer model decides (coming soon: you are asked meanwhile).",
   "approval.mode.full": "Full access",
   "approval.mode.fullHint": "Nothing is asked, except Jarvis's safety rules.",
+  "tools.sandbox.title": "Command sandbox",
+  "tools.sandbox.landlock":
+    "Commands run isolated (Landlock and seccomp): only the discussion's folder is writable, Jarvis's files and your keys are out of reach, the network goes through Jarvis's gateway.",
+  "tools.sandbox.noNetwork":
+    "Commands run isolated, without network (this kernel cannot filter it).",
+  "tools.sandbox.unavailable":
+    "This computer cannot isolate commands (Landlock missing or launcher not found).",
+  "tools.sandbox.off": "Turned off by the configuration.",
+  "tools.sandbox.stateStandard": "Standard (Landlock)",
+  "tools.sandbox.stateNoNetwork": "No network (old kernel)",
+  "tools.sandbox.required": "Required: a command never runs outside it.",
+  "tools.sandbox.preferred": "Preferred: without it, commands run unisolated, with a warning.",
+  "tools.sandbox.modeOff": "Turned off.",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

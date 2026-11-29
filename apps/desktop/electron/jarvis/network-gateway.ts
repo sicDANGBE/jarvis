@@ -130,6 +130,12 @@ interface ConnectOptions {
   readonly lookup?: LookupFunction;
 }
 
+/**
+ * Marque des options de connexion déjà jugées par la passerelle (proxy du bac à sable, issue
+ * #55) : la garde de Node ne les juge pas une seconde fois, l'utilisateur n'est averti qu'une fois.
+ */
+export const PRE_CHECKED = Symbol.for("jarvis.network.preChecked");
+
 export class NetworkBlockedError extends Error {
   readonly code = "EJARVISNETWORK";
 }
@@ -219,6 +225,9 @@ export class NetworkGateway {
       if (!holder) return originalConnect.apply(this, args);
       const options = holder.get();
       if (typeof options.path === "string") return originalConnect.apply(this, args); // socket local
+      if ((options as Record<symbol, unknown>)[PRE_CHECKED] === true) {
+        return originalConnect.apply(this, args);
+      }
       const host = (options.host ?? "localhost").replace(/^\[|\]$/g, "");
       const port = options.port === undefined ? undefined : Number(options.port);
 

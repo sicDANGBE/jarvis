@@ -4,7 +4,7 @@ export interface NetworkActivityEvent {
   /** ISO timestamp. */
   readonly at: string;
   /** Where the attempt came from: Node sockets in the main process, or Chromium. */
-  readonly source: "node" | "chromium";
+  readonly source: "node" | "chromium" | "sandbox";
   readonly host: string;
   readonly port?: number;
   /** Resolved destination address, when known. */

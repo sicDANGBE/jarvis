@@ -7,6 +7,7 @@
  */
 import { APPROVAL_MODES, isApprovalMode, type ApprovalsConfig } from "../../contracts/approvals";
 import type { AuditConfig } from "../../contracts/audit";
+import type { SandboxConfig } from "./sandbox";
 import { parseAgencySettings, type AgencySettings } from "./managed-settings";
 import { createModelAllowList, parseModelRef } from "./model-policy";
 import type { OidcProviderConfig } from "./oidc";
@@ -42,6 +43,8 @@ export interface ManagedConfigBundle {
   readonly traces?: { readonly url: string };
   /** Journal d'audit (issue #31) ; absent : désactivé. */
   readonly audit?: AuditConfig;
+  /** Bac à sable des commandes (issue #55) ; absent : défaut de l'application. */
+  readonly sandbox?: SandboxConfig;
   /** Validation des actions de l'agent (issue #53) ; absent : « demander », modifiable. */
   readonly approvals?: ApprovalsConfig;
   /** Fournisseurs d'identité OIDC (issue #16) : sans eux, pas d'écran de connexion. */
@@ -286,6 +289,20 @@ function parseApprovals(value: unknown): ApprovalsConfig {
   };
 }
 
+function parseSandbox(value: unknown): SandboxConfig {
+  if (!isRecord(value)) fail("sandbox doit être un objet");
+  const mode = value.mode ?? "required";
+  if (mode !== "off" && mode !== "preferred" && mode !== "required") {
+    fail('sandbox.mode : "off", "preferred" ou "required"');
+  }
+  const paths = (field: string) => {
+    const list = stringArray(value[field] ?? [], `sandbox.${field}`);
+    if (!list.every((path) => path.startsWith("/"))) fail(`sandbox.${field} : chemins absolus`);
+    return list;
+  };
+  return { mode, readPaths: paths("readPaths"), writePaths: paths("writePaths") };
+}
+
 function parseAudit(value: unknown): AuditConfig {
   if (!isRecord(value)) fail("audit doit être un objet");
   const content = value.content ?? "none";
@@ -359,9 +376,11 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
   const auth = raw.auth === undefined ? undefined : parseAuth(raw.auth);
   const audit = raw.audit === undefined ? undefined : parseAudit(raw.audit);
   const approvals = raw.approvals === undefined ? undefined : parseApprovals(raw.approvals);
+  const sandbox = raw.sandbox === undefined ? undefined : parseSandbox(raw.sandbox);
   return {
     ...bundle,
     ...(approvals ? { approvals } : {}),
+    ...(sandbox ? { sandbox } : {}),
     ...(audit ? { audit } : {}),
     ...(auth ? { auth } : {}),
     ...(traces ? { traces } : {}),

@@ -3,7 +3,7 @@ import type { AppConfigCheck, AppConfigState } from "./app-config";
 import type { AuthState } from "./auth";
 import type { SideConversationView } from "./side-conversation";
 import type { RunCommandResult } from "./run-command";
-import type { AppFeatures, DesktopToolStatus } from "./app-config";
+import type { AppFeatures, DesktopToolStatus, SandboxStatus } from "./app-config";
 import type { AboutInfo, UsageReport } from "./account";
 import type { AuditEvent, AuditQuery, AuditState } from "./audit";
 import type { ApprovalMode, ApprovalModeState } from "./approvals";
@@ -147,6 +147,7 @@ export const desktopIpc = {
   setUiLocale: "jarvis:set-ui-locale",
   getAppFeatures: "jarvis:get-app-features",
   getDesktopTools: "jarvis:get-desktop-tools",
+  getSandboxStatus: "jarvis:get-sandbox-status",
   getUsageReport: "jarvis:get-usage-report",
   getAboutInfo: "jarvis:get-about-info",
   takeReleaseNotice: "jarvis:take-release-notice",
@@ -817,6 +818,8 @@ export interface PiDesktopApi {
   getAppFeatures(): Promise<AppFeatures>;
   /** Desktop programs the agent can drive, found on this computer (issue #43). */
   getDesktopTools(): Promise<readonly DesktopToolStatus[]>;
+  /** The command sandbox's layer (issue #55). */
+  getSandboxStatus(): Promise<SandboxStatus>;
   /** The user's consumption from this computer's sessions (issue #49). */
   getUsageReport(): Promise<UsageReport>;
   getAboutInfo(): Promise<AboutInfo>;

@@ -32,9 +32,14 @@ export function runCommand(options: {
   readonly cwd: string;
   readonly timeoutMs: number;
   readonly redact?: (text: string) => string;
+  /** Wraps the argv, e.g. to run it in the sandbox (issue #55). */
+  readonly wrap?: (argv: readonly string[]) => readonly string[];
 }): Promise<CommandRun> {
   return new Promise((resolve, reject) => {
-    const child = spawn("/bin/bash", ["-lc", options.command], {
+    const argv = options.wrap
+      ? options.wrap(["/bin/bash", "-lc", options.command])
+      : ["/bin/bash", "-lc", options.command];
+    const child = spawn(argv[0]!, argv.slice(1), {
       cwd: options.cwd,
       stdio: ["ignore", "pipe", "pipe"],
       env: process.env,

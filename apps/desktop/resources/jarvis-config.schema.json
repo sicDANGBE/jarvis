@@ -391,6 +391,36 @@
           }
         }
       }
+    },
+    "sandbox": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Bac à sable des commandes de l'agent (outil bash, commandes proposées, serveurs MCP stdio) : Landlock et seccomp, sans privilège. Fichiers limités au dossier de la discussion, réseau seulement par la passerelle de Jarvis.",
+      "properties": {
+        "mode": {
+          "enum": ["off", "preferred", "required"],
+          "default": "required",
+          "description": "required : une commande ne tourne jamais hors du bac à sable (refus si le poste ne le permet pas). preferred : avertit et exécute sans bac à sable si le poste ne le permet pas. off : désactivé."
+        },
+        "readPaths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "default": [],
+          "description": "Dossiers supplémentaires en lecture seule (outils de l'agence…)."
+        },
+        "writePaths": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^/"
+          },
+          "default": [],
+          "description": "Dossiers supplémentaires en lecture-écriture."
+        }
+      }
     }
   },
   "$defs": {

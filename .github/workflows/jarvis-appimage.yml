@@ -72,6 +72,13 @@ jobs:
           test -f "$root/runtimes/runtime-x64"
           echo "APPIMAGE_TOOLS_PATH=$root" >> "$GITHUB_ENV"
 
+      - name: Build the command sandbox
+        # jarvis-sandbox (issue #55): Landlock + seccomp launcher, embedded in the AppImage.
+        run: |
+          cargo test --release --manifest-path native/jarvis-sandbox/Cargo.toml
+          cargo build --release --locked --manifest-path native/jarvis-sandbox/Cargo.toml
+          test -x native/jarvis-sandbox/target/release/jarvis-sandbox
+
       - name: Package AppImage
         run: |
           cd apps/desktop

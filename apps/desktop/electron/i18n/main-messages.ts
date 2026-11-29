@@ -195,6 +195,8 @@ const en = {
   "reviewer.blocked": "Blocked by the reviewer. Do not try again: ask the user.",
   "reviewer.suspended":
     "Automatic approval is suspended for this turn after five refusals: you will be asked.",
+  "sandbox.unavailable":
+    "The command sandbox is not available on this computer (Landlock missing or jarvis-sandbox not found): the command was refused.",
 } as const;
 
 export type MainMessageKey = keyof typeof en;
@@ -394,6 +396,8 @@ const fr: Record<MainMessageKey, string> = {
   "reviewer.blocked": "Bloqué par le relecteur. Ne réessaie pas : demande à l'utilisateur.",
   "reviewer.suspended":
     "L'approbation automatique est suspendue pour ce tour après cinq refus : on vous demandera.",
+  "sandbox.unavailable":
+    "Le bac à sable des commandes n'est pas disponible sur ce poste (Landlock absent ou jarvis-sandbox introuvable) : la commande est refusée.",
 };
 
 const CATALOGS = { en, fr } as const;

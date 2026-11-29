@@ -14,6 +14,7 @@
  */
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
+import { isAbsolute, resolve } from "node:path";
 
 /** pi's `AuthStorageBackend` (not exported by its entry): text in, optional new text out. */
 export interface AuthStorageBackend {
@@ -40,6 +41,22 @@ export interface McpSecretOptions {
   readonly resolveSecret?: (name: string, server: McpSecretTarget) => string | undefined;
   /** Awaited before the extension starts, e.g. to open the vault and move plain keys into it. */
   readonly ready?: () => Promise<unknown>;
+  /**
+   * Rewrites a stdio server's command, e.g. to run it in the sandbox (issue #55). Applies to every
+   * `mcp.json`, the project's included.
+   */
+  readonly wrapStdio?: (server: McpStdioLaunch) => { command: string; args: string[] };
+}
+
+/** A stdio MCP server's launch, as `mcp.json` states it. */
+export interface McpStdioLaunch {
+  readonly name: string;
+  readonly command: string;
+  readonly args: readonly string[];
+  /** The server's working directory, absolute. */
+  readonly cwd: string;
+  /** Names of the variables its configuration sets. */
+  readonly envNames: readonly string[];
 }
 
 const SECRET_REFERENCE = /\{\{secret:([A-Za-z0-9_.-]{1,64})\}\}/g;
@@ -122,6 +139,31 @@ export function withVaultSecrets<T extends LoadedConfig>(
   return { ...loaded, servers, errors };
 }
 
+/** Stdio servers launched through `wrap`; HTTP servers unchanged. */
+export function withWrappedStdio<T extends LoadedConfig>(
+  loaded: T,
+  sessionCwd: string,
+  wrap: NonNullable<McpSecretOptions["wrapStdio"]>,
+): T {
+  const servers = loaded.servers.map((server) => {
+    const command = server.config.command;
+    if (typeof command !== "string") return server;
+    const args = Array.isArray(server.config.args)
+      ? server.config.args.filter((arg): arg is string => typeof arg === "string")
+      : [];
+    const cwdConfig = typeof server.config.cwd === "string" ? server.config.cwd : ".";
+    const cwd = isAbsolute(cwdConfig) ? cwdConfig : resolve(sessionCwd, cwdConfig);
+    const env = server.config.env;
+    const envNames = typeof env === "object" && env !== null ? Object.keys(env) : [];
+    const wrapped = wrap({ name: server.name, command, args, cwd, envNames });
+    return {
+      ...server,
+      config: { ...server.config, command: wrapped.command, args: wrapped.args },
+    };
+  });
+  return { ...loaded, servers };
+}
+
 export interface McpExtensionSecretOptions {
   credentials?: unknown;
   loadConfig?: (ctx: ExtensionContext) => unknown;
@@ -140,7 +182,8 @@ export async function mcpExtensionSecretOptions(
     result.credentials = new McpOAuthCredentialStore(options.credentialsBackend);
   }
   const resolveSecret = options.resolveSecret;
-  if (resolveSecret) {
+  const wrapStdio = options.wrapStdio;
+  if (resolveSecret || wrapStdio) {
     const { loadMcpConfig } = await piInternal<{
       loadMcpConfig: (input: {
         agentDir: string;
@@ -148,15 +191,15 @@ export async function mcpExtensionSecretOptions(
         projectTrusted: boolean;
       }) => LoadedConfig;
     }>("./extensions/mcp/config.js");
-    result.loadConfig = (ctx) =>
-      withVaultSecrets(
-        loadMcpConfig({
-          agentDir: getAgentDir(),
-          cwd: ctx.cwd,
-          projectTrusted: ctx.isProjectTrusted(),
-        }),
-        resolveSecret,
-      );
+    result.loadConfig = (ctx) => {
+      const loaded = loadMcpConfig({
+        agentDir: getAgentDir(),
+        cwd: ctx.cwd,
+        projectTrusted: ctx.isProjectTrusted(),
+      });
+      const resolved = resolveSecret ? withVaultSecrets(loaded, resolveSecret) : loaded;
+      return wrapStdio ? withWrappedStdio(resolved, ctx.cwd, wrapStdio) : resolved;
+    };
   }
   return result;
 }

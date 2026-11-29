@@ -4,6 +4,7 @@ import type {
   AppConfigState,
   AppFeatures,
   DesktopToolStatus,
+  SandboxStatus,
 } from "../../contracts/app-config";
 import type { AboutInfo, UsageReport } from "../../contracts/account";
 import type { AuditEvent, AuditQuery, AuditState } from "../../contracts/audit";
@@ -230,6 +231,7 @@ export interface DesktopIpcCapabilities {
   readonly setUiLocale: (locale: string) => void;
   readonly appFeatures: () => AppFeatures;
   readonly desktopTools: () => Promise<readonly DesktopToolStatus[]>;
+  readonly sandboxStatus: () => SandboxStatus;
   readonly usageReport: () => Promise<UsageReport>;
   readonly aboutInfo: () => AboutInfo;
   readonly takeReleaseNotice: () => Promise<boolean>;
@@ -503,6 +505,10 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.takeReleaseNotice, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.takeReleaseNotice();
+  });
+  ipcMain.handle(desktopIpc.getSandboxStatus, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.sandboxStatus();
   });
   ipcMain.handle(desktopIpc.getDesktopTools, (event) => {
     windows.windowForSender(event.sender);

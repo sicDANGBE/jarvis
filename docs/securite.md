@@ -140,9 +140,11 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
 
 **Limites connues**
 
-- Les **processus enfants** ont leurs propres sockets et ne passent pas par la passerelle :
-  terminal intégré, outil `bash` de Pi, serveurs MCP lancés en stdio, `git`, `ssh`. Pour eux, la
-  barrière reste le pare-feu ou le proxy de l'agence.
+- **Processus enfants** : l'outil `bash` de Pi, les commandes proposées et les serveurs MCP
+  stdio tournent dans le bac à sable des commandes (issue #55, voir plus bas) ; leur seul accès
+  réseau est le proxy de Jarvis, qui applique cette passerelle et avertit l'utilisateur. Restent
+  hors du bac à sable : le terminal intégré (mode développeur) et `git` lancé par l'application
+  elle-même (revue, arbres de travail).
 - Avec un **proxy** (`NODE_USE_ENV_PROXY` côté Node, proxy système côté Chromium), la passerelle
   Node voit l'adresse du proxy et non la destination finale : un proxy de l'intranet qui relaie
   vers Internet n'est pas bloqué côté Node. Côté Chromium, l'URL réelle est contrôlée.
@@ -162,8 +164,8 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
   48 heures, le harness se met en défaut** : Internet est coupé (poste et intranet seulement, donc
   seul un point d'accès local reste utilisable) et l'utilisateur est averti, jusqu'au prochain envoi
   réussi.
-- Limites : les traces couvrent les connexions vues par la passerelle (process main et Chromium),
-  pas celles des processus enfants ; le fichier est protégé par les droits Unix (`0600`), pas
+- Limites : les traces couvrent les connexions vues par la passerelle (process main, Chromium et
+  proxy du bac à sable), pas celles du terminal intégré ; le fichier est protégé par les droits Unix (`0600`), pas
   chiffré ni signé.
 
 ### `fetch` gardé des outils — 🧱
@@ -298,9 +300,45 @@ Le bouton **Exécuter** d'un bloc shell n'existe qu'en mode développeur, et le 
 l'exécution sinon. Chaque exécution est confirmée dans un dialogue natif qui affiche la commande
 et le dossier ; elle tourne avec les droits de l'utilisateur (jamais root), sans entrée
 standard, 2 minutes au plus. La sortie renvoyée à l'agent est tronquée et les valeurs du coffre y
-sont masquées. Limite : comme l'outil `bash` de Pi, le processus lancé n'est pas soumis à la
-passerelle réseau du process main (bac à sable des commandes : issue #55). Chaque exécution, et
-chaque refus, est noté dans le journal d'audit quand il est actif.
+sont masquées. La commande tourne dans le bac à sable des commandes (issue #55). Chaque
+exécution, et chaque refus, est noté dans le journal d'audit quand il est actif.
+
+## Bac à sable des commandes — couche standard ✅, couche renforcée 📐 (issue #55)
+
+L'outil `bash` de Pi, les commandes proposées (#23) et les serveurs MCP lancés en stdio passent
+par `jarvis-sandbox`, un petit lanceur Rust ([`native/jarvis-sandbox`](../native/jarvis-sandbox))
+embarqué dans l'AppImage. Il ne demande aucun privilège ni aucune installation.
+
+- **Fichiers (Landlock, noyau ≥ 5.13)** : lecture seule sur le système (`/usr`, `/lib`, `/etc`,
+  `/opt`…), quelques outils de développement sous `$HOME` (`~/.nvm`, `~/.local/bin`, `~/.cargo/bin`…)
+  et `~/.gitconfig` ; lecture-écriture sur le dossier de la discussion (ou du serveur MCP) et le
+  dossier temporaire. Tout le reste est absent : `~/.config/Jarvis` (coffre, identifiants, traces,
+  journal), `~/.ssh`, `~/.gnupg`, trousseaux, profils de navigateur, le reste de `$HOME`.
+- **Réseau (Landlock ABI 4, noyau ≥ 6.7)** : seule la connexion TCP au port du proxy de Jarvis
+  est permise. Le proxy (HTTP CONNECT et HTTP simple, dans le process main, port tiré au hasard)
+  juge chaque destination avec la passerelle, l'enregistre et avertit l'utilisateur
+  (`HTTPS_PROXY` et `HTTP_PROXY` sont positionnés). Sans cette ABI, tout socket `AF_INET` ou
+  `AF_INET6` est refusé : la commande n'a pas de réseau.
+- **seccomp** : refus des sockets UDP (pas de DNS direct), bruts, `AF_NETLINK` et `AF_PACKET`, de
+  `ptrace`, `mount`, `keyctl`, `bpf`, `unshare`, `setns` et de tout `clone` qui crée un namespace
+  (`clone3` répond `ENOSYS`, la glibc se replie sur `clone`).
+- **Environnement** : les variables dont le nom évoque un secret (`KEY`, `TOKEN`, `SECRET`,
+  `PASSWORD`, `AUTH`, `COOKIE`, `SESSION`…) ne sont pas transmises, sauf celles qu'un serveur MCP
+  déclare lui-même dans `mcp.json`. Les secrets passent par `{{secret:nom}}` (#14).
+- **Modes** (`sandbox.mode`) : `required` (défaut dans l'application installée) refuse la commande,
+  avec un message clair et une entrée au journal d'audit, si le poste ne peut pas l'isoler ;
+  `preferred` (défaut en développement) avertit puis exécute sans isolement ; `off` désactive.
+  `sandbox.readPaths` et `sandbox.writePaths` ajoutent des dossiers.
+- Paramètres › Application affiche la couche active : « Standard (Landlock) », « Sans réseau
+  (noyau ancien) » ou indisponible.
+
+**Risque résiduel de la couche standard.** Landlock filtre par port, pas par adresse : une
+connexion TCP vers une adresse IP littérale extérieure, sur le port du proxy, reste possible. Le
+DNS étant bloqué (pas d'UDP) et le port tiré au hasard à chaque démarrage, c'est improbable.
+
+**À venir (couche renforcée).** `bwrap` statique embarqué, quand les user namespaces sont permis :
+namespace réseau vide (seul lien : le socket du proxy), `/tmp` et `$HOME` privés, dossiers
+interdits réellement absents. Il demande le profil AppArmor de #12 étendu au chemin de `bwrap`.
 
 ## Validation des actions de l'agent — ✅ (issue #53)
 

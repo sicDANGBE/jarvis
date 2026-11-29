@@ -42,5 +42,11 @@ jobs:
       - name: Typecheck
         run: pnpm typecheck
 
+      - name: Command sandbox (Rust)
+        # jarvis-sandbox (issue #55); the unit tests below then run it for real.
+        run: |
+          cargo test --release --manifest-path native/jarvis-sandbox/Cargo.toml
+          cargo build --release --locked --manifest-path native/jarvis-sandbox/Cargo.toml
+
       - name: Unit tests (jarvis)
         run: pnpm exec playwright test -c apps/desktop/playwright.config.ts apps/desktop/tests/unit/jarvis-
