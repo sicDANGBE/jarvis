@@ -205,6 +205,12 @@ export const fr: Partial<Messages> = {
   "side.question": "Question :",
   "side.answer": "Réponse :",
   "side.bringBackHeader": "À propos de « {excerpt} », j'ai demandé à côté :",
+  "message.run.label": "Exécuter cette commande",
+  "message.run.report": "J'ai exécuté la commande que tu as proposée :",
+  "message.run.exitCode": "Code retour : {code}",
+  "message.run.timedOut": "arrêtée après 2 minutes",
+  "message.run.truncated": "(sortie tronquée : en voici la fin)",
+  "message.run.noOutput": "(aucune sortie)",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

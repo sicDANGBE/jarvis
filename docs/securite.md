@@ -270,6 +270,15 @@ reste en clair dans le dossier de l'agent.
   d'un flux.
 - Une fois le coffre chargé, les valeurs sont en clair dans la mémoire du process main.
 
+## Commandes proposées par l'agent — ✅ (issue #23)
+
+Le bouton **Exécuter** d'un bloc shell n'existe qu'en mode développeur, et le process main refuse
+l'exécution sinon. Chaque exécution est confirmée dans un dialogue natif qui affiche la commande
+et le dossier ; elle tourne avec les droits de l'utilisateur (jamais root), sans entrée
+standard, 2 minutes au plus. La sortie renvoyée à l'agent est tronquée et les valeurs du coffre y
+sont masquées. Limite : comme l'outil `bash` de Pi, le processus lancé n'est pas soumis à la
+passerelle réseau du process main (bac à sable des commandes : issue #55).
+
 ## Sandbox Chromium et AppArmor — ✅
 
 Sur Ubuntu 23.10 et suivants, AppArmor interdit les user namespaces non privilégiés. Chromium

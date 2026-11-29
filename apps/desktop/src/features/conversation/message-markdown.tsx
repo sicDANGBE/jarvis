@@ -1,8 +1,9 @@
-import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { isValidElement, memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useAppFeatures } from "../../app/app-features";
 import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { useTranslation } from "../../i18n";
-import { CheckIcon, CopyIcon } from "../../ui/icons";
+import { CheckIcon, CopyIcon, TerminalIcon } from "../../ui/icons";
 import {
   remarkWorkspaceFileLines,
   workspaceFileLineFromAnchorProps,
@@ -16,8 +17,47 @@ const COPIED_FEEDBACK_MS = 1_500;
  * A code block with a Copy button (issue #22). The button holds only an icon, so it adds no
  * text to the message: transcript annotations count characters of the rendered text.
  */
+const SHELL_LANGUAGES = new Set(["bash", "sh", "shell", "zsh", "console", "shell-session"]);
+
+function codeLanguage(children: ReactNode): string | undefined {
+  if (!isValidElement<{ className?: string }>(children)) return undefined;
+  return /language-([\w-]+)/.exec(children.props.className ?? "")?.[1];
+}
+
+/**
+ * Runs a shell block the agent proposed (issue #23, developer mode): the main process asks for
+ * confirmation, runs it in the thread's folder, then the exit code and output go to the agent.
+ */
+async function runProposedCommand(command: string, t: ReturnType<typeof useTranslation>["t"]) {
+  const app = window.piApp;
+  if (!app) return;
+  const state = await app.getState();
+  const result = await app.runProposedCommand(state.selectedWorkspaceId, command);
+  if (result.status !== "ran") return;
+  const code = result.timedOut ? t("message.run.timedOut") : String(result.exitCode ?? "?");
+  await app.submitComposer(
+    [
+      t("message.run.report"),
+      "```bash",
+      command,
+      "```",
+      t("message.run.exitCode", { code }),
+      result.truncated ? t("message.run.truncated") : "",
+      "```",
+      result.output.trimEnd() || t("message.run.noOutput"),
+      "```",
+    ]
+      .filter((line) => line !== "")
+      .join("\n"),
+  );
+}
+
 function CodeBlock({ children }: { readonly children?: ReactNode }) {
   const { t } = useTranslation();
+  const { developerMode } = useAppFeatures();
+  const [running, setRunning] = useState(false);
+  const language = codeLanguage(children);
+  const runnable = developerMode && language !== undefined && SHELL_LANGUAGES.has(language);
   const preRef = useRef<HTMLPreElement>(null);
   const [copied, setCopied] = useState(false);
   useEffect(() => {
@@ -46,6 +86,25 @@ function CodeBlock({ children }: { readonly children?: ReactNode }) {
       >
         {copied ? <CheckIcon /> : <CopyIcon />}
       </button>
+      {runnable ? (
+        <button
+          type="button"
+          className="message__code-copy message__code-run"
+          data-testid="code-run"
+          disabled={running}
+          aria-label={t("message.run.label")}
+          title={t("message.run.label")}
+          onClick={() => {
+            const command = preRef.current?.textContent ?? "";
+            setRunning(true);
+            runProposedCommand(command, t)
+              .catch((error: unknown) => console.error("[renderer] run command failed", error))
+              .finally(() => setRunning(false));
+          }}
+        >
+          <TerminalIcon />
+        </button>
+      ) : null}
     </div>
   );
 }

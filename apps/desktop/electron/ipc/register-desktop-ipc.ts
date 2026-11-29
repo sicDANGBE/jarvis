@@ -2,6 +2,7 @@ import type { VaultState } from "../../contracts/vault";
 import type { AppConfigCheck, AppConfigState, AppFeatures } from "../../contracts/app-config";
 import type { AuthState } from "../../contracts/auth";
 import type { SideConversationView } from "../../contracts/side-conversation";
+import type { RunCommandResult } from "../../contracts/run-command";
 import type { ManagedSettingView } from "../../contracts/managed-settings";
 import type { DesktopUser } from "../../contracts/user";
 import type { NetworkActivityEvent } from "../../contracts/network";
@@ -219,6 +220,11 @@ export interface DesktopIpcCapabilities {
   };
   readonly setUiLocale: (locale: string) => void;
   readonly appFeatures: () => AppFeatures;
+  readonly runProposedCommand: (
+    window: BrowserWindow,
+    workspaceId: string,
+    command: string,
+  ) => Promise<RunCommandResult>;
   readonly sideConversations: {
     start(excerpt: string, question: string): Promise<SideConversationView>;
     ask(id: string, question: string): Promise<SideConversationView>;
@@ -430,6 +436,14 @@ export function registerDesktopIpc({
     windows.windowForSender(event.sender);
     if (typeof id !== "string") throw new TypeError("id must be a string");
     capabilities.sideConversations.close(id);
+  });
+  ipcMain.handle(desktopIpc.runProposedCommand, (event, workspaceId: unknown, command: unknown) => {
+    const window = windows.windowForSender(event.sender);
+    requireDeveloperMode(capabilities);
+    if (typeof workspaceId !== "string" || typeof command !== "string") {
+      throw new TypeError("workspaceId and command must be strings");
+    }
+    return capabilities.runProposedCommand(window, workspaceId, command);
   });
   ipcMain.handle(desktopIpc.getAppFeatures, (event) => {
     windows.windowForSender(event.sender);

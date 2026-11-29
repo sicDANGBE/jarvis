@@ -64,6 +64,13 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 
 ## Conversation
 
+> **Exécuter une commande proposée (issue #23, mode développeur).** Un bloc `bash`, `sh` ou
+> `shell` d'une réponse porte un bouton **Exécuter**. Jarvis demande confirmation (commande et
+> dossier affichés), l'exécute dans le dossier de la discussion (`bash -lc`, 2 minutes au plus),
+> puis envoie à l'agent le code retour et la fin de la sortie (8 000 caractères), secrets du
+> coffre masqués. Le process main refuse cette exécution sans mode développeur. La trace dans le
+> journal d'audit viendra avec l'issue #31.
+
 > **Conversations annexes (issue #21, décision D11).** Sur un passage sélectionné de la
 > discussion, **Demander à côté** ouvre un panneau où l'on pose des questions à une session sans
 > outils (donc sans accès aux fichiers du dossier), amorcée avec l'extrait. La discussion

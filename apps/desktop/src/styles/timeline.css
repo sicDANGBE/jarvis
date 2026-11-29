@@ -1182,3 +1182,8 @@
 .timeline-tool__image img {
   object-fit: contain;
 }
+
+/* Run a proposed shell command (issue #23): beside Copy. */
+.message__code-run {
+  right: 40px;
+}

@@ -197,6 +197,12 @@ export const en = {
   "side.question": "Question:",
   "side.answer": "Answer:",
   "side.bringBackHeader": "About “{excerpt}”, I asked aside:",
+  "message.run.label": "Run this command",
+  "message.run.report": "I ran the command you proposed:",
+  "message.run.exitCode": "Exit code: {code}",
+  "message.run.timedOut": "stopped after 2 minutes",
+  "message.run.truncated": "(output truncated: its end is below)",
+  "message.run.noOutput": "(no output)",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

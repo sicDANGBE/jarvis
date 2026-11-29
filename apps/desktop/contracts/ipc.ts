@@ -2,6 +2,7 @@ import type { VaultState } from "./vault";
 import type { AppConfigCheck, AppConfigState } from "./app-config";
 import type { AuthState } from "./auth";
 import type { SideConversationView } from "./side-conversation";
+import type { RunCommandResult } from "./run-command";
 import type { AppFeatures } from "./app-config";
 import type { ManagedSettingView } from "./managed-settings";
 import type {
@@ -141,6 +142,7 @@ export const desktopIpc = {
   restartApp: "jarvis:restart-app",
   setUiLocale: "jarvis:set-ui-locale",
   getAppFeatures: "jarvis:get-app-features",
+  runProposedCommand: "jarvis:run-proposed-command",
   startSideConversation: "jarvis:start-side-conversation",
   askSideConversation: "jarvis:ask-side-conversation",
   closeSideConversation: "jarvis:close-side-conversation",
@@ -799,6 +801,8 @@ export interface PiDesktopApi {
   setUiLocale(locale: string): Promise<void>;
   /** Features the agency's configuration turns on (issue #4). */
   getAppFeatures(): Promise<AppFeatures>;
+  /** Runs an agent-proposed command after the user confirms it (issue #23, developer mode). */
+  runProposedCommand(workspaceId: string, command: string): Promise<RunCommandResult>;
   /** Side conversations (issue #21): a question on a passage, without touching the thread. */
   startSideConversation(excerpt: string, question: string): Promise<SideConversationView>;
   askSideConversation(id: string, question: string): Promise<SideConversationView>;

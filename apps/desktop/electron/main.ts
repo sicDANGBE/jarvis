@@ -45,6 +45,7 @@ import { AuthSession } from "./jarvis/auth-session";
 import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
 import { SideConversations } from "./jarvis/side-conversations";
+import { runCommand, validateCommand } from "./jarvis/run-command";
 import type { AuthState } from "../contracts/auth";
 import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
 import { createSafeStorageCipher, type SecretCipher } from "./jarvis/secret-vault";
@@ -1723,6 +1724,33 @@ app
         vault: vaultService,
         appConfig: appConfigCapability,
         // Without an agency configuration (development builds), every tool stays available.
+        runProposedCommand: async (window, workspaceId, rawCommand) => {
+          const command = validateCommand(rawCommand);
+          const state = await store.getState();
+          const workspace = state.workspaces.find((entry) => entry.id === workspaceId);
+          if (!workspace) throw new Error("Dossier inconnu.");
+          if (process.env.JARVIS_RUN_COMMAND_TEST_CONFIRM !== "1" || app.isPackaged) {
+            const { response } = await dialog.showMessageBox(window, {
+              type: "question",
+              title: "Jarvis",
+              message: mainT("runCommand.message"),
+              detail: mainT("runCommand.detail", { cwd: workspace.path, command }),
+              buttons: [mainT("runCommand.cancel"), mainT("runCommand.run")],
+              defaultId: 0,
+              cancelId: 0,
+              noLink: true,
+            });
+            if (response !== 1) return { status: "declined" };
+          }
+          const vault = await vaultService.opened().catch(() => undefined);
+          const run = await runCommand({
+            command,
+            cwd: workspace.path,
+            timeoutMs: 120_000,
+            redact: (text) => (vault ? vault.redact(text) : text),
+          });
+          return { status: "ran", ...run };
+        },
         sideConversations: new SideConversations(
           (systemPrompt) =>
             createSideConversation({

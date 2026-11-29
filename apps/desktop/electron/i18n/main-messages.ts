@@ -67,6 +67,11 @@ const en = {
   "notification.warning": "Warning: {message}",
   "notification.needsInput": "Needs your input",
   "notification.untitled": "Jarvis discussion",
+  "runCommand.message": "Run this command proposed by the agent?",
+  "runCommand.detail":
+    "Folder: {cwd}\n\n{command}\n\nIt runs with your rights; its exit code and output go back to the agent.",
+  "runCommand.run": "Run",
+  "runCommand.cancel": "Cancel",
 } as const;
 
 export type MainMessageKey = keyof typeof en;
@@ -132,6 +137,11 @@ const fr: Record<MainMessageKey, string> = {
   "notification.warning": "Attention : {message}",
   "notification.needsInput": "Votre réponse est attendue",
   "notification.untitled": "Discussion Jarvis",
+  "runCommand.message": "Exécuter cette commande proposée par l'agent ?",
+  "runCommand.detail":
+    "Dossier : {cwd}\n\n{command}\n\nElle s'exécute avec vos droits ; son code retour et sa sortie sont renvoyés à l'agent.",
+  "runCommand.run": "Exécuter",
+  "runCommand.cancel": "Annuler",
 };
 
 const CATALOGS = { en, fr } as const;
