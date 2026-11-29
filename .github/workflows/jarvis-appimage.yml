@@ -75,9 +75,16 @@ jobs:
       - name: Build the command sandbox
         # jarvis-sandbox (issue #55): Landlock + seccomp launcher, embedded in the AppImage.
         run: |
+          # Static (musl): no glibc version required on the user's machine (D9).
+          rustup target add x86_64-unknown-linux-musl
           cargo test --release --manifest-path native/jarvis-sandbox/Cargo.toml
-          cargo build --release --locked --manifest-path native/jarvis-sandbox/Cargo.toml
-          test -x native/jarvis-sandbox/target/release/jarvis-sandbox
+          cargo build --release --locked --target x86_64-unknown-linux-musl \
+            --manifest-path native/jarvis-sandbox/Cargo.toml
+          mkdir -p native/jarvis-sandbox/target/release
+          cp native/jarvis-sandbox/target/x86_64-unknown-linux-musl/release/jarvis-sandbox \
+            native/jarvis-sandbox/target/release/jarvis-sandbox
+          file native/jarvis-sandbox/target/release/jarvis-sandbox | grep -q "static"
+          native/jarvis-sandbox/target/release/jarvis-sandbox --probe
 
       - name: Package AppImage
         run: |
