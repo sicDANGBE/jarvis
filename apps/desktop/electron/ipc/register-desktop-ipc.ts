@@ -7,6 +7,7 @@ import type {
 } from "../../contracts/app-config";
 import type { AboutInfo, UsageReport } from "../../contracts/account";
 import type { AuditEvent, AuditQuery, AuditState } from "../../contracts/audit";
+import type { ApprovalModeState } from "../../contracts/approvals";
 import type { AuthState } from "../../contracts/auth";
 import type { SideConversationView } from "../../contracts/side-conversation";
 import type { RunCommandResult } from "../../contracts/run-command";
@@ -232,6 +233,10 @@ export interface DesktopIpcCapabilities {
   readonly usageReport: () => Promise<UsageReport>;
   readonly aboutInfo: () => AboutInfo;
   readonly takeReleaseNotice: () => Promise<boolean>;
+  readonly approvals: {
+    readonly state: (sessionId: string) => ApprovalModeState;
+    readonly set: (sessionId: string, mode: unknown) => ApprovalModeState;
+  };
   readonly audit: {
     readonly state: () => AuditState;
     readonly query: (query: AuditQuery) => readonly AuditEvent[];
@@ -473,6 +478,14 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.getAboutInfo, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.aboutInfo();
+  });
+  ipcMain.handle(desktopIpc.getApprovalMode, (event, rawTarget: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.approvals.state(expectSessionTarget(rawTarget).sessionId);
+  });
+  ipcMain.handle(desktopIpc.setApprovalMode, (event, rawTarget: unknown, rawMode: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.approvals.set(expectSessionTarget(rawTarget).sessionId, rawMode);
   });
   ipcMain.handle(desktopIpc.getAuditState, (event) => {
     windows.windowForSender(event.sender);

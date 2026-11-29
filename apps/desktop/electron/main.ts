@@ -52,6 +52,9 @@ import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
 import { SideConversations } from "./jarvis/side-conversations";
 import { AuditLog, DEFAULT_AUDIT_CONFIG, toolTarget } from "./jarvis/audit-log";
+import { ApprovalModes } from "./jarvis/approval-modes";
+import { createApprovalsExtension } from "./jarvis/approvals-extension";
+import { isApprovalMode, type ApprovalsConfig } from "../contracts/approvals";
 import { detectDesktopTools } from "./jarvis/desktop-tools";
 import { EncryptedTextBackend, McpSecretBindings, moveMcpJsonSecrets } from "./jarvis/mcp-secrets";
 import { takeReleaseNotice } from "./jarvis/release-notice";
@@ -61,9 +64,11 @@ import type { AuthState } from "../contracts/auth";
 import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
 import {
   createSafeStorageCipher,
+  looksLikeSecret,
   type SecretCipher,
   type SecretVault,
 } from "./jarvis/secret-vault";
+import { DEFAULT_APPROVALS } from "./jarvis/managed-config";
 import { mainT, setMainLocale } from "./i18n/main-messages";
 import { TEST_ONLY_CIPHER } from "./jarvis/vault-service";
 import { createSecretsExtension, type SecretUseRequest } from "./jarvis/secrets-extension";
@@ -1384,6 +1389,49 @@ function auditSessionEvent(event: SessionDriverEvent): void {
   }
 }
 
+// Approvals (issue #53): floor rules, then each discussion's mode, before every tool. In an
+// unpackaged build a test harness may change the default mode (JARVIS_APPROVAL_DEFAULT_MODE).
+function approvalsConfig(): ApprovalsConfig {
+  const config = agencyConfig?.approvals ?? DEFAULT_APPROVALS;
+  const testDefault = process.env.JARVIS_APPROVAL_DEFAULT_MODE;
+  return !app.isPackaged && !agencyConfig?.approvals && isApprovalMode(testDefault)
+    ? { ...config, defaultMode: testDefault }
+    : config;
+}
+const approvalModes = new ApprovalModes(
+  path.join(configuredUserDataDir, "approval-modes.json"),
+  approvalsConfig,
+);
+const approvalsExtension = createApprovalsExtension({
+  mode: (sessionId) => approvalModes.get(sessionId),
+  config: approvalsConfig,
+  jarvisDir: configuredUserDataDir,
+  looksLikeSecret,
+  timeoutMs:
+    !app.isPackaged && Number(process.env.JARVIS_APPROVAL_TIMEOUT_MS) > 0
+      ? Number(process.env.JARVIS_APPROVAL_TIMEOUT_MS)
+      : 5 * 60_000,
+  labels: () => ({
+    title: (tool, summary, reason) => mainT("approval.title", { tool, summary, reason }),
+    once: mainT("approval.once"),
+    alwaysTool: mainT("approval.alwaysTool"),
+    alwaysCommand: mainT("approval.alwaysCommand"),
+    deny: mainT("approval.deny"),
+    denied: mainT("approval.denied"),
+    noAnswer: mainT("approval.noAnswer"),
+    nobody: mainT("approval.nobody"),
+  }),
+  audit: (entry) =>
+    auditLog.record({
+      type: "approval",
+      sessionId: entry.sessionId,
+      tool: entry.tool,
+      decision: entry.decision,
+      decidedBy: entry.decidedBy,
+      ...(entry.reason ? { reason: entry.reason } : {}),
+    }),
+});
+
 // Secrets in tools (issue #14): the user allows each use once, for a discussion or for a project.
 const SECRET_ANSWERS: readonly SecretGrantAnswer[] = ["deny", "once", "session", "project"];
 async function askSecretUse(request: SecretUseRequest): Promise<SecretGrantAnswer> {
@@ -1643,6 +1691,8 @@ app
       ...(credentialStore ? { credentialStore } : {}),
       // Secrets in tools (issue #14): always loaded, never listed, so masking cannot be turned off.
       hiddenExtensions: [
+        // First: an action is approved before a secret is asked for (issue #53).
+        { name: "jarvis-approvals", factory: approvalsExtension },
         { name: "jarvis-secrets", factory: secretsExtension },
         // The signed-in user's token and configured headers on agency calls (issue #18).
         {
@@ -1950,6 +2000,21 @@ app
             if (canceled || !filePath) return false;
             await writeFile(filePath, auditLog.export(query, format), { mode: 0o600 });
             return true;
+          },
+        },
+        approvals: {
+          state: (sessionId) => approvalModes.state(sessionId),
+          set: (sessionId, mode) => {
+            const before = approvalModes.get(sessionId);
+            const state = approvalModes.set(sessionId, mode);
+            auditLog.record({
+              type: "setting-changed",
+              sessionId,
+              target: "approval.mode",
+              decidedBy: "user",
+              detail: `${before} → ${state.mode}`,
+            });
+            return state;
           },
         },
         takeReleaseNotice: () =>

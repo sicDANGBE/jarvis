@@ -437,6 +437,9 @@ function buildDesktopLaunchEnv(
     JARVIS_ALLOW_ROOT_FOR_TESTS: "1",
     // Jarvis shows French by default (decision D2); tests assert the English copy.
     JARVIS_UI_LOCALE: "en",
+    // Tool calls run without an approval card (issue #53) unless a test asks for another mode;
+    // the floor rules still apply.
+    JARVIS_APPROVAL_DEFAULT_MODE: "full",
     ...(options.envOverrides ?? {}),
   };
   for (const [key, value] of Object.entries(options.envOverrides ?? {})) {

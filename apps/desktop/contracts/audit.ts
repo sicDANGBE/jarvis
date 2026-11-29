@@ -16,6 +16,7 @@ export type AuditEventType =
   | "audit-chain-broken"
   | "tool-call"
   | "secret-access"
+  | "approval"
   | "command-run"
   | "setting-changed"
   | "unreadable";

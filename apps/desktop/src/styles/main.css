@@ -2968,6 +2968,9 @@
   color: var(--text-strong);
   font-size: 20px;
   font-weight: 630;
+  /* Approval requests (issue #53) put the command and the reason on their own lines. */
+  white-space: pre-line;
+  overflow-wrap: anywhere;
 }
 
 .extension-dialog__body {
@@ -4093,6 +4096,77 @@ mark.thread-find-active {
   padding: 4px 10px;
   border-radius: var(--radius-pill);
   background: var(--surface-muted);
+  color: var(--muted-strong);
+  font-size: 12px;
+}
+
+/* Approval mode of the discussion (issue #53). */
+.approval-mode {
+  position: relative;
+}
+
+.approval-mode__trigger {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: transparent;
+  color: var(--muted-strong);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.approval-mode__trigger[data-mode="full"] {
+  border-color: color-mix(in srgb, var(--warning) 50%, var(--line));
+  color: var(--warning-ink);
+}
+
+.approval-mode__trigger:disabled {
+  cursor: default;
+  opacity: 0.8;
+}
+
+.approval-mode__menu {
+  position: absolute;
+  bottom: calc(100% + 6px);
+  left: 0;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--elevation-popover);
+  z-index: 30;
+}
+
+.approval-mode__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-strong);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.approval-mode__item:hover,
+.approval-mode__item[aria-checked="true"] {
+  background: var(--overlay-hover);
+}
+
+.approval-mode__item-label {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.approval-mode__item-hint {
   color: var(--muted-strong);
   font-size: 12px;
 }

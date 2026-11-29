@@ -6,6 +6,7 @@ import type { RunCommandResult } from "./run-command";
 import type { AppFeatures, DesktopToolStatus } from "./app-config";
 import type { AboutInfo, UsageReport } from "./account";
 import type { AuditEvent, AuditQuery, AuditState } from "./audit";
+import type { ApprovalMode, ApprovalModeState } from "./approvals";
 import type { ManagedSettingView } from "./managed-settings";
 import type {
   ExtensionViewOpenFile,
@@ -150,6 +151,8 @@ export const desktopIpc = {
   getAboutInfo: "jarvis:get-about-info",
   takeReleaseNotice: "jarvis:take-release-notice",
   getAuditState: "jarvis:get-audit-state",
+  getApprovalMode: "jarvis:get-approval-mode",
+  setApprovalMode: "jarvis:set-approval-mode",
   queryAudit: "jarvis:query-audit",
   exportAudit: "jarvis:export-audit",
   runProposedCommand: "jarvis:run-proposed-command",
@@ -821,6 +824,9 @@ export interface PiDesktopApi {
   takeReleaseNotice(): Promise<boolean>;
   /** Journal d'audit (issue #31) : état, consultation, export d'une période. */
   getAuditState(): Promise<AuditState>;
+  /** Mode de validation d'une discussion (issue #53). */
+  getApprovalMode(target: WorkspaceSessionTarget): Promise<ApprovalModeState>;
+  setApprovalMode(target: WorkspaceSessionTarget, mode: ApprovalMode): Promise<ApprovalModeState>;
   queryAudit(query: AuditQuery): Promise<readonly AuditEvent[]>;
   exportAudit(query: AuditQuery, format: "jsonl" | "csv"): Promise<boolean>;
   /** Runs an agent-proposed command after the user confirms it (issue #23, developer mode). */

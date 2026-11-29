@@ -32,6 +32,7 @@ import type {
   ModelOnboardingState,
   ModelOnboardingSettingsSection,
 } from "../settings/model-onboarding";
+import { ApprovalModeSelector } from "./approval-mode-selector";
 import { ContextMeter } from "./context-meter";
 import { ModelSelector } from "./model-selector";
 import { ExtensionNotices } from "../extensions/extension-notices";
@@ -41,6 +42,8 @@ import type { ExtensionDockModel } from "../extensions/extension-session-ui";
 interface ComposerPanelProps {
   readonly preparingTaskDraft?: boolean;
   readonly selectedSession: SessionRecord;
+  /** The discussion's folder, for its approval mode (issue #53). */
+  readonly workspaceId?: string;
   readonly lastError?: string;
   readonly runtime?: RuntimeSnapshot;
   readonly usage?: SessionUsageSnapshot;
@@ -101,6 +104,7 @@ interface ComposerPanelProps {
 export function ComposerPanel({
   preparingTaskDraft = false,
   selectedSession,
+  workspaceId,
   lastError,
   runtime,
   usage,
@@ -228,6 +232,12 @@ export function ComposerPanel({
                     onSetModel={onSetModel}
                     onSetThinking={onSetThinking}
                   />
+                  {workspaceId ? (
+                    <ApprovalModeSelector
+                      workspaceId={workspaceId}
+                      sessionId={selectedSession.id}
+                    />
+                  ) : null}
                   <ExtensionFlagsBadge values={extensionFlags} />
                   <ContextMeter usage={usage} />
                 </div>

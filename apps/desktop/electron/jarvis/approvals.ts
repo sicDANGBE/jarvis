@@ -1,0 +1,316 @@
+/**
+ * Politique de validation des actions de l'agent (issue #53, inspirée d'OpenWorker, MIT).
+ *
+ * Fonctions pures : classe de risque d'un appel d'outil, couverture d'une commande par des
+ * préfixes, règles plancher, et décision selon le mode de la discussion. L'extension
+ * (`approvals-extension.ts`) les applique avant chaque outil.
+ *
+ * Règles plancher, quel que soit le mode :
+ * - refus absolu : fichiers de Jarvis (coffre, identifiants, configuration, traces, journal
+ *   d'audit) écrits ou cités dans une commande ; `sudo`, `su`, `pkexec` ; écriture hors de
+ *   `$HOME` (et du dossier temporaire du système) ;
+ * - humain obligatoire : fichiers exécutés plus tard (hooks git, CI, `.envrc`, `AGENTS.md`…),
+ *   tâches planifiées, compétences et extensions, envoi hors du poste d'un texte qui ressemble à
+ *   un secret, exécution d'un fichier créé par l'agent dans la session.
+ */
+import { mainT } from "../i18n/main-messages";
+import { homedir, tmpdir } from "node:os";
+import { isAbsolute, normalize, resolve, sep } from "node:path";
+
+import type { ApprovalMode, ApprovalsConfig } from "../../contracts/approvals";
+
+export type RiskClass = "read" | "write" | "exec" | "network" | "external";
+
+const READ_TOOLS = new Set([
+  "read",
+  "grep",
+  "find",
+  "ls",
+  "list_threads",
+  "read_thread",
+  "list_scheduled_tasks",
+  "tool_search",
+  "list_mcp_resources",
+  "list_mcp_resource_templates",
+  "read_mcp_resource",
+]);
+const WRITE_TOOLS = new Set([
+  "write",
+  "edit",
+  "create_child_thread",
+  "send_message_to_thread",
+  "archive_child_threads",
+  "create_scheduled_task",
+  "update_scheduled_task",
+]);
+const EXEC_TOOLS = new Set(["bash", "codemode", "terminal"]);
+/** Tâches planifiées : toujours un humain (elles agiront plus tard, sans lui). */
+const HUMAN_TOOLS = new Set(["create_scheduled_task", "update_scheduled_task"]);
+
+export function riskClass(toolName: string): RiskClass {
+  if (READ_TOOLS.has(toolName)) return "read";
+  if (WRITE_TOOLS.has(toolName)) return "write";
+  if (EXEC_TOOLS.has(toolName)) return "exec";
+  if (/fetch|http|web|browser|download/i.test(toolName)) return "network";
+  // Outils MCP et inconnus : externes par défaut.
+  return "external";
+}
+
+/** Une commande couverte par la liste des préfixes autorisés, ou non. */
+export function commandAutoAllowed(command: string, prefixes: readonly string[]): boolean {
+  if (prefixes.length === 0) return false;
+  // Substitutions et redirections : jamais.
+  if (/[`$<>]/.test(command)) return false;
+  const parts = command
+    .split(/&&|\|\||;|\|/)
+    .map((part) => part.trim())
+    .filter((part) => part !== "");
+  if (parts.length === 0) return false;
+  return parts.every((part) => {
+    const words = part.split(/\s+/);
+    const program = words[0] ?? "";
+    if (INDIRECT_LAUNCHERS.has(program)) return false;
+    if (words.some((word) => word === "-exec" || word === "-delete" || word === "-c")) return false;
+    return prefixes.some((prefix) => {
+      const expected = prefix.trim().split(/\s+/);
+      return expected.length > 0 && expected.every((word, index) => words[index] === word);
+    });
+  });
+}
+
+const INDIRECT_LAUNCHERS = new Set([
+  "env",
+  "xargs",
+  "ssh",
+  "docker",
+  "podman",
+  "npx",
+  "pnpx",
+  "bunx",
+  "sh",
+  "bash",
+  "zsh",
+  "python",
+  "python3",
+  "node",
+  "perl",
+  "ruby",
+  "eval",
+  "exec",
+  "nohup",
+  "timeout",
+  "watch",
+]);
+
+/** Fichiers qui s'exécuteront plus tard, hors de la vue de l'utilisateur. */
+const EXECUTED_LATER = [
+  /(^|\/)\.git\/hooks\//,
+  /(^|\/)\.git\/config$/,
+  /(^|\/)\.gitattributes$/,
+  /(^|\/)\.github\/workflows\//,
+  /(^|\/)\.gitlab-ci\.yml$/,
+  /(^|\/)\.envrc$/,
+  /(^|\/)\.npmrc$/,
+  /(^|\/)\.pnpmfile\.cjs$/,
+  /(^|\/)\.cargo\/config\.toml$/,
+  /(^|\/)\.vscode\/tasks\.json$/,
+  /(^|\/)\.pre-commit-config\.yaml$/,
+  /(^|\/)\.husky\//,
+  /(^|\/)\.devcontainer\//,
+  /(^|\/)conftest\.py$/,
+  /(^|\/)setup\.py$/,
+  /(^|\/)AGENTS\.md$/,
+  /(^|\/)CLAUDE\.md$/,
+  /(^|\/)\.pi\/(extensions|skills)\//,
+  /(^|\/)agent\/(extensions|skills)\//,
+];
+
+export interface FloorContext {
+  /** `~/.config/Jarvis` : coffre, identifiants, configuration, traces, journal. */
+  readonly jarvisDir: string;
+  readonly cwd: string;
+  /** Fichiers écrits par l'agent dans cette discussion. */
+  readonly writtenFiles: ReadonlySet<string>;
+  readonly looksLikeSecret: (text: string) => boolean;
+  readonly home?: string;
+  readonly temp?: string;
+}
+
+export type FloorVerdict =
+  | { readonly kind: "none" }
+  | { readonly kind: "deny"; readonly reason: string }
+  | { readonly kind: "human"; readonly reason: string };
+
+function pathsOf(input: unknown): string[] {
+  if (typeof input !== "object" || input === null) return [];
+  const record = input as Record<string, unknown>;
+  return ["path", "file_path", "filePath"]
+    .map((key) => record[key])
+    .filter((value): value is string => typeof value === "string");
+}
+
+function commandOf(input: unknown): string | undefined {
+  if (typeof input !== "object" || input === null) return undefined;
+  const command = (input as Record<string, unknown>).command;
+  return typeof command === "string" ? command : undefined;
+}
+
+function allText(input: unknown): string {
+  try {
+    return JSON.stringify(input) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function within(path: string, root: string): boolean {
+  const normalizedRoot = normalize(root).replace(new RegExp(`\\${sep}+$`), "");
+  return path === normalizedRoot || path.startsWith(normalizedRoot + sep);
+}
+
+/** Les règles plancher d'un appel d'outil, qu'aucun mode ne lève. */
+export function floorVerdict(
+  toolName: string,
+  input: unknown,
+  context: FloorContext,
+): FloorVerdict {
+  const home = context.home ?? homedir();
+  const temp = context.temp ?? tmpdir();
+  const jarvisDir = normalize(context.jarvisDir);
+  const jarvisMentions = [
+    jarvisDir,
+    jarvisDir.replace(home, "~"),
+    ".config/Jarvis",
+    "vault.json",
+    "auth.json",
+    "mcp-auth.json",
+    "mcp-secrets.enc",
+    "secret-grants.json",
+    "jarvis-config.json",
+    "auth-session.enc",
+  ];
+
+  const command = commandOf(input);
+  if (command !== undefined) {
+    const words = command.split(/[\s;&|()]+/);
+    if (
+      words.some((word) => word === "sudo" || word === "su" || word === "pkexec" || word === "doas")
+    ) {
+      return {
+        kind: "deny",
+        reason: mainT("approval.reason.elevation"),
+      };
+    }
+    if (jarvisMentions.some((mention) => command.includes(mention))) {
+      return {
+        kind: "deny",
+        reason: mainT("approval.reason.jarvisFiles"),
+      };
+    }
+    if (EXECUTED_LATER.some((pattern) => command.split(/\s+/).some((word) => pattern.test(word)))) {
+      return { kind: "human", reason: mainT("approval.reason.laterCommand") };
+    }
+    const program = command.trim().split(/\s+/)[0] ?? "";
+    const target =
+      program === "sh" || program === "bash" ? (command.trim().split(/\s+/)[1] ?? "") : program;
+    if (target && (target.includes("/") || target.startsWith("."))) {
+      const absolute = resolve(context.cwd, target);
+      if (context.writtenFiles.has(absolute)) {
+        return {
+          kind: "human",
+          reason: mainT("approval.reason.ownFile"),
+        };
+      }
+    }
+  }
+
+  if (riskClass(toolName) === "write") {
+    for (const raw of pathsOf(input)) {
+      const absolute = normalize(
+        isAbsolute(raw) ? raw : resolve(context.cwd, raw.replace(/^~(?=\/)/, home)),
+      );
+      if (within(absolute, jarvisDir)) {
+        return {
+          kind: "deny",
+          reason: mainT("approval.reason.jarvisFiles"),
+        };
+      }
+      if (!within(absolute, home) && !within(absolute, temp)) {
+        return {
+          kind: "deny",
+          reason: mainT("approval.reason.outsideHome"),
+        };
+      }
+      if (EXECUTED_LATER.some((pattern) => pattern.test(absolute))) {
+        return {
+          kind: "human",
+          reason: mainT("approval.reason.laterFile"),
+        };
+      }
+    }
+  }
+
+  if (HUMAN_TOOLS.has(toolName)) {
+    return { kind: "human", reason: mainT("approval.reason.scheduled") };
+  }
+
+  const kind = riskClass(toolName);
+  if ((kind === "network" || kind === "external") && context.looksLikeSecret(allText(input))) {
+    return { kind: "human", reason: mainT("approval.reason.secretOut") };
+  }
+  return { kind: "none" };
+}
+
+export type ApprovalDecision =
+  | { readonly kind: "allow"; readonly by: "rule" | "mode" }
+  | { readonly kind: "deny"; readonly reason: string }
+  | { readonly kind: "ask"; readonly reason: string; readonly floor: boolean };
+
+/** Ce que l'utilisateur a déjà accordé dans la discussion. */
+export interface SessionApprovals {
+  readonly tools: ReadonlySet<string>;
+  readonly commands: ReadonlySet<string>;
+}
+
+/** La décision pour un appel, selon les règles plancher puis le mode. */
+export function decide(options: {
+  readonly toolName: string;
+  readonly input: unknown;
+  readonly mode: ApprovalMode;
+  readonly config: Pick<ApprovalsConfig, "allowedTools" | "commandPrefixes">;
+  readonly floor: FloorVerdict;
+  readonly granted: SessionApprovals;
+}): ApprovalDecision {
+  const { toolName, input, mode, config, floor, granted } = options;
+  if (floor.kind === "deny") return { kind: "deny", reason: floor.reason };
+  const kind = riskClass(toolName);
+  if (mode === "read-only" && kind !== "read") {
+    return {
+      kind: "deny",
+      reason: mainT("approval.reason.readOnly"),
+    };
+  }
+  if (floor.kind === "human") return { kind: "ask", reason: floor.reason, floor: true };
+  if (kind === "read" || mode === "full") return { kind: "allow", by: "mode" };
+  const command = commandOf(input);
+  if (granted.tools.has(toolName)) return { kind: "allow", by: "rule" };
+  if (command !== undefined && granted.commands.has(command.trim())) {
+    return { kind: "allow", by: "rule" };
+  }
+  if (mode === "custom") {
+    if (config.allowedTools.includes(toolName)) return { kind: "allow", by: "rule" };
+    if (command !== undefined && commandAutoAllowed(command, config.commandPrefixes)) {
+      return { kind: "allow", by: "rule" };
+    }
+  }
+  // « auto » (relecteur, issue #54) demande à l'utilisateur tant que le relecteur n'existe pas.
+  return { kind: "ask", reason: REASONS[kind](), floor: false };
+}
+
+const REASONS: Record<RiskClass, () => string> = {
+  read: () => mainT("approval.class.read"),
+  write: () => mainT("approval.class.write"),
+  exec: () => mainT("approval.class.exec"),
+  network: () => mainT("approval.class.network"),
+  external: () => mainT("approval.class.external"),
+};

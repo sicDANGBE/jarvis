@@ -163,6 +163,30 @@ const en = {
   "audit.writeFailed": "The audit log could not be written. Check the disk space.",
   "audit.chainBroken": "The audit log was modified: an entry is missing or changed.",
   "audit.export.title": "Export the activity",
+  "approval.title": "Allow {tool}?\n{summary}\n{reason}",
+  "approval.once": "Allow once",
+  "approval.alwaysTool": "Always for this tool in this discussion",
+  "approval.alwaysCommand": "Always this exact command",
+  "approval.deny": "Refuse",
+  "approval.denied": "The user refused this action.",
+  "approval.noAnswer": "Nobody answered the approval request in time: the action was refused.",
+  "approval.nobody":
+    "Nobody is there to approve this action (scheduled or background run): it was refused.",
+  "approval.reason.elevation": "Jarvis never asks for elevated rights (sudo, su, pkexec).",
+  "approval.reason.jarvisFiles":
+    "Jarvis's own files (vault, configuration, log) are out of the agent's reach.",
+  "approval.reason.laterCommand": "The command touches a file that will run later.",
+  "approval.reason.ownFile": "The command runs a file the agent created in this discussion.",
+  "approval.reason.outsideHome": "Jarvis only writes in the user's home folder.",
+  "approval.reason.laterFile": "This file will run later (hook, CI, agent configuration).",
+  "approval.reason.scheduled": "A scheduled task will act later, without you.",
+  "approval.reason.secretOut": "The text sent off this computer looks like a secret.",
+  "approval.reason.readOnly": "This discussion is read only: no action is allowed.",
+  "approval.class.read": "Reading.",
+  "approval.class.write": "The tool changes files or Jarvis's state.",
+  "approval.class.exec": "The tool runs a command on this computer.",
+  "approval.class.network": "The tool reaches the network.",
+  "approval.class.external": "The tool calls an external service (MCP server or extension).",
 } as const;
 
 export type MainMessageKey = keyof typeof en;
@@ -328,6 +352,32 @@ const fr: Record<MainMessageKey, string> = {
   "audit.writeFailed": "Le journal d'audit n'a pas pu être écrit. Vérifiez l'espace disque.",
   "audit.chainBroken": "Le journal d'audit a été modifié : une entrée manque ou a changé.",
   "audit.export.title": "Exporter l'activité",
+  "approval.title": "Autoriser {tool} ?\n{summary}\n{reason}",
+  "approval.once": "Autoriser une fois",
+  "approval.alwaysTool": "Toujours pour cet outil dans cette discussion",
+  "approval.alwaysCommand": "Toujours cette commande exacte",
+  "approval.deny": "Refuser",
+  "approval.denied": "L'utilisateur a refusé cette action.",
+  "approval.noAnswer": "Personne n'a répondu à temps à la demande d'accord : l'action est refusée.",
+  "approval.nobody":
+    "Personne n'est là pour valider cette action (tâche planifiée ou en arrière-plan) : elle est refusée.",
+  "approval.reason.elevation": "Jarvis ne demande jamais d'élévation de droits (sudo, su, pkexec).",
+  "approval.reason.jarvisFiles":
+    "Les fichiers de Jarvis (coffre, configuration, journal) sont hors d'atteinte de l'agent.",
+  "approval.reason.laterCommand": "La commande touche un fichier qui s'exécutera plus tard.",
+  "approval.reason.ownFile":
+    "La commande exécute un fichier créé par l'agent dans cette discussion.",
+  "approval.reason.outsideHome": "Jarvis n'écrit que dans le dossier personnel de l'utilisateur.",
+  "approval.reason.laterFile":
+    "Ce fichier s'exécutera plus tard (hook, CI, configuration d'agent).",
+  "approval.reason.scheduled": "Une tâche planifiée agira plus tard, sans vous.",
+  "approval.reason.secretOut": "Le texte envoyé hors du poste ressemble à un secret.",
+  "approval.reason.readOnly": "La discussion est en lecture seule : aucune action n'est permise.",
+  "approval.class.read": "Lecture.",
+  "approval.class.write": "L'outil modifie des fichiers ou l'état de Jarvis.",
+  "approval.class.exec": "L'outil exécute une commande sur le poste.",
+  "approval.class.network": "L'outil accède au réseau.",
+  "approval.class.external": "L'outil appelle un service externe (serveur MCP ou extension).",
 };
 
 const CATALOGS = { en, fr } as const;

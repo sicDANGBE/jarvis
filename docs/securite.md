@@ -302,6 +302,49 @@ sont masquées. Limite : comme l'outil `bash` de Pi, le processus lancé n'est p
 passerelle réseau du process main (bac à sable des commandes : issue #55). Chaque exécution, et
 chaque refus, est noté dans le journal d'audit quand il est actif.
 
+## Validation des actions de l'agent — ✅ (issue #53)
+
+Avant chaque outil, une extension cachée de Jarvis
+([`approvals.ts`](../apps/desktop/electron/jarvis/approvals.ts),
+[`approvals-extension.ts`](../apps/desktop/electron/jarvis/approvals-extension.ts)) applique les
+règles plancher puis le mode de la discussion. Elle passe avant le coffre : une action est validée
+avant qu'un secret soit demandé.
+
+- **Classes de risque** : lecture (`read`, `grep`, `ls`…), écriture (`write`, `edit`, discussions
+  enfants, tâches planifiées), exécution (`bash`, codemode), réseau, externe (outils MCP et
+  inconnus, par défaut).
+- **Modes, par discussion** (sélecteur « Validation » sous le champ de saisie) : _Lecture seule_
+  (toute action refusée), _Demander_ (défaut : une demande pour chaque action qui n'est pas une
+  lecture), _Personnalisé_ (Demander, sauf `allowedTools` et `commandPrefixes` de l'agence),
+  _Approbation automatique_ (relecteur, issue #54 ; en attendant, Jarvis demande), _Accès complet_
+  (rien n'est demandé, sauf les règles plancher). L'agence fixe le mode par défaut, les modes
+  proposés et peut verrouiller le choix (bloc `approvals`) ; le process main refuse tout autre
+  mode.
+- **Demande d'accord** : dans l'application (boîte d'extension de Pi), avec l'outil, la commande et
+  le dossier, ou le fichier, et la raison. _Autoriser une fois_, _Toujours pour cet outil dans
+  cette discussion_, _Toujours cette commande exacte_, _Refuser_. Un refus renvoie sa raison à
+  l'agent. Sans réponse en 5 minutes, ou sans interface, l'action est refusée : une tâche planifiée
+  n'attend jamais indéfiniment.
+- **Préfixes de commande** : une commande avec substitution ou redirection (`` ` ``, `$`, `<`, `>`)
+  n'est jamais couverte ; une commande composée (`&&`, `||`, `;`, `|`) l'est seulement si chaque
+  partie l'est ; les lanceurs indirects (`env`, `xargs`, `ssh`, `docker`, `npx`, `sh`, `python`…)
+  et les drapeaux `-exec`, `-delete`, `-c` ne le sont jamais.
+- **Règles plancher, quel que soit le mode** : refus absolu des fichiers de Jarvis
+  (`~/.config/Jarvis` : coffre, identifiants, configuration, traces, journal), écrits ou cités dans
+  une commande ; refus de `sudo`, `su`, `pkexec`, `doas` ; refus d'écrire hors du dossier personnel
+  (et du dossier temporaire du système). Un humain décide toujours pour les fichiers exécutés plus
+  tard (hooks et configuration git, CI, `.envrc`, `.npmrc`, `.vscode/tasks.json`, `AGENTS.md`,
+  `CLAUDE.md`, extensions et compétences…), les tâches planifiées, l'envoi hors du poste d'un texte
+  qui ressemble à un secret, et l'exécution d'un fichier que l'agent a écrit dans la discussion.
+- **Journal** : chaque décision (accordée, refusée, par l'utilisateur, une autorisation
+  enregistrée ou automatiquement) et chaque changement de mode vont au journal d'audit (#31).
+
+Limites : la détection d'un fichier cité dans une commande reste textuelle (une commande qui
+reconstruit un chemin peut y échapper) ; le bac à sable des commandes (#55) complétera ces règles.
+Les tests du harnais lancent l'application en _Accès complet_
+(`JARVIS_APPROVAL_DEFAULT_MODE=full`, build non empaqueté seulement), les règles plancher restant
+actives.
+
 ## Journal d'audit — ✅ (issue #31, décision D12)
 
 Désactivé par défaut ; seule la configuration de l'agence l'active (bloc `audit` de

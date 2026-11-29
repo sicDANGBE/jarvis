@@ -7,6 +7,7 @@ import type {
 } from "../contracts/app-config";
 import type { AboutInfo, UsageReport } from "../contracts/account";
 import type { AuditEvent, AuditQuery, AuditState } from "../contracts/audit";
+import type { ApprovalMode, ApprovalModeState } from "../contracts/approvals";
 import type { AuthState } from "../contracts/auth";
 import type { SideConversationView } from "../contracts/side-conversation";
 import type { RunCommandResult } from "../contracts/run-command";
@@ -211,6 +212,10 @@ contextBridge.exposeInMainWorld("piApp", {
   getAboutInfo: () => ipcRenderer.invoke(desktopIpc.getAboutInfo) as Promise<AboutInfo>,
   takeReleaseNotice: () => ipcRenderer.invoke(desktopIpc.takeReleaseNotice) as Promise<boolean>,
   getAuditState: () => ipcRenderer.invoke(desktopIpc.getAuditState) as Promise<AuditState>,
+  getApprovalMode: (target: WorkspaceSessionTarget) =>
+    ipcRenderer.invoke(desktopIpc.getApprovalMode, target) as Promise<ApprovalModeState>,
+  setApprovalMode: (target: WorkspaceSessionTarget, mode: ApprovalMode) =>
+    ipcRenderer.invoke(desktopIpc.setApprovalMode, target, mode) as Promise<ApprovalModeState>,
   queryAudit: (query: AuditQuery) =>
     ipcRenderer.invoke(desktopIpc.queryAudit, query) as Promise<readonly AuditEvent[]>,
   exportAudit: (query: AuditQuery, format: "jsonl" | "csv") =>

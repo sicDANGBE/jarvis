@@ -73,7 +73,8 @@ rester.
 - Lancer depuis `apps/desktop` avec un affichage : `DISPLAY=:99 PI_APP_TEST_LANE=core
 PI_APP_REAL_AUTH=0 PI_APP_TEST_MODE=background pnpm --dir ../.. exec playwright test -c
 apps/desktop/playwright.config.ts tests/core/<fichier>.spec.ts --trace off`.
-- Le harnais (`tests/helpers/electron-app.ts`) force l'anglais (`JARVIS_UI_LOCALE=en`) et autorise
+- Le harnais (`tests/helpers/electron-app.ts`) lance en accès complet (`JARVIS_APPROVAL_DEFAULT_MODE=full`,
+  règles plancher actives ; surcharger par `envOverrides` pour tester les demandes d'accord), force l'anglais (`JARVIS_UI_LOCALE=en`) et autorise
   root (`JARVIS_ALLOW_ROOT_FOR_TESTS=1`) ; un test qui vérifie le français retire la première
   variable via `envOverrides`.
 - Sous Linux/Xvfb, 13 tests e2e échouent déjà sur le code d'origine (notifications macOS,

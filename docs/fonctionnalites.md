@@ -75,6 +75,14 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 
 ## Conversation
 
+> **Validation des actions (issue #53).** Sous le champ de saisie, « Validation » choisit le mode de
+> la discussion : Lecture seule, Demander (défaut), Personnalisé, Approbation automatique, Accès
+> complet. En « Demander », chaque action qui n'est pas une lecture (commande, écriture, outil MCP)
+> attend votre accord : une fois, toujours pour cet outil dans la discussion, toujours cette
+> commande exacte, ou refus (l'agent voit pourquoi). Certaines actions sont toujours refusées
+> (fichiers de Jarvis, `sudo`) ou toujours demandées (hooks git, CI, `AGENTS.md`, tâches
+> planifiées), quel que soit le mode.
+
 > **Repères de navigation (issue #24).** À partir de deux messages, un trait par message de
 > l'utilisateur s'affiche à droite du fil, à la hauteur où se trouve ce message. Au survol : le
 > début du message et les statistiques du tour (modèle, durée jusqu'à la dernière réponse, jetons

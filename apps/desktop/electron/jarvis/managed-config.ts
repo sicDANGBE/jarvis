@@ -5,6 +5,7 @@
  * La signature porte sur les octets exacts du payload décodé.
  * Règle de sûreté : un bundle invalide, mal signé ou expiré n'écrase jamais le dernier bundle valide.
  */
+import { APPROVAL_MODES, isApprovalMode, type ApprovalsConfig } from "../../contracts/approvals";
 import type { AuditConfig } from "../../contracts/audit";
 import { parseAgencySettings, type AgencySettings } from "./managed-settings";
 import { createModelAllowList, parseModelRef } from "./model-policy";
@@ -41,6 +42,8 @@ export interface ManagedConfigBundle {
   readonly traces?: { readonly url: string };
   /** Journal d'audit (issue #31) ; absent : désactivé. */
   readonly audit?: AuditConfig;
+  /** Validation des actions de l'agent (issue #53) ; absent : « demander », modifiable. */
+  readonly approvals?: ApprovalsConfig;
   /** Fournisseurs d'identité OIDC (issue #16) : sans eux, pas d'écran de connexion. */
   readonly auth?: {
     readonly providers: readonly OidcProviderConfig[];
@@ -233,6 +236,35 @@ function parseAuth(value: unknown): {
   return { providers, ...(destinations ? { destinations } : {}) };
 }
 
+export const DEFAULT_APPROVALS: ApprovalsConfig = {
+  defaultMode: "ask",
+  locked: false,
+  offeredModes: APPROVAL_MODES,
+  allowedTools: [],
+  commandPrefixes: [],
+};
+
+function parseApprovals(value: unknown): ApprovalsConfig {
+  if (!isRecord(value)) fail("approvals doit être un objet");
+  const defaultMode = value.defaultMode ?? "ask";
+  if (!isApprovalMode(defaultMode)) fail(`approvals.defaultMode : ${APPROVAL_MODES.join(", ")}`);
+  const offered =
+    value.offeredModes === undefined
+      ? [...APPROVAL_MODES]
+      : stringArray(value.offeredModes, "approvals.offeredModes");
+  if (!offered.every(isApprovalMode)) fail(`approvals.offeredModes : ${APPROVAL_MODES.join(", ")}`);
+  const offeredModes = offered.filter(isApprovalMode);
+  if (!offeredModes.includes(defaultMode))
+    fail("approvals.defaultMode doit figurer dans offeredModes");
+  return {
+    defaultMode,
+    locked: value.locked === true,
+    offeredModes,
+    allowedTools: stringArray(value.allowedTools ?? [], "approvals.allowedTools"),
+    commandPrefixes: stringArray(value.commandPrefixes ?? [], "approvals.commandPrefixes"),
+  };
+}
+
 function parseAudit(value: unknown): AuditConfig {
   if (!isRecord(value)) fail("audit doit être un objet");
   const content = value.content ?? "none";
@@ -305,8 +337,10 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
   }
   const auth = raw.auth === undefined ? undefined : parseAuth(raw.auth);
   const audit = raw.audit === undefined ? undefined : parseAudit(raw.audit);
+  const approvals = raw.approvals === undefined ? undefined : parseApprovals(raw.approvals);
   return {
     ...bundle,
+    ...(approvals ? { approvals } : {}),
     ...(audit ? { audit } : {}),
     ...(auth ? { auth } : {}),
     ...(traces ? { traces } : {}),

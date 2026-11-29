@@ -323,6 +323,46 @@
         }
       },
       "required": ["enabled"]
+    },
+    "approvals": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Validation des actions de l'agent (outils, commandes). Sans ce bloc : mode « ask » (demander), modifiable par l'utilisateur. Les règles plancher (fichiers de Jarvis, sudo, fichiers exécutés plus tard…) s'appliquent toujours.",
+      "properties": {
+        "defaultMode": {
+          "enum": ["read-only", "ask", "custom", "auto", "full"],
+          "default": "ask",
+          "description": "Mode d'une nouvelle discussion. read-only : aucune action ; ask : une demande d'accord pour chaque action conséquente ; custom : ask, sauf allowedTools et commandPrefixes ; auto : relecteur automatique (en attendant, demande) ; full : rien n'est demandé, sauf les règles plancher."
+        },
+        "locked": {
+          "type": "boolean",
+          "default": false,
+          "description": "Vrai : l'utilisateur ne peut pas changer de mode."
+        },
+        "offeredModes": {
+          "type": "array",
+          "items": {
+            "enum": ["read-only", "ask", "custom", "auto", "full"]
+          },
+          "description": "Modes proposés à l'utilisateur ; tous par défaut."
+        },
+        "allowedTools": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Mode custom : outils autorisés sans demander (par exemple mcp__docs__search)."
+        },
+        "commandPrefixes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Mode custom : préfixes de commande autorisés sans demander (\"git status\", \"ls\"). Jamais pour une commande avec substitution, redirection ou lanceur indirect."
+        }
+      }
     }
   },
   "$defs": {
