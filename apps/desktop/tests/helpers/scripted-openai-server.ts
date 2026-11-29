@@ -11,6 +11,8 @@ export interface ScriptedChatRequest {
   readonly toolNames: readonly string[];
   /** The request's Authorization header, to check which key the provider received. */
   readonly authorization?: string;
+  /** Every request header, lower-cased names. */
+  readonly headers: Readonly<Record<string, string | string[] | undefined>>;
 }
 
 /** One model reply: plain text, or a single tool call that pi runs before asking again. */
@@ -52,6 +54,7 @@ export async function startScriptedOpenAiServer(
           tool.function?.name ? [tool.function.name] : [],
         ),
         ...(request.headers.authorization ? { authorization: request.headers.authorization } : {}),
+        headers: { ...request.headers },
       };
       requests.push(scripted);
       const next = reply(scripted);

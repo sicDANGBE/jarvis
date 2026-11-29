@@ -350,9 +350,17 @@ poste ; voir [exploitation.md](exploitation.md).
   fournisseur ; une session expirée ou révoquée ramène à l'écran de connexion ;
 - l'interface ne reçoit que l'état de connexion et l'utilisateur (nom, rôles), jamais un jeton.
 
-Sans `auth`, une version de développement simule un administrateur (décision D1). Le jeton
-d'accès servira à authentifier les appels vers l'agence (LiteLLM, serveur de configuration,
-issue #18). Tests : [`jarvis-oidc.spec.ts`](../apps/desktop/tests/unit/jarvis-oidc.spec.ts)
+Sans `auth`, une version de développement simule un administrateur (décision D1).
+
+**Appels de l'agent vers l'agence (issue #18).** L'extension cachée `jarvis-request-auth`
+([`request-auth.ts`](../apps/desktop/electron/jarvis/request-auth.ts)) ajoute, à chaque requête de
+l'agent vers un modèle dont l'adresse correspond à une destination de `auth.destinations`, le
+jeton d'accès de l'utilisateur connecté (`Authorization: Bearer …`, à la place d'une clé d'API) et
+les en-têtes configurés (`{username}`, `{email}` remplacés). Le jeton est celui de la session,
+renouvelé avant expiration. Aucune autre destination ne le reçoit ; un en-tête ne peut pas
+contenir de retour à la ligne. Limite : la génération automatique du titre des discussions passe
+par une session de Pi sans extensions, sans ces en-têtes ; si la passerelle les exige, le titre
+retombe sur le premier message. Tests : [`jarvis-oidc.spec.ts`](../apps/desktop/tests/unit/jarvis-oidc.spec.ts)
 (validation des jetons, et parcours complet contre le Keycloak de développement quand il tourne)
 et [`oidc-sign-in.spec.ts`](../apps/desktop/tests/core/oidc-sign-in.spec.ts) (application réelle).
 

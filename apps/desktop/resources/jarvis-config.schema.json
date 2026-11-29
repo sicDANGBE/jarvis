@@ -219,6 +219,39 @@
               }
             }
           }
+        },
+        "destinations": {
+          "type": "array",
+          "default": [],
+          "description": "Destinations des appels de l'agent (passerelle LiteLLM, outils internes) qui reçoivent le jeton de l'utilisateur connecté et des en-têtes. Aucune autre destination ne reçoit le jeton.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["hosts"],
+            "properties": {
+              "hosts": {
+                "type": "array",
+                "minItems": 1,
+                "items": {
+                  "type": "string",
+                  "pattern": "^[^/@\\s]+$"
+                },
+                "description": "Hôtes concernés : \"hote\", \"*.domaine\", \"hote:port\"."
+              },
+              "bearer": {
+                "type": "boolean",
+                "default": false,
+                "description": "Ajoute Authorization: Bearer <jeton d'accès> (renouvelé automatiquement)."
+              },
+              "headers": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "string"
+                },
+                "description": "En-têtes ajoutés ; {username} et {email} sont remplacés par ceux de l'utilisateur."
+              }
+            }
+          }
         }
       }
     },

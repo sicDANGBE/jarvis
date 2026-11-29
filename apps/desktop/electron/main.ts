@@ -41,6 +41,7 @@ import {
 import { CONFIG_SCHEMA_FILE, installConfigSchema } from "./jarvis/config-schema";
 import { SecretGrants } from "./jarvis/secret-grants";
 import { AuthSession } from "./jarvis/auth-session";
+import { createRequestAuthExtension } from "./jarvis/request-auth";
 import type { AuthState } from "../contracts/auth";
 import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
 import { createSafeStorageCipher, type SecretCipher } from "./jarvis/secret-vault";
@@ -1499,7 +1500,18 @@ app
       isModelAllowed: modelAllowed,
       ...(credentialStore ? { credentialStore } : {}),
       // Secrets in tools (issue #14): always loaded, never listed, so masking cannot be turned off.
-      hiddenExtensions: [{ name: "jarvis-secrets", factory: secretsExtension }],
+      hiddenExtensions: [
+        { name: "jarvis-secrets", factory: secretsExtension },
+        // The signed-in user's token and configured headers on agency calls (issue #18).
+        {
+          name: "jarvis-request-auth",
+          factory: createRequestAuthExtension({
+            rules: () => agencyConfig?.auth?.destinations ?? [],
+            accessToken: () => authSession?.currentAccessToken(),
+            user: () => currentUser(),
+          }),
+        },
+      ],
       builtinExtensions: [
         {
           name: "jarvis-thread-orchestration",

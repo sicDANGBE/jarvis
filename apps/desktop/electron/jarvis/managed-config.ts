@@ -8,6 +8,7 @@
 import { parseAgencySettings, type AgencySettings } from "./managed-settings";
 import { createModelAllowList, parseModelRef } from "./model-policy";
 import type { OidcProviderConfig } from "./oidc";
+import type { RequestAuthRule } from "./request-auth";
 import { createPublicKey, verify } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
@@ -38,7 +39,11 @@ export interface ManagedConfigBundle {
   /** Serveur de traces des requêtes Internet (issue #42). */
   readonly traces?: { readonly url: string };
   /** Fournisseurs d'identité OIDC (issue #16) : sans eux, pas d'écran de connexion. */
-  readonly auth?: { readonly providers: readonly OidcProviderConfig[] };
+  readonly auth?: {
+    readonly providers: readonly OidcProviderConfig[];
+    /** Destinations des appels de l'agent qui reçoivent le jeton et des en-têtes (issue #18). */
+    readonly destinations?: readonly RequestAuthRule[];
+  };
 }
 
 export interface ManagedLlmModel {
@@ -156,7 +161,40 @@ function parseLlm(value: unknown): ManagedLlm {
   };
 }
 
-function parseAuth(value: unknown): { providers: OidcProviderConfig[] } {
+function parseDestinations(value: unknown): RequestAuthRule[] {
+  if (!Array.isArray(value)) fail("auth.destinations doit être une liste");
+  return value.map((entry: unknown, index): RequestAuthRule => {
+    const at = `auth.destinations[${index}]`;
+    if (!isRecord(entry)) fail(`${at} doit être un objet`);
+    const hosts = stringArray(entry.hosts, `${at}.hosts`);
+    if (hosts.length === 0) fail(`${at}.hosts doit lister au moins un hôte`);
+    if (entry.bearer !== undefined && typeof entry.bearer !== "boolean") {
+      fail(`${at}.bearer doit être un booléen`);
+    }
+    let headers: Record<string, string> | undefined;
+    if (entry.headers !== undefined) {
+      if (!isRecord(entry.headers)) fail(`${at}.headers doit être un objet`);
+      headers = {};
+      for (const [name, headerValue] of Object.entries(entry.headers)) {
+        if (!/^[A-Za-z0-9-]{1,64}$/.test(name) || typeof headerValue !== "string") {
+          fail(`${at}.headers.${name} : nom d'en-tête ou valeur invalide`);
+        }
+        if (/[\r\n]/.test(headerValue)) fail(`${at}.headers.${name} : retour à la ligne interdit`);
+        headers[name] = headerValue;
+      }
+    }
+    return {
+      hosts,
+      ...(entry.bearer === true ? { bearer: true } : {}),
+      ...(headers ? { headers } : {}),
+    };
+  });
+}
+
+function parseAuth(value: unknown): {
+  providers: OidcProviderConfig[];
+  destinations?: RequestAuthRule[];
+} {
   if (!isRecord(value) || !Array.isArray(value.providers) || value.providers.length === 0) {
     fail("auth.providers doit lister au moins un fournisseur");
   }
@@ -187,7 +225,9 @@ function parseAuth(value: unknown): { providers: OidcProviderConfig[] } {
       ...(typeof adminRole === "string" ? { adminRole } : {}),
     };
   });
-  return { providers };
+  const destinations =
+    value.destinations === undefined ? undefined : parseDestinations(value.destinations);
+  return { providers, ...(destinations ? { destinations } : {}) };
 }
 
 export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
