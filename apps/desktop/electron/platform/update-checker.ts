@@ -1,3 +1,4 @@
+import { mainT } from "../i18n/main-messages";
 import { app, net, Notification, shell } from "electron";
 import { RELEASE_API_URL, RELEASES_PAGE_URL } from "./release-source";
 
@@ -38,8 +39,8 @@ export function showUpdateNotification(
     return;
   }
   const notification = new Notification({
-    title: "Jarvis Release Available",
-    body: `Version ${latestVersion} is available (you have ${currentVersion}). Click to view the release.`,
+    title: mainT("update.notification.title"),
+    body: mainT("update.notification.body", { latest: latestVersion, current: currentVersion }),
   });
   notification.on("click", () => {
     void openReleasesPage(releaseUrl).catch((error: unknown) => {

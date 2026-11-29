@@ -42,6 +42,7 @@ import { CONFIG_SCHEMA_FILE, installConfigSchema } from "./jarvis/config-schema"
 import { SecretGrants } from "./jarvis/secret-grants";
 import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
 import { createSafeStorageCipher, type SecretCipher } from "./jarvis/secret-vault";
+import { mainT, setMainLocale } from "./i18n/main-messages";
 import { TEST_ONLY_CIPHER } from "./jarvis/vault-service";
 import { createSecretsExtension, type SecretUseRequest } from "./jarvis/secrets-extension";
 import type { SecretGrantAnswer } from "../contracts/vault";
@@ -438,7 +439,7 @@ function openMcpSignInUrl(url: string): void {
   }
   shell.openExternal(parsed.toString()).catch((error: unknown) => {
     console.error(`Failed to open an MCP sign-in URL on ${parsed.origin}`, error);
-    showMcpSignInUrl(parsed.toString(), "Jarvis could not open your browser.");
+    showMcpSignInUrl(parsed.toString(), mainT("dialog.mcpLink.browserFailed"));
   });
 }
 
@@ -448,9 +449,9 @@ function showMcpSignInUrl(url: string, reason: string): void {
   const options: MessageBoxOptions = {
     type: "warning",
     title: "Jarvis",
-    message: "Open this MCP sign-in link yourself",
-    detail: `${reason} Check the link before you open it:\n\n${url}`,
-    buttons: ["Copy link", "Close"],
+    message: mainT("dialog.mcpLink.message"),
+    detail: mainT("dialog.mcpLink.detail", { reason, url }),
+    buttons: [mainT("dialog.mcpLink.copy"), mainT("dialog.close")],
     defaultId: 0,
     cancelId: 1,
   };
@@ -815,11 +816,11 @@ async function pickWorkspacePathViaDialog(
   const result = window
     ? await dialog.showOpenDialog(window, {
         properties: ["openDirectory"],
-        title: "Open workspace folder",
+        title: mainT("dialog.openFolder.title"),
       })
     : await dialog.showOpenDialog({
         properties: ["openDirectory"],
-        title: "Open workspace folder",
+        title: mainT("dialog.openFolder.title"),
       });
   if (result.canceled || result.filePaths.length === 0) {
     return undefined;
@@ -871,11 +872,13 @@ async function runManualUpdateCheck(): Promise<void> {
       const choice = await showDialog({
         type: "info",
         title: "Jarvis",
-        message: `Version ${result.latestVersion} is available.`,
-        detail: `You have ${result.currentVersion}. Update source: sicDANGBE/jarvis.`,
+        message: mainT("update.available.message", { latest: result.latestVersion }),
+        detail: mainT("update.available.detail", { current: result.currentVersion }),
         buttons: [
-          process.platform === "win32" && app.isPackaged ? "Prepare update" : "Download",
-          "Later",
+          process.platform === "win32" && app.isPackaged
+            ? mainT("update.prepare")
+            : mainT("update.download"),
+          mainT("dialog.later"),
         ],
         defaultId: 0,
         cancelId: 1,
@@ -887,11 +890,10 @@ async function runManualUpdateCheck(): Promise<void> {
           const plan = await prepareWindowsForkUpdate(result.latestVersion);
           const choice = await showDialog({
             type: "info",
-            title: "Jarvis update ready",
-            message: `Install version ${result.latestVersion} and restart?`,
-            detail:
-              "The download has been verified. Your previous application will be retained. Sessions and model credentials remain in their existing locations.",
-            buttons: ["Install and restart", "Later"],
+            title: mainT("update.ready.title"),
+            message: mainT("update.ready.message", { latest: result.latestVersion }),
+            detail: mainT("update.ready.detail"),
+            buttons: [mainT("update.install"), mainT("dialog.later")],
             defaultId: 1,
             cancelId: 1,
           });
@@ -923,8 +925,9 @@ async function runManualUpdateCheck(): Promise<void> {
       await showDialog({
         type: "info",
         title: "Jarvis",
-        message: `You're up to date on version ${result.currentVersion}.`,
-        buttons: ["OK"],
+        message: mainT("update.upToDate"),
+        detail: mainT("update.upToDate.detail", { current: result.currentVersion }),
+        buttons: [mainT("dialog.ok")],
       });
       return;
     }
@@ -932,18 +935,18 @@ async function runManualUpdateCheck(): Promise<void> {
     await showDialog({
       type: "warning",
       title: "Jarvis",
-      message: "Could not check for updates right now.",
+      message: mainT("update.checkFailed"),
       detail: result.message,
-      buttons: ["OK"],
+      buttons: [mainT("dialog.ok")],
     });
   } catch (error) {
     console.error("jarvis: manual update check failed:", error);
     await showDialog({
       type: "warning",
       title: "Jarvis",
-      message: "Could not check for updates right now.",
+      message: mainT("update.checkFailed"),
       detail: error instanceof Error ? error.message : String(error),
-      buttons: ["OK"],
+      buttons: [mainT("dialog.ok")],
     }).catch(() => undefined);
   } finally {
     updateInProgress = false;
@@ -951,18 +954,46 @@ async function runManualUpdateCheck(): Promise<void> {
 }
 
 function installApplicationMenu(): void {
+  const editMenu: MenuItemConstructorOptions = {
+    label: mainT("menu.edit"),
+    submenu: [
+      { role: "undo", label: mainT("menu.undo") },
+      { role: "redo", label: mainT("menu.redo") },
+      { type: "separator" },
+      { role: "cut", label: mainT("menu.cut") },
+      { role: "copy", label: mainT("menu.copy") },
+      { role: "paste", label: mainT("menu.paste") },
+      { role: "selectAll", label: mainT("menu.selectAll") },
+    ],
+  };
+  const zoomItems: MenuItemConstructorOptions[] = [
+    { role: "resetZoom", label: mainT("menu.resetZoom") },
+    { role: "zoomIn", label: mainT("menu.zoomIn") },
+    { role: "zoomOut", label: mainT("menu.zoomOut") },
+    { type: "separator" },
+    { role: "togglefullscreen", label: mainT("menu.fullscreen") },
+  ];
   if (process.platform !== "darwin") {
     Menu.setApplicationMenu(
       Menu.buildFromTemplate([
-        { label: "File", submenu: [{ role: "quit" }] },
-        { role: "editMenu" },
-        { role: "viewMenu" },
+        { label: mainT("menu.file"), submenu: [{ role: "quit", label: mainT("menu.quit") }] },
+        editMenu,
         {
-          label: "Help",
+          label: mainT("menu.view"),
+          submenu: [
+            { role: "reload", label: mainT("menu.reload") },
+            { role: "forceReload", label: mainT("menu.forceReload") },
+            { role: "toggleDevTools", label: mainT("menu.devTools") },
+            { type: "separator" },
+            ...zoomItems,
+          ],
+        },
+        {
+          label: mainT("menu.help"),
           submenu: [
             {
               id: CHECK_FOR_UPDATES_MENU_ITEM_ID,
-              label: "Check for Fork Updates…",
+              label: mainT("menu.checkForUpdates"),
               click: () => {
                 void runManualUpdateCheck().catch(console.error);
               },
@@ -982,7 +1013,7 @@ function installApplicationMenu(): void {
         { type: "separator" },
         {
           id: CHECK_FOR_UPDATES_MENU_ITEM_ID,
-          label: "Check for Updates…",
+          label: mainT("menu.checkForUpdates"),
           click: () => {
             void runManualUpdateCheck().catch((error: unknown) => {
               console.error("[main] runManualUpdateCheck failed", error);
@@ -996,14 +1027,14 @@ function installApplicationMenu(): void {
         { role: "hideOthers" },
         { role: "unhide" },
         { type: "separator" },
-        { role: "quit" },
+        { role: "quit", label: mainT("menu.quit") },
       ],
     },
     {
-      label: "File",
+      label: mainT("menu.file"),
       submenu: [
         {
-          label: "New Thread",
+          label: mainT("menu.newThread"),
           accelerator: "CommandOrControl+N",
           click: () => {
             const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
@@ -1012,7 +1043,7 @@ function installApplicationMenu(): void {
         },
         {
           id: NEW_WINDOW_MENU_ITEM_ID,
-          label: "New Window",
+          label: mainT("menu.newWindow"),
           accelerator: "CommandOrControl+Shift+N",
           click: () => {
             createAppWindow(windowOwner.foregroundView());
@@ -1021,7 +1052,7 @@ function installApplicationMenu(): void {
         { type: "separator" },
         {
           id: OPEN_FOLDER_MENU_ITEM_ID,
-          label: "Open Folder…",
+          label: mainT("menu.openFolder"),
           accelerator: "Command+O",
           click: () => {
             void pickWorkspaceViaDialog(mainWindow).catch((error: unknown) => {
@@ -1030,30 +1061,26 @@ function installApplicationMenu(): void {
           },
         },
         { type: "separator" },
-        { role: "close" },
+        { role: "close", label: mainT("menu.closeWindow") },
       ],
     },
-    { role: "editMenu" },
+    editMenu,
     {
-      label: "View",
+      label: mainT("menu.view"),
       submenu: [
         // Cmd+R toggles Review and Shift+Cmd+R renames the thread, so neither
         // reload has a shortcut.
         {
-          label: "Reload",
+          label: mainT("menu.reload"),
           click: () => BrowserWindow.getFocusedWindow()?.webContents.reload(),
         },
         {
-          label: "Force Reload",
+          label: mainT("menu.forceReload"),
           click: () => BrowserWindow.getFocusedWindow()?.webContents.reloadIgnoringCache(),
         },
-        { role: "toggleDevTools" },
+        { role: "toggleDevTools", label: mainT("menu.devTools") },
         { type: "separator" },
-        { role: "resetZoom" },
-        { role: "zoomIn" },
-        { role: "zoomOut" },
-        { type: "separator" },
-        { role: "togglefullscreen" },
+        ...zoomItems,
       ],
     },
     { role: "windowMenu" },
@@ -1217,7 +1244,7 @@ if (localConfig.status === "invalid") {
       dialog.showMessageBox({
         type: "warning",
         title: "Jarvis",
-        message: "La configuration locale est invalide et a été ignorée.",
+        message: mainT("dialog.localConfigInvalid"),
         detail: `${localConfig.path}\n\n${localConfig.error}`,
       }),
     )
@@ -1234,16 +1261,13 @@ async function askSecretUse(request: SecretUseRequest): Promise<SecretGrantAnswe
   const options: Electron.MessageBoxOptions = {
     type: "question",
     title: "Jarvis",
-    message: `L'agent veut utiliser le secret « ${request.secret} ».`,
-    detail:
-      `Outil : ${request.toolName}\nProjet : ${request.projectPath}\n\n` +
-      "La valeur sera placée dans l'outil au moment de l'exécuter : l'agent ne la voit pas, " +
-      "et elle est masquée dans les résultats.",
+    message: mainT("secret.message", { secret: request.secret }),
+    detail: mainT("secret.detail", { tool: request.toolName, project: request.projectPath }),
     buttons: [
-      "Refuser",
-      "Autoriser une fois",
-      "Autoriser pour cette discussion",
-      "Autoriser pour ce projet",
+      mainT("secret.deny"),
+      mainT("secret.once"),
+      mainT("secret.session"),
+      mainT("secret.project"),
     ],
     defaultId: 0,
     cancelId: 0,
@@ -1617,6 +1641,9 @@ app
         managedSettings,
         vault: vaultService,
         appConfig: appConfigCapability,
+        setUiLocale: (locale) => {
+          if (setMainLocale(locale)) installApplicationMenu();
+        },
         ping: () =>
           devReloadMarkersEnabled
             ? `Jarvis desktop ready:${MAIN_DEV_RELOAD_MARKER}`
@@ -1659,11 +1686,11 @@ app
           const result = parent
             ? await dialog.showOpenDialog(parent, {
                 properties: ["openFile", "multiSelections"],
-                title: "Attach files",
+                title: mainT("dialog.attachFiles.title"),
               })
             : await dialog.showOpenDialog({
                 properties: ["openFile", "multiSelections"],
-                title: "Attach files",
+                title: mainT("dialog.attachFiles.title"),
               });
           if (result.canceled || result.filePaths.length === 0) {
             return undefined;

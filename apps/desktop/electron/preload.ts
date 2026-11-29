@@ -196,6 +196,8 @@ contextBridge.exposeInMainWorld("piApp", {
   saveAppConfig: (text: string) =>
     ipcRenderer.invoke(desktopIpc.saveAppConfig, text) as Promise<AppConfigState>,
   restartApp: () => ipcRenderer.invoke(desktopIpc.restartApp) as Promise<void>,
+  setUiLocale: (locale: string) =>
+    ipcRenderer.invoke(desktopIpc.setUiLocale, locale) as Promise<void>,
   getCurrentUser: () =>
     ipcRenderer.invoke(desktopIpc.getCurrentUser) as Promise<DesktopUser | undefined>,
   getNetworkActivity: () =>

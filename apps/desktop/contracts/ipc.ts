@@ -131,6 +131,7 @@ export const desktopIpc = {
   checkAppConfig: "jarvis:check-app-config",
   saveAppConfig: "jarvis:save-app-config",
   restartApp: "jarvis:restart-app",
+  setUiLocale: "jarvis:set-ui-locale",
   getNetworkActivity: "jarvis:get-network-activity",
   extensionViewOpenFile: "jarvis:extension-view-open-file",
   listExtensionViews: "jarvis:list-extension-views",
@@ -778,6 +779,8 @@ export interface PiDesktopApi {
   saveAppConfig(text: string): Promise<AppConfigState>;
   /** Restarts Jarvis so a saved configuration applies. */
   restartApp(): Promise<void>;
+  /** The language the renderer shows, for native dialogs, notifications and menus (issue #9). */
+  setUiLocale(locale: string): Promise<void>;
   onNetworkActivity(listener: NetworkActivityListener): () => void;
   getSelectedTranscript(): Promise<SelectedTranscriptRecord | null>;
   onSelectedTranscriptChanged(listener: PiDesktopSelectedTranscriptListener): () => void;

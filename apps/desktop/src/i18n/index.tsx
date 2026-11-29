@@ -104,6 +104,8 @@ export function I18nProvider({
     document.documentElement.lang = locale;
     // RTL locales set `dir` in the registry; everything else stays left-to-right.
     document.documentElement.dir = textDirectionFor(locale);
+    // Native dialogs, notifications and menus follow the language shown here (issue #9).
+    window.piApp?.setUiLocale?.(locale)?.catch(() => undefined);
   }, [locale]);
 
   const value = useMemo<I18nContextValue>(

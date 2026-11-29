@@ -210,6 +210,7 @@ export interface DesktopIpcCapabilities {
     save(text: string): AppConfigState;
     restart(): void;
   };
+  readonly setUiLocale: (locale: string) => void;
   readonly theme: ThemeManager;
   readonly editors: EditorService;
   readonly openExternal: (url: string) => Promise<void>;
@@ -372,6 +373,11 @@ export function registerDesktopIpc({
     windows.windowForSender(event.sender);
     if (typeof text !== "string") throw new Error("Invalid configuration text");
     return capabilities.appConfig.save(text);
+  });
+  ipcMain.handle(desktopIpc.setUiLocale, (event, locale: unknown) => {
+    windows.windowForSender(event.sender);
+    if (typeof locale !== "string" || locale.length > 35) throw new Error("Invalid locale");
+    capabilities.setUiLocale(locale);
   });
   ipcMain.handle(desktopIpc.restartApp, (event) => {
     windows.windowForSender(event.sender);
