@@ -307,8 +307,15 @@ catalogue ([`@jarvis/catalogs`](../packages/catalogs)), définir l'héritage des
 **Précisions (2026-11-26).** Ces points remplacent la première version de cette décision, qui
 permettait des discussions rattachées directement à un projet.
 
-**À préciser.** Ce que recouvrent les « droits » d'un projet (outils autorisés, secrets, modèles,
-partage entre utilisateurs ?). Un même dossier peut-il appartenir à plusieurs projets ?
+**Mise en œuvre (2026-11-29, issues #19 et #20).** Un dossier appartient **au plus à un projet**
+(le rattacher à un autre l'y déplace) : l'héritage reste ainsi sans ambiguïté. Les projets sont
+gardés dans l'état de l'application, avec la liste de leurs dossiers ; supprimer un projet garde
+ses dossiers et leurs discussions. Héritage des secrets : une autorisation « pour ce projet »
+vaut pour tous les dossiers du projet (clé `projet:<id>`), et pour le seul dossier quand il n'est
+dans aucun projet. La barre latérale trie par date, par dossier ou par projet.
+
+**À préciser.** Ce que recouvrent les autres « droits » d'un projet (outils autorisés, modèles,
+partage entre utilisateurs ?).
 
 ## D11 — Conversations annexes
 

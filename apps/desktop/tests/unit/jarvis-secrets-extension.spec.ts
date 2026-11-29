@@ -20,7 +20,7 @@ const plainCipher = {
   decrypt: (data: Buffer) => data.toString(),
 };
 
-async function setup(answers: SecretGrantAnswer[] = []) {
+async function setup(answers: SecretGrantAnswer[] = [], projectKey?: (cwd: string) => string) {
   const dir = mkdtempSync(join(tmpdir(), "jarvis-secrets-"));
   const vault = new SecretVault(join(dir, "vault.json"), plainCipher);
   await vault.load();
@@ -31,6 +31,7 @@ async function setup(answers: SecretGrantAnswer[] = []) {
   const factory = createSecretsExtension({
     vault: () => Promise.resolve(vault),
     grants,
+    ...(projectKey ? { projectKey } : {}),
     ask: (request) => {
       asked.push(request);
       return Promise.resolve(answers.shift() ?? "deny");
@@ -87,6 +88,15 @@ test.describe("secrets dans les outils", () => {
     ]);
     grants.revoke("token", "project", "/projets/site");
     expect(grants.isGranted("token", { sessionId: "x", projectPath: "/projets/site" })).toBe(false);
+  });
+
+  test("une autorisation de projet couvre tous les dossiers du projet", async () => {
+    const { call, asked, grants } = await setup(["project"], () => "projet:p1");
+    await call({ command: "{{secret:token}}" });
+    expect(grants.list()).toMatchObject([{ scope: "project", target: "projet:p1" }]);
+    // Un autre dossier du même projet n'est pas redemandé.
+    expect(grants.isGranted("token", { sessionId: "autre", projectPath: "projet:p1" })).toBe(true);
+    expect(asked).toHaveLength(1);
   });
 
   test("un secret inconnu bloque l'appel sans dialogue", async () => {

@@ -197,6 +197,10 @@ export const desktopIpc = {
   setActiveView: "jarvis:set-active-view",
   setSidebarCollapsed: "jarvis:set-sidebar-collapsed",
   setThreadGrouping: "jarvis:set-thread-grouping",
+  createProject: "jarvis:create-project",
+  renameProject: "jarvis:rename-project",
+  deleteProject: "jarvis:delete-project",
+  setWorkspaceProject: "jarvis:set-workspace-project",
   setWorkspaceCollapsed: "jarvis:set-workspace-collapsed",
   refreshRuntime: "jarvis:refresh-runtime",
   setModelSettingsScopeMode: "jarvis:set-model-settings-scope-mode",
@@ -844,6 +848,12 @@ export interface PiDesktopApi {
   setActiveView(view: AppView): Promise<DesktopAppState>;
   setSidebarCollapsed(collapsed: boolean): Promise<DesktopAppState>;
   setThreadGrouping(grouping: ThreadGrouping): Promise<DesktopAppState>;
+  /** Projects (issue #19): group workspaces, wherever they are on disk. */
+  createProject(name: string, workspaceIds?: readonly string[]): Promise<DesktopAppState>;
+  renameProject(projectId: string, name: string): Promise<DesktopAppState>;
+  deleteProject(projectId: string): Promise<DesktopAppState>;
+  /** Attaches a workspace to a project, or detaches it with null. */
+  setWorkspaceProject(workspaceId: string, projectId: string | null): Promise<DesktopAppState>;
   setWorkspaceCollapsed(workspaceId: string, collapsed: boolean): Promise<DesktopAppState>;
   refreshRuntime(workspaceId?: string): Promise<DesktopAppState>;
   setModelSettingsScopeMode(mode: ModelSettingsScopeMode): Promise<DesktopAppState>;

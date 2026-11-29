@@ -19,6 +19,18 @@ export function SettingsVaultSection() {
   const [name, setName] = useState("");
   const [value, setValue] = useState("");
   const [saving, setSaving] = useState(false);
+  // Project permissions name the project (issue #19); show its name, not its id.
+  const [projectNames, setProjectNames] = useState<ReadonlyMap<string, string>>(new Map());
+  useEffect(() => {
+    window.piApp
+      ?.getState()
+      .then((app) =>
+        setProjectNames(
+          new Map(app.projects.map((project) => [`projet:${project.id}`, project.name])),
+        ),
+      )
+      .catch(() => undefined);
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -132,7 +144,7 @@ export function SettingsVaultSection() {
               description={t(
                 grant.scope === "project" ? "vault.grantProject" : "vault.grantSession",
                 {
-                  target: grant.target,
+                  target: projectNames.get(grant.target) ?? grant.target,
                   date: dateFormat.format(new Date(grant.grantedAt)),
                 },
               )}

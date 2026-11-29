@@ -33,18 +33,20 @@ Les vues principales sont définies dans
 
 Code : [`src/features/threads`](../apps/desktop/src/features/threads).
 
-| Fonctionnalité                                                                                                                                  | État |
-| ----------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| Ouvrir un dossier local comme espace de travail ; retirer un dossier (sans supprimer ses fichiers)                                              | ✅   |
-| Fils groupés par dossier, fils épinglés et récents, tri par activité                                                                            | ✅   |
-| Actions sur un fil : renommer, épingler, archiver ou restaurer, marquer comme lu, ajouter une tâche planifiée, copier l'identifiant de session  | ✅   |
-| Ouvrir le dossier du fil dans un éditeur détecté ou dans le gestionnaire de fichiers                                                            | ✅   |
-| Changement rapide de fil (sélecteur et raccourcis)                                                                                              | ✅   |
-| Découverte des sessions Pi existantes du dossier (celles du dossier de l'agent de Jarvis depuis l'issue #2)                                     | ✅   |
-| Worktrees Git : créer un fil dans un worktree isolé (« Worktree », « Fork environment »)                                                        | ✅   |
-| Espaces de travail distants via SSH (alias de `~/.ssh/config`, dossier Linux absolu)                                                            | ✅   |
-| Personnalisation de la barre latérale (regroupement)                                                                                            | ✅   |
-| Bloc utilisateur en bas de la barre latérale : prénom, rôle ou forfait, accès aux réglages (utilisateur simulé administrateur en développement) | ✅   |
+| Fonctionnalité                                                                                                                                                  | État |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Ouvrir un dossier local comme espace de travail ; retirer un dossier (sans supprimer ses fichiers)                                                              | ✅   |
+| Projets (issue #19) : créer un projet depuis le menu d'un dossier, y rattacher ou en retirer des dossiers, renommer, supprimer (dossiers et discussions gardés) | ✅   |
+| Tri de la barre latérale par date, par dossier ou par projet (« Sans projet » pour le reste), choix mémorisé (issue #20)                                        | ✅   |
+| Fils groupés par dossier, fils épinglés et récents, tri par activité                                                                                            | ✅   |
+| Actions sur un fil : renommer, épingler, archiver ou restaurer, marquer comme lu, ajouter une tâche planifiée, copier l'identifiant de session                  | ✅   |
+| Ouvrir le dossier du fil dans un éditeur détecté ou dans le gestionnaire de fichiers                                                                            | ✅   |
+| Changement rapide de fil (sélecteur et raccourcis)                                                                                                              | ✅   |
+| Découverte des sessions Pi existantes du dossier (celles du dossier de l'agent de Jarvis depuis l'issue #2)                                                     | ✅   |
+| Worktrees Git : créer un fil dans un worktree isolé (« Worktree », « Fork environment »)                                                                        | ✅   |
+| Espaces de travail distants via SSH (alias de `~/.ssh/config`, dossier Linux absolu)                                                                            | ✅   |
+| Personnalisation de la barre latérale (regroupement)                                                                                                            | ✅   |
+| Bloc utilisateur en bas de la barre latérale : prénom, rôle ou forfait, accès aux réglages (utilisateur simulé administrateur en développement)                 | ✅   |
 
 Pour SSH, l'authentification passe par OpenSSH en mode `BatchMode` (clés déjà configurées) ; Node
 et Pi doivent être installés sur la machine distante, où Jarvis installe un petit hôte

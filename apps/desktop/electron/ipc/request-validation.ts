@@ -148,7 +148,7 @@ export function expectAppView(value: unknown, name = "view"): AppView {
 
 export function expectThreadGrouping(value: unknown, name = "grouping"): ThreadGrouping {
   if (!isThreadGrouping(value)) {
-    throw new TypeError(`${name} must be time or workspace`);
+    throw new TypeError(`${name} must be time, workspace or project`);
   }
   return value;
 }
@@ -566,4 +566,12 @@ export function expectExtensionActionRequest(raw: unknown): ExtensionActionReque
   const action = parseExtensionAction(input.action);
   if (!action) throw new Error("Jarvis does not support this button's action");
   return { target: expectSessionTarget(input.target), action };
+}
+
+/** A project name typed by the user (issue #19): 1 to 120 characters, no line break. */
+export function expectProjectName(value: unknown): string {
+  if (typeof value !== "string" || !value.trim() || value.length > 120 || /[\r\n]/.test(value)) {
+    throw new TypeError("project name must be 1 to 120 characters on one line");
+  }
+  return value.trim();
 }

@@ -364,6 +364,18 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.setSidebarCollapsed, collapsed) as Promise<DesktopAppState>,
   setThreadGrouping: (grouping: ThreadGrouping) =>
     ipcRenderer.invoke(desktopIpc.setThreadGrouping, grouping) as Promise<DesktopAppState>,
+  createProject: (name: string, workspaceIds?: readonly string[]) =>
+    ipcRenderer.invoke(desktopIpc.createProject, name, workspaceIds) as Promise<DesktopAppState>,
+  renameProject: (projectId: string, name: string) =>
+    ipcRenderer.invoke(desktopIpc.renameProject, projectId, name) as Promise<DesktopAppState>,
+  deleteProject: (projectId: string) =>
+    ipcRenderer.invoke(desktopIpc.deleteProject, projectId) as Promise<DesktopAppState>,
+  setWorkspaceProject: (workspaceId: string, projectId: string | null) =>
+    ipcRenderer.invoke(
+      desktopIpc.setWorkspaceProject,
+      workspaceId,
+      projectId,
+    ) as Promise<DesktopAppState>,
   setWorkspaceCollapsed: (workspaceId: string, collapsed: boolean) =>
     ipcRenderer.invoke(
       desktopIpc.setWorkspaceCollapsed,

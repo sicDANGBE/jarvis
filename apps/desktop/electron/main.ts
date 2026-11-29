@@ -1342,6 +1342,11 @@ const secretsExtension = createSecretsExtension({
   vault: () => vaultService.opened(),
   grants: secretGrants,
   ask: askSecretUse,
+  // A project's permissions cover all its folders (decision D10).
+  projectKey: (cwd) => {
+    const project = store?.projectForPath(cwd);
+    return project ? `projet:${project.id}` : cwd;
+  },
 });
 
 // Provider credentials (issue #15): encrypted by the system keyring in auth.json.enc instead of

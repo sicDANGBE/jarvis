@@ -175,6 +175,23 @@ export const fr: Partial<Messages> = {
   "conversation.runEnd.overflow.description":
     "Sa fenêtre de contexte est pleine : le modèle n'a pas pu répondre. Compactez la discussion (un résumé remplace les échanges les plus anciens) ou ouvrez-en une nouvelle (Ctrl+N).",
   "conversation.runEnd.overflow.action": "Compacter la discussion",
+  "sidebar.grouping.project": "Projet",
+  "projects.new": "Nouveau projet",
+  "projects.rename": "Renommer le projet",
+  "projects.name": "Nom du projet",
+  "projects.namePlaceholder": "Par exemple : Site de l'agence",
+  "projects.cancel": "Annuler",
+  "projects.save": "Enregistrer",
+  "projects.confirmDelete":
+    "Supprimer le projet « {name} » ? Ses dossiers et ses discussions sont conservés.",
+  "projects.addTo": "Ajouter à « {name} »",
+  "projects.removeFrom": "Retirer de « {name} »",
+  "projects.newWithFolder": "Nouveau projet avec ce dossier…",
+  "projects.none": "Sans projet",
+  "projects.renameNamed": "Renommer le projet {name}",
+  "projects.deleteNamed": "Supprimer le projet {name}",
+  "projects.renameShort": "Renommer",
+  "projects.deleteShort": "Supprimer",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

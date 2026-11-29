@@ -66,6 +66,7 @@ import {
   type StartupDiagnostic,
   type ThemeMode,
   type ThemePresetId,
+  type ProjectRecord,
   type ThreadGrouping,
   type TranscriptMessage,
   type WorkspaceRecord,
@@ -1411,6 +1412,95 @@ export class DesktopAppStore {
     return this.emit();
   }
 
+  /** Projects (issue #19): one name and the root workspaces it groups. */
+  async createProject(
+    name: string,
+    workspaceIds: readonly string[] = [],
+  ): Promise<DesktopAppState> {
+    await this.initialize();
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error("Un projet doit avoir un nom.");
+    const project: ProjectRecord = {
+      id: randomUUID(),
+      name: trimmed.slice(0, 120),
+      workspaceIds: [],
+    };
+    this.state = { ...this.state, projects: [...this.state.projects, project] };
+    for (const workspaceId of workspaceIds)
+      this.state = this.withWorkspaceInProject(workspaceId, project.id);
+    return this.commitProjects();
+  }
+
+  async renameProject(projectId: string, name: string): Promise<DesktopAppState> {
+    await this.initialize();
+    const trimmed = name.trim();
+    if (!trimmed) throw new Error("Un projet doit avoir un nom.");
+    this.state = {
+      ...this.state,
+      projects: this.state.projects.map((project) =>
+        project.id === projectId ? { ...project, name: trimmed.slice(0, 120) } : project,
+      ),
+    };
+    return this.commitProjects();
+  }
+
+  /** Deleting a project keeps its workspaces and their threads; they just leave the project. */
+  async deleteProject(projectId: string): Promise<DesktopAppState> {
+    await this.initialize();
+    this.state = {
+      ...this.state,
+      projects: this.state.projects.filter((project) => project.id !== projectId),
+    };
+    return this.commitProjects();
+  }
+
+  /** Attaches a root workspace to a project (leaving any other), or detaches it with null. */
+  async setWorkspaceProject(
+    workspaceId: string,
+    projectId: string | null,
+  ): Promise<DesktopAppState> {
+    await this.initialize();
+    if (!this.state.workspaces.some((workspace) => workspace.id === workspaceId)) {
+      throw new Error(`Unknown workspace: ${workspaceId}`);
+    }
+    if (projectId !== null && !this.state.projects.some((project) => project.id === projectId)) {
+      throw new Error(`Unknown project: ${projectId}`);
+    }
+    this.state = this.withWorkspaceInProject(workspaceId, projectId);
+    return this.commitProjects();
+  }
+
+  /** The project of the workspace at this path, if any (issue #19). */
+  projectForPath(path: string): ProjectRecord | undefined {
+    const workspace = this.state.workspaces.find((entry) => entry.path === path);
+    return workspace ? this.projectForWorkspace(workspace.id) : undefined;
+  }
+
+  /** The project a workspace (or the root of its worktree) belongs to. */
+  projectForWorkspace(workspaceId: string): ProjectRecord | undefined {
+    const workspace = this.state.workspaces.find((entry) => entry.id === workspaceId);
+    const rootId = workspace?.rootWorkspaceId ?? workspaceId;
+    return this.state.projects.find((project) => project.workspaceIds.includes(rootId));
+  }
+
+  private withWorkspaceInProject(workspaceId: string, projectId: string | null): DesktopAppState {
+    return {
+      ...this.state,
+      projects: this.state.projects.map((project) => {
+        const without = project.workspaceIds.filter((id) => id !== workspaceId);
+        return project.id === projectId
+          ? { ...project, workspaceIds: [...without, workspaceId] }
+          : { ...project, workspaceIds: without };
+      }),
+    };
+  }
+
+  private async commitProjects(): Promise<DesktopAppState> {
+    this.state = { ...this.state, lastError: undefined, revision: this.state.revision + 1 };
+    await this.persistUiState();
+    return this.emit();
+  }
+
   async setWorkspaceCollapsed(workspaceId: string, collapsed: boolean): Promise<DesktopAppState> {
     await this.initialize();
     const collapsedWorkspaceIds = new Set(this.state.collapsedWorkspaceIds);
@@ -2307,6 +2397,7 @@ export class DesktopAppStore {
       themePresetId: persisted.themePresetId ?? this.state.themePresetId,
       sidebarCollapsed: persisted.sidebarCollapsed ?? this.state.sidebarCollapsed,
       threadGrouping: persisted.threadGrouping ?? "time",
+      projects: persisted.projects ?? [],
       collapsedWorkspaceIds: persisted.collapsedWorkspaceIds ?? [],
       enableTransparency: persisted.enableTransparency ?? this.state.enableTransparency,
       ...this.orchestrationChildrenState(persisted.orchestrationChildren ?? []),
@@ -4170,6 +4261,7 @@ export class DesktopAppStore {
       themePresetId: this.state.themePresetId,
       sidebarCollapsed: this.state.sidebarCollapsed || undefined,
       threadGrouping: this.state.threadGrouping,
+      projects: this.state.projects.length > 0 ? this.state.projects : undefined,
       collapsedWorkspaceIds:
         this.state.collapsedWorkspaceIds.length > 0 ? this.state.collapsedWorkspaceIds : undefined,
       enableTransparency: this.state.enableTransparency,

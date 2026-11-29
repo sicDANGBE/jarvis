@@ -305,7 +305,7 @@ export function visibleThreadShortcutOrder(
   const expandedHistory = options.expandedHistory ?? EMPTY_EXPANDED_HISTORY;
   const collapsedWorkspaceIds = new Set(options.collapsedWorkspaceIds ?? []);
   const unpinned =
-    options.grouping === "workspace"
+    options.grouping !== "time"
       ? options.model.workspaceGroups
           .filter((group) => !collapsedWorkspaceIds.has(group.workspace.id))
           .flatMap(

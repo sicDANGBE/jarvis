@@ -30,6 +30,11 @@ export interface SecretsExtensionDeps {
   readonly grants: SecretGrants;
   /** Demande l'accord de l'utilisateur. */
   readonly ask: (request: SecretUseRequest) => Promise<SecretGrantAnswer>;
+  /**
+   * Clé de l'autorisation « projet » pour un dossier (issue #19) : `projet:<id>` quand le dossier
+   * appartient à un projet, qui couvre alors tous ses dossiers ; sinon le dossier lui-même.
+   */
+  readonly projectKey?: (cwd: string) => string;
 }
 
 /** Noms des secrets référencés dans n'importe quelle chaîne des arguments. */
@@ -77,7 +82,7 @@ export function createSecretsExtension(deps: SecretsExtensionDeps): ExtensionFac
       }
       const context: GrantContext = {
         sessionId: ctx.sessionManager.getSessionId(),
-        projectPath: ctx.cwd,
+        projectPath: deps.projectKey?.(ctx.cwd) ?? ctx.cwd,
       };
       for (const secret of names) {
         if (!vault.has(secret)) {

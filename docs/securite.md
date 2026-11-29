@@ -207,7 +207,8 @@ fait le lien entre l'agent et le coffre. Elle est toujours chargée et n'appara�
    du résultat avant qu'il soit enregistré, affiché ou envoyé au modèle.
 
 Les autorisations durables sont enregistrées dans `~/.config/Jarvis/secret-grants.json` (nom,
-portée, discussion ou dossier du projet, date ; jamais de valeur), listées dans Réglages ›
+portée, discussion ou projet, date ; jamais de valeur). Une autorisation « pour ce projet » vaut
+pour tous les dossiers du projet (D10) ; pour un dossier hors projet, pour ce seul dossier. Elles sont listées dans Réglages ›
 Coffre-fort et révocables une à une ; supprimer un secret retire ses autorisations. Un test de bout
 en bout fait exécuter `echo {{secret:…}}` par un vrai agent Pi et vérifie que la valeur
 n'apparaît ni dans les requêtes au modèle, ni dans la conversation, ni dans aucun fichier.

@@ -75,6 +75,7 @@ import {
   expectThinkingLevel,
   expectWorkspaceFileListOptions,
   expectExtensionActionRequest,
+  expectProjectName,
 } from "./request-validation";
 import { runExtensionAction, type AppOperationHost } from "../extensions/app-operations";
 
@@ -85,6 +86,10 @@ type StateOwner = Pick<
   | "setActiveView"
   | "setSidebarCollapsed"
   | "setThreadGrouping"
+  | "createProject"
+  | "renameProject"
+  | "deleteProject"
+  | "setWorkspaceProject"
   | "setWorkspaceCollapsed"
   | "setThemeMode"
   | "setThemePresetId"
@@ -585,6 +590,40 @@ export function registerDesktopIpc({
   });
   ipcMain.handle(desktopIpc.setSidebarCollapsed, (event, rawCollapsed: unknown) =>
     run(event, () => owners.state.setSidebarCollapsed(expectBoolean(rawCollapsed, "collapsed"))),
+  );
+  ipcMain.handle(desktopIpc.createProject, (event, rawName: unknown, rawWorkspaceIds: unknown) =>
+    run(event, () => {
+      const workspaceIds =
+        rawWorkspaceIds === undefined
+          ? []
+          : Array.isArray(rawWorkspaceIds) && rawWorkspaceIds.every((id) => typeof id === "string")
+            ? (rawWorkspaceIds as string[])
+            : (() => {
+                throw new TypeError("workspaceIds must be a list of strings");
+              })();
+      return owners.state.createProject(expectProjectName(rawName), workspaceIds);
+    }),
+  );
+  ipcMain.handle(desktopIpc.renameProject, (event, rawId: unknown, rawName: unknown) =>
+    run(event, () =>
+      owners.state.renameProject(
+        expectNonEmptyString(rawId, "projectId"),
+        expectProjectName(rawName),
+      ),
+    ),
+  );
+  ipcMain.handle(desktopIpc.deleteProject, (event, rawId: unknown) =>
+    run(event, () => owners.state.deleteProject(expectNonEmptyString(rawId, "projectId"))),
+  );
+  ipcMain.handle(
+    desktopIpc.setWorkspaceProject,
+    (event, rawWorkspaceId: unknown, rawProjectId: unknown) =>
+      run(event, () =>
+        owners.state.setWorkspaceProject(
+          expectNonEmptyString(rawWorkspaceId, "workspaceId"),
+          rawProjectId === null ? null : expectNonEmptyString(rawProjectId, "projectId"),
+        ),
+      ),
   );
   ipcMain.handle(desktopIpc.setThreadGrouping, (event, rawGrouping: unknown) =>
     run(event, () => owners.state.setThreadGrouping(expectThreadGrouping(rawGrouping))),

@@ -42,10 +42,32 @@ export const themePresetIds = [
 ] as const;
 export type ThemePresetId = (typeof themePresetIds)[number];
 export type ModelSettingsScopeMode = "app-global" | "per-repo";
-export type ThreadGrouping = "time" | "workspace";
+export type ThreadGrouping = "time" | "workspace" | "project";
 
 export function isThreadGrouping(value: unknown): value is ThreadGrouping {
-  return value === "time" || value === "workspace";
+  return value === "time" || value === "workspace" || value === "project";
+}
+
+/**
+ * A project groups workspaces (folders), wherever they are on disk (decision D10, issue #19).
+ * A workspace belongs to at most one project; a project's secret permissions apply to all of them.
+ */
+export interface ProjectRecord {
+  readonly id: string;
+  readonly name: string;
+  /** Root workspace ids, in display order. */
+  readonly workspaceIds: readonly string[];
+}
+
+export function isProjectRecord(value: unknown): value is ProjectRecord {
+  if (typeof value !== "object" || value === null) return false;
+  const record = value as Record<string, unknown>;
+  return (
+    typeof record.id === "string" &&
+    typeof record.name === "string" &&
+    Array.isArray(record.workspaceIds) &&
+    record.workspaceIds.every((id) => typeof id === "string")
+  );
 }
 
 export function isThemeMode(value: unknown): value is ThemeMode {
@@ -511,6 +533,8 @@ export interface DesktopAppState {
   readonly themePresetId: ThemePresetId;
   readonly sidebarCollapsed: boolean;
   readonly threadGrouping: ThreadGrouping;
+  /** Projects and the workspaces they group (issue #19). */
+  readonly projects: readonly ProjectRecord[];
   /** Folder groups the user collapsed in the sidebar, by workspace id. */
   readonly collapsedWorkspaceIds: readonly string[];
   readonly enableTransparency: boolean;
@@ -570,6 +594,7 @@ export function createEmptyDesktopAppState(): DesktopAppState {
     themePresetId: "default",
     sidebarCollapsed: false,
     threadGrouping: "time",
+    projects: [],
     collapsedWorkspaceIds: [],
     enableTransparency: false,
     startupDiagnostics: [],

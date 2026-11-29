@@ -11,7 +11,13 @@ import type {
   ThemePresetId,
   ThreadGrouping,
 } from "../../contracts/desktop-state";
-import { isThemeMode, isThemePresetId, isThreadGrouping } from "../../contracts/desktop-state";
+import {
+  isProjectRecord,
+  isThemeMode,
+  isThemePresetId,
+  isThreadGrouping,
+  type ProjectRecord,
+} from "../../contracts/desktop-state";
 import type { ExtensionFlagValues } from "@jarvis/session-driver";
 import type { ModelSettingsSnapshot } from "@jarvis/session-driver/runtime-types";
 import { readJsonWithBackup, writeFileAtomicQueued } from "./atomic-file-write";
@@ -51,6 +57,7 @@ export interface PersistedUiState {
   readonly sidebarCollapsed?: boolean;
   readonly threadGrouping?: ThreadGrouping;
   readonly collapsedWorkspaceIds?: readonly string[];
+  readonly projects?: readonly ProjectRecord[];
   readonly allowMultiple?: boolean;
   readonly enableTransparency?: boolean;
   readonly themeMode?: ThemeMode;
@@ -127,6 +134,9 @@ export function decodePersistedUiState(parsed: unknown): LegacyPersistedUiState 
       ? candidate.threadGrouping
       : undefined,
     collapsedWorkspaceIds: toStringArray(candidate.collapsedWorkspaceIds),
+    projects: Array.isArray(candidate.projects)
+      ? candidate.projects.filter(isProjectRecord)
+      : undefined,
     allowMultiple:
       typeof candidate.allowMultiple === "boolean" ? candidate.allowMultiple : undefined,
     enableTransparency:
@@ -223,6 +233,7 @@ function validateUiState(value: unknown): Record<string, unknown> {
       "sidebarCollapsed",
       "threadGrouping",
       "collapsedWorkspaceIds",
+      "projects",
       "allowMultiple",
       "enableTransparency",
       "themeMode",
@@ -280,6 +291,7 @@ function validateUiState(value: unknown): Record<string, unknown> {
     optional(root, key, boolean);
   optional(root, "activeView", (v) => toAppView(v) !== undefined);
   optional(root, "threadGrouping", isThreadGrouping);
+  optional(root, "projects", (v) => Array.isArray(v) && v.every(isProjectRecord));
   optional(root, "themeMode", isThemeMode);
   optional(root, "themePresetId", isThemePresetId);
   optional(root, "modelSettingsScopeMode", (v) => v === "per-repo" || v === "app-global");

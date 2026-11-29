@@ -1,3 +1,9 @@
+import {
+  ProjectHeader,
+  SidebarProjectsProvider,
+  useSidebarProjectState,
+  WorkspaceProjectMenuItems,
+} from "./sidebar-projects";
 import { useAppFeatures } from "../../app/app-features";
 import { useTranslation } from "../../i18n";
 import { SidebarAccount } from "./sidebar-account";
@@ -37,6 +43,7 @@ import { CSS } from "@dnd-kit/utilities";
 import type {
   AppView,
   SessionRecord,
+  ProjectRecord,
   ThreadGrouping,
   WorkspaceRecord,
   WorktreeRecord,
@@ -93,6 +100,7 @@ interface SidebarProps {
   readonly visibleWorkspaces: readonly WorkspaceRecord[];
   readonly threadSidebarModel: ThreadSidebarModel;
   readonly threadGrouping: ThreadGrouping;
+  readonly projects: readonly ProjectRecord[];
   readonly collapsedWorkspaceIds: readonly string[];
   readonly linkedWorktreeByWorkspaceId: ReadonlyMap<string, WorktreeRecord>;
   readonly wsMenu: WorkspaceMenuState;
@@ -154,6 +162,7 @@ export function Sidebar(props: SidebarProps) {
     visibleWorkspaces,
     threadSidebarModel,
     threadGrouping,
+    projects,
     collapsedWorkspaceIds,
     linkedWorktreeByWorkspaceId,
     wsMenu,
@@ -180,6 +189,12 @@ export function Sidebar(props: SidebarProps) {
   const sidebarWidthStyle: (CSSProperties & { "--sidebar-width": string }) | undefined =
     sidebarWidth === undefined ? undefined : { "--sidebar-width": `${sidebarWidth}px` };
   const [activeId, setActiveId] = useState<string | null>(null);
+  const projectState = useSidebarProjectState(projects, (action) => {
+    void updateSnapshot(
+      setSnapshot,
+      () => action() ?? Promise.reject(new Error("No desktop API")),
+    ).catch((error: unknown) => console.error("[renderer] project action failed", error));
+  });
   const [archivedOpen, setArchivedOpen] = useState(false);
   const [sshDialogOpen, setSshDialogOpen] = useState(false);
   const [expandedHistory, setExpandedHistory] = useState<ReadonlySet<string>>(() => new Set());
@@ -250,7 +265,7 @@ export function Sidebar(props: SidebarProps) {
     );
     // A folded folder hides the rename field; open it so the input is reachable.
     // Time grouping shows no folder threads, so leave the folded set alone there.
-    for (const group of threadGrouping === "workspace" ? threadSidebarModel.workspaceGroups : []) {
+    for (const group of threadGrouping !== "time" ? threadSidebarModel.workspaceGroups : []) {
       if (holds(group.threads) && collapsedFolderIds.has(group.workspace.id)) {
         setFolderCollapsed(group.workspace.id, false);
       }
@@ -367,7 +382,7 @@ export function Sidebar(props: SidebarProps) {
     threadSidebarModel.recencyOrder.some((thread) => thread.folderId === folderId) ||
     threadSidebarModel.archivedThreads.some((thread) => thread.folderId === folderId);
   const showFolderRow = (group: WorkspaceThreadGroup) =>
-    threadGrouping === "workspace" || !folderHasThreads(group.workspace.id);
+    threadGrouping !== "time" || !folderHasThreads(group.workspace.id);
   const rootGroups = threadSidebarModel.workspaceGroups.filter(
     (group) => group.workspace.kind === "primary" && showFolderRow(group),
   );
@@ -455,307 +470,367 @@ export function Sidebar(props: SidebarProps) {
   }
 
   return (
-    <aside className="sidebar" id="primary-sidebar" style={sidebarWidthStyle}>
-      <PaneResizeHandle
-        className="sidebar__resize-handle"
-        label={t("threads.sidebar.width")}
-        controls="primary-sidebar"
-        edge="right"
-        bounds={sidebarWidthBounds}
-        onResize={setSidebarWidth}
-        onReset={() => setSidebarWidth(undefined)}
-      />
-      <div className="sidebar__top">
-        <button
-          className="sidebar__new"
-          type="button"
-          disabled={!selectedWorkspace}
-          onClick={() => onNewThread()}
-        >
-          <PlusIcon />
-          <span>{t("nav.newThread")}</span>
-        </button>
+    <SidebarProjectsProvider value={projectState.value}>
+      <aside className="sidebar" id="primary-sidebar" style={sidebarWidthStyle}>
+        <PaneResizeHandle
+          className="sidebar__resize-handle"
+          label={t("threads.sidebar.width")}
+          controls="primary-sidebar"
+          edge="right"
+          bounds={sidebarWidthBounds}
+          onResize={setSidebarWidth}
+          onReset={() => setSidebarWidth(undefined)}
+        />
+        <div className="sidebar__top">
+          <button
+            className="sidebar__new"
+            type="button"
+            disabled={!selectedWorkspace}
+            onClick={() => onNewThread()}
+          >
+            <PlusIcon />
+            <span>{t("nav.newThread")}</span>
+          </button>
 
-        <div className="sidebar__nav">
-          <button
-            className={`sidebar__nav-item ${activeView === "threads" ? "sidebar__nav-item--active" : ""}`}
-            type="button"
-            onClick={() => onSetActiveView("threads")}
-          >
-            <FolderIcon />
-            <span>{t("nav.threads")}</span>
-          </button>
-          <button
-            className={`sidebar__nav-item ${activeView === "scheduled" ? "sidebar__nav-item--active" : ""}`}
-            type="button"
-            data-testid="sidebar-scheduled"
-            onClick={() => onSetActiveView("scheduled")}
-          >
-            <ClockIcon />
-            <span>{t("nav.scheduled")}</span>
-          </button>
-          <button
-            className="sidebar__nav-item"
-            type="button"
-            onClick={() =>
-              onOpenSkills(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
-            }
-          >
-            <SkillIcon />
-            <span>{t("nav.skills")}</span>
-          </button>
-          {features.developerMode ? (
+          <div className="sidebar__nav">
+            <button
+              className={`sidebar__nav-item ${activeView === "threads" ? "sidebar__nav-item--active" : ""}`}
+              type="button"
+              onClick={() => onSetActiveView("threads")}
+            >
+              <FolderIcon />
+              <span>{t("nav.threads")}</span>
+            </button>
+            <button
+              className={`sidebar__nav-item ${activeView === "scheduled" ? "sidebar__nav-item--active" : ""}`}
+              type="button"
+              data-testid="sidebar-scheduled"
+              onClick={() => onSetActiveView("scheduled")}
+            >
+              <ClockIcon />
+              <span>{t("nav.scheduled")}</span>
+            </button>
             <button
               className="sidebar__nav-item"
               type="button"
               onClick={() =>
-                onOpenExtensions(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
+                onOpenSkills(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
               }
             >
-              <ExtensionIcon />
-              <span>{t("nav.extensions")}</span>
+              <SkillIcon />
+              <span>{t("nav.skills")}</span>
             </button>
-          ) : null}
-        </div>
-      </div>
-
-      <div className="sidebar__section">
-        <div className="section__head">
-          <span>{t("nav.threads")}</span>
-          <div className="section__tools">
-            <ThreadGroupingControl
-              grouping={threadGrouping}
-              onChange={(grouping) => {
-                void updateSnapshot(setSnapshot, () => api.setThreadGrouping(grouping)).catch(
-                  (error: unknown) => {
-                    console.error("[renderer] setThreadGrouping failed", error);
-                  },
-                );
-              }}
-            />
-            <button
-              aria-label={t("sidebar.openFolder")}
-              className="icon-button"
-              type="button"
-              onClick={() => {
-                void updateSnapshot(setSnapshot, () => api.pickWorkspace()).catch(
-                  (error: unknown) => {
-                    console.error("[renderer] pickWorkspace failed", error);
-                  },
-                );
-              }}
-            >
-              <FolderIcon />
-            </button>
-            <button
-              aria-label={t("threads.ssh.connectWorkspace")}
-              title={t("threads.ssh.connectWorkspace")}
-              className="icon-button"
-              type="button"
-              onClick={() => setSshDialogOpen(true)}
-            >
-              ↗
-            </button>
+            {features.developerMode ? (
+              <button
+                className="sidebar__nav-item"
+                type="button"
+                onClick={() =>
+                  onOpenExtensions(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
+                }
+              >
+                <ExtensionIcon />
+                <span>{t("nav.extensions")}</span>
+              </button>
+            ) : null}
           </div>
         </div>
 
-        {visibleWorkspaces.length === 0 ? (
-          <div className="empty-state" data-testid="empty-state">
-            <h2>{t("sidebar.noFolders.title")}</h2>
-            <p>{t("sidebar.noFolders.body")}</p>
-            <button
-              className="button button--primary"
-              type="button"
-              onClick={() => {
-                void updateSnapshot(setSnapshot, () => api.pickWorkspace()).catch(
-                  (error: unknown) => {
-                    console.error("[renderer] pickWorkspace failed", error);
-                  },
-                );
-              }}
-            >
-              {t("threads.sidebar.openFirstFolder")}
-            </button>
+        <div className="sidebar__section">
+          <div className="section__head">
+            <span>{t("nav.threads")}</span>
+            <div className="section__tools">
+              <ThreadGroupingControl
+                grouping={threadGrouping}
+                onChange={(grouping) => {
+                  void updateSnapshot(setSnapshot, () => api.setThreadGrouping(grouping)).catch(
+                    (error: unknown) => {
+                      console.error("[renderer] setThreadGrouping failed", error);
+                    },
+                  );
+                }}
+              />
+              <button
+                aria-label={t("sidebar.openFolder")}
+                className="icon-button"
+                type="button"
+                onClick={() => {
+                  void updateSnapshot(setSnapshot, () => api.pickWorkspace()).catch(
+                    (error: unknown) => {
+                      console.error("[renderer] pickWorkspace failed", error);
+                    },
+                  );
+                }}
+              >
+                <FolderIcon />
+              </button>
+              <button
+                aria-label={t("threads.ssh.connectWorkspace")}
+                title={t("threads.ssh.connectWorkspace")}
+                className="icon-button"
+                type="button"
+                onClick={() => setSshDialogOpen(true)}
+              >
+                ↗
+              </button>
+            </div>
           </div>
-        ) : (
-          <DndContext
-            sensors={sensors}
-            collisionDetection={headerCollision}
-            onDragStart={handleDragStart}
-            onDragEnd={handleDragEnd}
-          >
-            <ThreadListContext.Provider
-              value={{
-                shortcuts: shortcutByKey,
-                props,
-                collapsed: collapsedThreads,
-                toggle: toggleThread,
-              }}
+
+          {visibleWorkspaces.length === 0 ? (
+            <div className="empty-state" data-testid="empty-state">
+              <h2>{t("sidebar.noFolders.title")}</h2>
+              <p>{t("sidebar.noFolders.body")}</p>
+              <button
+                className="button button--primary"
+                type="button"
+                onClick={() => {
+                  void updateSnapshot(setSnapshot, () => api.pickWorkspace()).catch(
+                    (error: unknown) => {
+                      console.error("[renderer] pickWorkspace failed", error);
+                    },
+                  );
+                }}
+              >
+                {t("threads.sidebar.openFirstFolder")}
+              </button>
+            </div>
+          ) : (
+            <DndContext
+              sensors={sensors}
+              collisionDetection={headerCollision}
+              onDragStart={handleDragStart}
+              onDragEnd={handleDragEnd}
             >
-              <div className="workspace-list" data-testid="workspace-list">
-                <SortableContext items={rootGroupIds} strategy={verticalListSortingStrategy}>
-                  {rootGroups.map((group) => (
-                    <SortableWorkspaceFolder
+              <ThreadListContext.Provider
+                value={{
+                  shortcuts: shortcutByKey,
+                  props,
+                  collapsed: collapsedThreads,
+                  toggle: toggleThread,
+                }}
+              >
+                <div className="workspace-list" data-testid="workspace-list">
+                  {threadGrouping === "project" ? (
+                    <>
+                      {[...projects, undefined].map((project) => {
+                        const groups = rootGroups.filter((group) =>
+                          project
+                            ? project.workspaceIds.includes(group.workspace.id)
+                            : !projects.some((entry) =>
+                                entry.workspaceIds.includes(group.workspace.id),
+                              ),
+                        );
+                        if (!project && groups.length === 0 && projects.length > 0) return null;
+                        return (
+                          <ProjectHeader key={project?.id ?? "none"} project={project}>
+                            {groups.map((group) => (
+                              <section
+                                key={group.workspace.id}
+                                className="workspace-group"
+                                data-workspace-id={group.workspace.id}
+                              >
+                                <WorkspaceFolderContent
+                                  workspace={group.workspace}
+                                  threads={group.threads}
+                                  historyExpanded={expandedHistory.has(
+                                    workspaceHistoryExpansionKey(group.workspace.id),
+                                  )}
+                                  onToggleHistory={() =>
+                                    toggleHistoryExpanded(
+                                      workspaceHistoryExpansionKey(group.workspace.id),
+                                    )
+                                  }
+                                  collapsed={collapsedFolderIds.has(group.workspace.id)}
+                                  onToggleCollapsed={() =>
+                                    setFolderCollapsed(
+                                      group.workspace.id,
+                                      !collapsedFolderIds.has(group.workspace.id),
+                                    )
+                                  }
+                                  canDrag={false}
+                                  selectedWorkspace={selectedWorkspace}
+                                  selectedSession={selectedSession}
+                                  linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
+                                  wsMenu={wsMenu}
+                                  api={api}
+                                  threadMenu={threadMenu}
+                                  onNewThread={onNewThread}
+                                  onArchiveSession={onArchiveSession}
+                                  onSelectSession={onSelectSession}
+                                  onSetSessionPinned={onSetSessionPinned}
+                                />
+                              </section>
+                            ))}
+                          </ProjectHeader>
+                        );
+                      })}
+                    </>
+                  ) : (
+                    <SortableContext items={rootGroupIds} strategy={verticalListSortingStrategy}>
+                      {rootGroups.map((group) => (
+                        <SortableWorkspaceFolder
+                          key={group.workspace.id}
+                          workspace={group.workspace}
+                          threads={threadGrouping !== "time" ? group.threads : undefined}
+                          historyExpanded={expandedHistory.has(
+                            workspaceHistoryExpansionKey(group.workspace.id),
+                          )}
+                          onToggleHistory={() =>
+                            toggleHistoryExpanded(workspaceHistoryExpansionKey(group.workspace.id))
+                          }
+                          collapsed={collapsedFolderIds.has(group.workspace.id)}
+                          onToggleCollapsed={() =>
+                            setFolderCollapsed(
+                              group.workspace.id,
+                              !collapsedFolderIds.has(group.workspace.id),
+                            )
+                          }
+                          canDrag={canDrag}
+                          selectedWorkspace={selectedWorkspace}
+                          selectedSession={selectedSession}
+                          linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
+                          wsMenu={wsMenu}
+                          api={api}
+                          threadMenu={threadMenu}
+                          onNewThread={onNewThread}
+                          onArchiveSession={onArchiveSession}
+                          onSelectSession={onSelectSession}
+                          onSetSessionPinned={onSetSessionPinned}
+                        />
+                      ))}
+                    </SortableContext>
+                  )}
+                  {orphanGroups.map((group) => (
+                    <section
                       key={group.workspace.id}
-                      workspace={group.workspace}
-                      threads={threadGrouping === "workspace" ? group.threads : undefined}
-                      historyExpanded={expandedHistory.has(
-                        workspaceHistoryExpansionKey(group.workspace.id),
-                      )}
-                      onToggleHistory={() =>
-                        toggleHistoryExpanded(workspaceHistoryExpansionKey(group.workspace.id))
-                      }
-                      collapsed={collapsedFolderIds.has(group.workspace.id)}
-                      onToggleCollapsed={() =>
-                        setFolderCollapsed(
-                          group.workspace.id,
-                          !collapsedFolderIds.has(group.workspace.id),
-                        )
-                      }
-                      canDrag={canDrag}
-                      selectedWorkspace={selectedWorkspace}
-                      selectedSession={selectedSession}
-                      linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
-                      wsMenu={wsMenu}
-                      api={api}
-                      threadMenu={threadMenu}
-                      onNewThread={onNewThread}
-                      onArchiveSession={onArchiveSession}
-                      onSelectSession={onSelectSession}
-                      onSetSessionPinned={onSetSessionPinned}
-                    />
-                  ))}
-                </SortableContext>
-                {orphanGroups.map((group) => (
-                  <section
-                    key={group.workspace.id}
-                    className="workspace-group"
-                    data-workspace-id={group.workspace.id}
-                  >
-                    <WorkspaceFolderContent
-                      workspace={group.workspace}
-                      threads={threadGrouping === "workspace" ? group.threads : undefined}
-                      historyExpanded={expandedHistory.has(
-                        workspaceHistoryExpansionKey(group.workspace.id),
-                      )}
-                      onToggleHistory={() =>
-                        toggleHistoryExpanded(workspaceHistoryExpansionKey(group.workspace.id))
-                      }
-                      collapsed={collapsedFolderIds.has(group.workspace.id)}
-                      onToggleCollapsed={() =>
-                        setFolderCollapsed(
-                          group.workspace.id,
-                          !collapsedFolderIds.has(group.workspace.id),
-                        )
-                      }
-                      canDrag={false}
-                      selectedWorkspace={selectedWorkspace}
-                      selectedSession={selectedSession}
-                      linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
-                      wsMenu={wsMenu}
-                      api={api}
-                      threadMenu={threadMenu}
-                      onNewThread={onNewThread}
-                      onArchiveSession={onArchiveSession}
-                      onSelectSession={onSelectSession}
-                      onSetSessionPinned={onSetSessionPinned}
-                    />
-                  </section>
-                ))}
-                {pinnedThreads.length > 0 ? (
-                  <PinnedThreadsSection
-                    pinnedThreads={pinnedThreads}
-                    sortableIds={pinnedSortableIds}
-                    sortableIdForThread={pinnedSortableId}
-                    selectedWorkspace={selectedWorkspace}
-                    selectedSession={selectedSession}
-                    threadMenu={threadMenu}
-                    onArchiveSession={onArchiveSession}
-                    onSelectSession={onSelectSession}
-                    onSetSessionPinned={onSetSessionPinned}
-                  />
-                ) : null}
-                {threadGrouping === "time"
-                  ? threadSidebarModel.recencySections.map((section) => (
-                      <RecencyThreadSectionView
-                        key={section.bucket}
-                        section={section}
+                      className="workspace-group"
+                      data-workspace-id={group.workspace.id}
+                    >
+                      <WorkspaceFolderContent
+                        workspace={group.workspace}
+                        threads={threadGrouping !== "time" ? group.threads : undefined}
                         historyExpanded={expandedHistory.has(
-                          recencyHistoryExpansionKey(section.bucket),
+                          workspaceHistoryExpansionKey(group.workspace.id),
                         )}
                         onToggleHistory={() =>
-                          toggleHistoryExpanded(recencyHistoryExpansionKey(section.bucket))
+                          toggleHistoryExpanded(workspaceHistoryExpansionKey(group.workspace.id))
                         }
+                        collapsed={collapsedFolderIds.has(group.workspace.id)}
+                        onToggleCollapsed={() =>
+                          setFolderCollapsed(
+                            group.workspace.id,
+                            !collapsedFolderIds.has(group.workspace.id),
+                          )
+                        }
+                        canDrag={false}
                         selectedWorkspace={selectedWorkspace}
                         selectedSession={selectedSession}
+                        linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
+                        wsMenu={wsMenu}
+                        api={api}
                         threadMenu={threadMenu}
+                        onNewThread={onNewThread}
                         onArchiveSession={onArchiveSession}
                         onSelectSession={onSelectSession}
                         onSetSessionPinned={onSetSessionPinned}
                       />
-                    ))
-                  : null}
-                {threadSidebarModel.archivedThreads.length > 0 ? (
-                  <ArchivedThreadsSection
-                    archivedThreads={threadSidebarModel.archivedThreads}
-                    open={archivedOpen}
-                    onToggle={() => setArchivedOpen((current) => !current)}
-                    selectedWorkspace={selectedWorkspace}
-                    selectedSession={selectedSession}
-                    threadMenu={threadMenu}
-                    onUnarchiveSession={onUnarchiveSession}
-                    onSelectSession={onSelectSession}
-                    onSetSessionPinned={onSetSessionPinned}
-                  />
-                ) : null}
-              </div>
-              <DragOverlay>
-                {activePinnedThread ? (
-                  <ThreadSessionRow
-                    active={
-                      activePinnedThread.workspaceId === selectedWorkspace?.id &&
-                      activePinnedThread.session.id === selectedSession?.id
-                    }
-                    thread={activePinnedThread}
-                    showContext
-                    overlay
-                    onAction={() => undefined}
-                    onSelect={() => undefined}
-                    onTogglePinned={() => undefined}
-                  />
-                ) : activeFolder ? (
-                  <div className="workspace-group workspace-group--overlay">
-                    <WorkspaceFolderContent
-                      workspace={activeFolder}
-                      canDrag={false}
+                    </section>
+                  ))}
+                  {pinnedThreads.length > 0 ? (
+                    <PinnedThreadsSection
+                      pinnedThreads={pinnedThreads}
+                      sortableIds={pinnedSortableIds}
+                      sortableIdForThread={pinnedSortableId}
                       selectedWorkspace={selectedWorkspace}
-                      linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
-                      wsMenu={wsMenu}
-                      api={api}
+                      selectedSession={selectedSession}
+                      threadMenu={threadMenu}
+                      onArchiveSession={onArchiveSession}
+                      onSelectSession={onSelectSession}
+                      onSetSessionPinned={onSetSessionPinned}
                     />
-                  </div>
-                ) : null}
-              </DragOverlay>
-            </ThreadListContext.Provider>
-          </DndContext>
-        )}
-      </div>
-      {sshDialogOpen ? (
-        <SshWorkspaceDialog
-          api={api}
-          onClose={() => setSshDialogOpen(false)}
-          onConnect={async (uri) => {
-            const state = await updateSnapshot(setSnapshot, () => api.addWorkspacePath(uri));
-            if (state.lastError) throw new Error(state.lastError);
-          }}
+                  ) : null}
+                  {threadGrouping === "time"
+                    ? threadSidebarModel.recencySections.map((section) => (
+                        <RecencyThreadSectionView
+                          key={section.bucket}
+                          section={section}
+                          historyExpanded={expandedHistory.has(
+                            recencyHistoryExpansionKey(section.bucket),
+                          )}
+                          onToggleHistory={() =>
+                            toggleHistoryExpanded(recencyHistoryExpansionKey(section.bucket))
+                          }
+                          selectedWorkspace={selectedWorkspace}
+                          selectedSession={selectedSession}
+                          threadMenu={threadMenu}
+                          onArchiveSession={onArchiveSession}
+                          onSelectSession={onSelectSession}
+                          onSetSessionPinned={onSetSessionPinned}
+                        />
+                      ))
+                    : null}
+                  {threadSidebarModel.archivedThreads.length > 0 ? (
+                    <ArchivedThreadsSection
+                      archivedThreads={threadSidebarModel.archivedThreads}
+                      open={archivedOpen}
+                      onToggle={() => setArchivedOpen((current) => !current)}
+                      selectedWorkspace={selectedWorkspace}
+                      selectedSession={selectedSession}
+                      threadMenu={threadMenu}
+                      onUnarchiveSession={onUnarchiveSession}
+                      onSelectSession={onSelectSession}
+                      onSetSessionPinned={onSetSessionPinned}
+                    />
+                  ) : null}
+                </div>
+                <DragOverlay>
+                  {activePinnedThread ? (
+                    <ThreadSessionRow
+                      active={
+                        activePinnedThread.workspaceId === selectedWorkspace?.id &&
+                        activePinnedThread.session.id === selectedSession?.id
+                      }
+                      thread={activePinnedThread}
+                      showContext
+                      overlay
+                      onAction={() => undefined}
+                      onSelect={() => undefined}
+                      onTogglePinned={() => undefined}
+                    />
+                  ) : activeFolder ? (
+                    <div className="workspace-group workspace-group--overlay">
+                      <WorkspaceFolderContent
+                        workspace={activeFolder}
+                        canDrag={false}
+                        selectedWorkspace={selectedWorkspace}
+                        linkedWorktreeByWorkspaceId={linkedWorktreeByWorkspaceId}
+                        wsMenu={wsMenu}
+                        api={api}
+                      />
+                    </div>
+                  ) : null}
+                </DragOverlay>
+              </ThreadListContext.Provider>
+            </DndContext>
+          )}
+        </div>
+        {sshDialogOpen ? (
+          <SshWorkspaceDialog
+            api={api}
+            onClose={() => setSshDialogOpen(false)}
+            onConnect={async (uri) => {
+              const state = await updateSnapshot(setSnapshot, () => api.addWorkspacePath(uri));
+              if (state.lastError) throw new Error(state.lastError);
+            }}
+          />
+        ) : null}
+        <SidebarAccount
+          onOpenSettings={() =>
+            onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
+          }
         />
-      ) : null}
-      <SidebarAccount
-        onOpenSettings={() =>
-          onOpenSettings(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
-        }
-      />
-    </aside>
+      </aside>
+      {projectState.dialog}
+    </SidebarProjectsProvider>
   );
 }
 
@@ -963,6 +1038,10 @@ function WorkspaceFolderContent(
                     {t("threads.workspace.createWorktree")}
                   </button>
                 ) : null}
+                <WorkspaceProjectMenuItems
+                  workspaceId={workspace.rootWorkspaceId ?? workspace.id}
+                  run={wsMenu.runWorkspaceMenuAction}
+                />
                 <button
                   className="workspace-menu__item"
                   type="button"
@@ -1368,6 +1447,7 @@ function ThreadGroupingControl({
                     [
                       ["time", t("sidebar.grouping.time")],
                       ["workspace", t("sidebar.grouping.workspace")],
+                      ["project", t("sidebar.grouping.project")],
                     ] as const
                   ).map(([value, label]) => (
                     <button
