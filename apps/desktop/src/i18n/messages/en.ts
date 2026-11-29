@@ -161,6 +161,14 @@ export const en = {
   "configForm.features.developerMode": "Developer mode",
   "configForm.features.developerMode.description":
     "Shows the terminal, the git review, worktrees and extensions. Off: Jarvis keeps the Files tool only, for colleagues who do not develop.",
+  "conversation.runEnd.length.title": "The reply was cut off: length limit reached",
+  "conversation.runEnd.length.description": "The model stopped at the maximum length of a reply.",
+  "conversation.runEnd.length.action": "Continue",
+  "conversation.runEnd.length.prompt": "Continue exactly where you stopped.",
+  "conversation.runEnd.overflow.title": "The conversation is too long for the model",
+  "conversation.runEnd.overflow.description":
+    "Its context window is full, so the model could not answer. Compact the conversation (a summary replaces the oldest exchanges), or start a new one (Ctrl+N).",
+  "conversation.runEnd.overflow.action": "Compact the conversation",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

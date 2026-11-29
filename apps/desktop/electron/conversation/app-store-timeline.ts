@@ -317,6 +317,7 @@ export function applyTimelineEvent(
           tone: "error",
           metadata: metrics ? workedForLabel(metrics.startedAt, event.timestamp) : undefined,
           detail: failureDetail,
+          ...(event.error.code ? { code: event.error.code } : {}),
         }),
       );
       break;

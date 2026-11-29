@@ -17,7 +17,7 @@ export interface ScriptedChatRequest {
 
 /** One model reply: plain text, or a single tool call that pi runs before asking again. */
 export type ScriptedReply =
-  | { readonly text: string }
+  | { readonly text: string; readonly finishReason?: "stop" | "length" }
   | { readonly tool: string; readonly args: Readonly<Record<string, unknown>> };
 
 export interface ScriptedOpenAiServer {
@@ -86,8 +86,8 @@ export async function startScriptedOpenAiServer(
         );
         chunk({}, "tool_calls");
       } else {
-        chunk({ role: "assistant", content: next.text }, null);
-        chunk({}, "stop");
+        if (next.text) chunk({ role: "assistant", content: next.text }, null);
+        chunk(next.text ? {} : { role: "assistant" }, next.finishReason ?? "stop");
       }
       response.end("data: [DONE]\n\n");
     });

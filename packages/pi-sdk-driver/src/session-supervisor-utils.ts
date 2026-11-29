@@ -262,6 +262,20 @@ export type RunOutcome =
   | { readonly status: "cancelled" }
   | { readonly status: "failed"; readonly error: SessionErrorInfo };
 
+/** Text or a tool call in the reply, else any counted output (a provider may omit usage). */
+function hasAssistantOutput(message: Record<string, unknown>): boolean {
+  const content = Array.isArray(message.content) ? message.content : [];
+  const visible = content.some(
+    (part) =>
+      isRecord(part) &&
+      ((part.type === "text" && typeof part.text === "string" && part.text.trim() !== "") ||
+        part.type === "toolCall"),
+  );
+  if (visible) return true;
+  const usage = isRecord(message.usage) ? message.usage : undefined;
+  return typeof usage?.output === "number" && usage.output > 0;
+}
+
 export function determineRunOutcome(
   messages: readonly unknown[],
   cancellationRequested = false,
@@ -272,6 +286,22 @@ export function determineRunOutcome(
     const stopReason = typeof message.stopReason === "string" ? message.stopReason : undefined;
     if (stopReason === "aborted" && cancellationRequested) {
       return { status: "cancelled" };
+    }
+    // A reply cut at the model's output limit. With no output at all, Pi's own rule for a full
+    // context window (isContextOverflow): the conversation no longer fits the model.
+    if (stopReason === "length") {
+      return hasAssistantOutput(message)
+        ? {
+            status: "failed",
+            error: { message: "Response truncated at the length limit", code: "LENGTH" },
+          }
+        : {
+            status: "failed",
+            error: {
+              message: "The conversation is too long for the model",
+              code: "CONTEXT_OVERFLOW",
+            },
+          };
     }
     if (stopReason === "error" || stopReason === "aborted") {
       const messageText =

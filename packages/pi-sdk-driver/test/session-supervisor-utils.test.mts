@@ -70,6 +70,34 @@ await test("only a requested SDK abort is cancellation; actual provider errors r
   });
 });
 
+await test("a reply stopped at the length limit is a run the user must act on", () => {
+  // Some text: the reply was cut off.
+  assert.deepEqual(
+    determineRunOutcome([
+      {
+        role: "assistant",
+        stopReason: "length",
+        content: [{ type: "text", text: "Début de réponse" }],
+        usage: { output: 0 },
+      },
+    ]),
+    {
+      status: "failed",
+      error: { message: "Response truncated at the length limit", code: "LENGTH" },
+    },
+  );
+  // No output at all: the context window is full (pi's isContextOverflow).
+  assert.deepEqual(
+    determineRunOutcome([
+      { role: "assistant", stopReason: "length", content: [], usage: { output: 0 } },
+    ]),
+    {
+      status: "failed",
+      error: { message: "The conversation is too long for the model", code: "CONTEXT_OVERFLOW" },
+    },
+  );
+});
+
 await test("the persist policy exempts streaming partials and keeps every discrete event", () => {
   // Persisting per message_update cost an atomic catalog write (fsync + rename +
   // directory fsync) per streamed token, serialized on the catalog's single

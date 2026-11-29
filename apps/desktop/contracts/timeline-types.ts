@@ -20,6 +20,8 @@ export interface TimelineActivity {
   readonly detail?: string;
   readonly metadata?: string;
   readonly tone?: TimelineTone;
+  /** A failed run's code (LENGTH, CONTEXT_OVERFLOW…), so the renderer can explain it (#52). */
+  readonly code?: string;
 }
 
 export interface TimelineToolCall {

@@ -3798,3 +3798,30 @@ mark.thread-find-active {
   color: #b91c1c;
   font-size: 13px;
 }
+
+/* A run ending the user can act on (issue #52). */
+.timeline-run-ending {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 12px;
+  align-items: center;
+  padding: 10px 12px;
+  border: 1px solid color-mix(in srgb, #b91c1c 35%, transparent);
+  border-radius: var(--radius-xl);
+}
+
+.timeline-run-ending .timeline-activity__label {
+  grid-column: 1;
+  font-weight: var(--font-medium);
+}
+
+.timeline-run-ending__description {
+  grid-column: 1;
+  color: var(--muted-soft);
+  font-size: 12.5px;
+}
+
+.timeline-run-ending__action {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}

@@ -166,6 +166,15 @@ export const fr: Partial<Messages> = {
   "configForm.features.developerMode": "Mode développeur",
   "configForm.features.developerMode.description":
     "Affiche le terminal, la revue git, les arbres de travail et les extensions. Désactivé : Jarvis ne garde que l'outil Fichiers, pour les collaborateurs qui ne développent pas.",
+  "conversation.runEnd.length.title": "Réponse interrompue : limite de longueur atteinte",
+  "conversation.runEnd.length.description":
+    "Le modèle s'est arrêté à la longueur maximale d'une réponse.",
+  "conversation.runEnd.length.action": "Continuer",
+  "conversation.runEnd.length.prompt": "Continue exactement là où tu t'es arrêté.",
+  "conversation.runEnd.overflow.title": "La discussion est trop longue pour le modèle",
+  "conversation.runEnd.overflow.description":
+    "Sa fenêtre de contexte est pleine : le modèle n'a pas pu répondre. Compactez la discussion (un résumé remplace les échanges les plus anciens) ou ouvrez-en une nouvelle (Ctrl+N).",
+  "conversation.runEnd.overflow.action": "Compacter la discussion",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

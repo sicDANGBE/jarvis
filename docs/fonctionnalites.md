@@ -62,6 +62,11 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 
 ## Conversation
 
+> **Fin de tour expliquée (issue #52).** Une réponse arrêtée à la limite de longueur affiche
+> « Réponse interrompue » avec **Continuer** ; une fenêtre de contexte pleine (le modèle n'a rien
+> pu produire) affiche « La discussion est trop longue pour le modèle » avec **Compacter la
+> discussion**. Chaque tour est noté, sans contenu, dans `~/.config/Jarvis/logs/turns.log`.
+
 Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 
 | Fonctionnalité                                                                                     | État |

@@ -1,4 +1,4 @@
-import { useTranslation, type Translate } from "../../i18n";
+import { useTranslation, type MessageKey, type Translate } from "../../i18n";
 import { useMemo, useRef } from "react";
 import type {
   SessionTranscriptCustomMessage,
@@ -280,7 +280,70 @@ function TimelineMessage({
   );
 }
 
+/** Run endings the user can act on (issue #52): what happened, and what to do next. */
+const RUN_ENDINGS = {
+  LENGTH: {
+    title: "conversation.runEnd.length.title",
+    description: "conversation.runEnd.length.description",
+    action: "conversation.runEnd.length.action",
+    prompt: "conversation.runEnd.length.prompt",
+  },
+  CONTEXT_OVERFLOW: {
+    title: "conversation.runEnd.overflow.title",
+    description: "conversation.runEnd.overflow.description",
+    action: "conversation.runEnd.overflow.action",
+    prompt: undefined,
+  },
+} as const satisfies Record<
+  string,
+  {
+    title: MessageKey;
+    description: MessageKey;
+    action: MessageKey;
+    prompt: MessageKey | undefined;
+  }
+>;
+
+function RunEndingNotice({
+  item,
+  ending,
+}: {
+  readonly item: TimelineActivity;
+  readonly ending: (typeof RUN_ENDINGS)[keyof typeof RUN_ENDINGS];
+}) {
+  const { t } = useTranslation();
+  // Continue asks the model to go on; compacting runs pi's /compact on this conversation.
+  const text = ending.prompt ? t(ending.prompt) : "/compact";
+  return (
+    <div
+      className="timeline-activity timeline-activity--error timeline-run-ending"
+      data-testid="run-ending"
+      role="alert"
+    >
+      <span className="timeline-activity__label">{t(ending.title)}</span>
+      <span className="timeline-run-ending__description">{t(ending.description)}</span>
+      <button
+        className="button button--secondary timeline-run-ending__action"
+        type="button"
+        onClick={() => {
+          window.piApp?.submitComposer(text).catch((error: unknown) => {
+            console.error("[renderer] run ending action failed", error);
+          });
+        }}
+      >
+        {t(ending.action)}
+      </button>
+      {item.metadata ? <span className="timeline-activity__meta">{item.metadata}</span> : null}
+    </div>
+  );
+}
+
 function TimelineActivityItem({ item }: { readonly item: TimelineActivity }) {
+  const ending =
+    item.code && item.code in RUN_ENDINGS
+      ? RUN_ENDINGS[item.code as keyof typeof RUN_ENDINGS]
+      : undefined;
+  if (ending) return <RunEndingNotice item={item} ending={ending} />;
   return (
     <div className={`timeline-activity timeline-activity--${item.tone ?? "neutral"}`}>
       <span className="timeline-activity__label">{item.label}</span>
