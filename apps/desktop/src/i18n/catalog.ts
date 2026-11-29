@@ -5,14 +5,13 @@
  */
 import { en, type Messages } from "./messages/en";
 import { fr } from "./messages/fr";
-import { zhCN } from "./messages/zh-CN";
 
 export type { MessageKey, Messages } from "./messages/en";
 
 export interface LocaleDefinition {
   /** BCP 47 tag; also the value persisted as the user's locale preference. */
   readonly id: string;
-  /** Shown in Settings, written in the language itself ("简体中文", not "Chinese"). */
+  /** Shown in Settings, written in the language itself ("Français", not "French"). */
   readonly label: string;
   /**
    * Copy for this locale. Only English must be complete: any key a locale leaves
@@ -52,14 +51,6 @@ export const LOCALES = [
     label: "Français",
     messages: fr,
     matchesSystemTag: (languageTag) => languageTagParts(languageTag).primary === "fr",
-  },
-  {
-    id: "zh-CN",
-    label: "简体中文",
-    messages: zhCN,
-    // Every Chinese tag lands on Simplified until a zh-Hant locale is registered
-    // ahead of this one and claims the traditional script.
-    matchesSystemTag: (languageTag) => languageTagParts(languageTag).primary === "zh",
   },
 ] as const satisfies readonly LocaleDefinition[];
 

@@ -14,7 +14,7 @@ import {
 import { localePreferences, resolveLocale, type LocalePreference } from "../../src/i18n/preference";
 import { catalogs, interpolate, resolveMessage, translatorFor } from "../../src/i18n/translate";
 import { en } from "../../src/i18n/messages/en";
-import { zhCN } from "../../src/i18n/messages/zh-CN";
+import { fr } from "../../src/i18n/messages/fr";
 
 const englishKeys = new Set(Object.keys(en));
 const pluralCategory = /_(zero|one|two|few|many|other)$/;
@@ -34,9 +34,9 @@ function placeholders(template: string): readonly string[] {
   return [...template.matchAll(/\{(\w+)\}/g)].map((match) => match[1]!).sort();
 }
 
-/** zh-CN with `keys` removed, as a catalog looks before a translator catches up. */
-function zhCNWithout(...keys: readonly MessageKey[]): Partial<Messages> {
-  const catalog: Partial<Record<MessageKey, string>> = { ...zhCN };
+/** fr with `keys` removed, as a catalog looks before a translator catches up. */
+function frWithout(...keys: readonly MessageKey[]): Partial<Messages> {
+  const catalog: Partial<Record<MessageKey, string>> = { ...fr };
   for (const key of keys) delete catalog[key];
   return catalog;
 }
@@ -71,18 +71,18 @@ test("other locales define only English keys, with non-empty copy and the same p
   }
 });
 
-test("a zh-CN key that is not translated yet renders the English copy", () => {
-  const zh = translatorFor("zh-CN");
-  expect(zh("settings.nav.general")).toBe("通用");
-  expect(zh("settings.nav.general")).not.toBe(en["settings.nav.general"]);
+test("a French key that is not translated yet renders the English copy", () => {
+  const french = translatorFor("fr");
+  expect(french("settings.nav.general")).toBe("Général");
+  expect(french("settings.nav.general")).not.toBe(en["settings.nav.general"]);
 
-  const behind = translatorFor("zh-CN", zhCNWithout("settings.nav.general"));
+  const behind = translatorFor("fr", frWithout("settings.nav.general"));
   expect(behind("settings.nav.general")).toBe("General");
   // Keys the catalog still has keep their translation.
-  expect(behind("settings.nav.appearance")).toBe(zh("settings.nav.appearance"));
+  expect(behind("settings.nav.appearance")).toBe(french("settings.nav.appearance"));
   // Placeholders still fill in on the English fallback.
-  expect(translatorFor("zh-CN", {})("secondarySurface.sectionsLabel", { title: "设置" })).toBe(
-    "设置 sections",
+  expect(translatorFor("fr", {})("secondarySurface.sectionsLabel", { title: "Réglages" })).toBe(
+    "Réglages sections",
   );
   // An unknown key falls back to the key itself, never to `undefined`.
   expect(resolveMessage({}, "totally.unknown" as MessageKey)).toBe("totally.unknown");
@@ -99,13 +99,16 @@ test("a counted message picks the CLDR plural form of the active locale", () => 
   expect(english("models.count", { count: 1 })).toBe("1 model");
   expect(english("models.count", { count: 0 })).toBe("0 models");
   expect(english("models.count", { count: 4 })).toBe("4 models");
-  // Chinese has one plural category, so the plain key reads right at every count.
-  const chinese = translatorFor("zh-CN");
-  for (const count of [0, 1, 4]) {
-    expect(chinese("models.count", { count })).toBe(`${count} 个模型`);
-  }
-  // With no Chinese copy, the English plural forms apply.
-  const behind = translatorFor("zh-CN", zhCNWithout("models.count"));
+  // French treats 0 as singular, unlike English.
+  const french = translatorFor("fr");
+  expect(french("models.count", { count: 0 })).toBe("0 modèle");
+  expect(french("models.count", { count: 1 })).toBe("1 modèle");
+  expect(french("models.count", { count: 4 })).toBe("4 modèles");
+  // With no French copy, the English plural forms apply.
+  const behind = translatorFor(
+    "fr",
+    frWithout("models.count", "models.count_one", "models.count_other"),
+  );
   expect(behind("models.count", { count: 1 })).toBe("1 model");
   expect(behind("models.count", { count: 2 })).toBe("2 models");
   // A language with more plural forms than English can add them, e.g. Polish "2 modele"
@@ -126,18 +129,17 @@ test("a counted message picks the CLDR plural form of the active locale", () => 
 test("the language follows the OS until the user picks one", () => {
   const cases: readonly (readonly [LocalePreference, readonly string[], AppLocale])[] = [
     // "system" (the default) follows the OS language list, most preferred first.
-    ["system", ["zh-CN", "en-US"], "zh-CN"],
-    ["system", ["zh-Hans-CN"], "zh-CN"],
-    ["system", ["en-US", "zh-CN"], "en"],
-    ["system", ["de-DE", "zh-TW"], "zh-CN"],
+    ["system", ["en-US", "fr-FR"], "en"],
+    ["system", ["fr-CA"], "fr"],
+    ["system", ["de-DE", "en-GB"], "en"],
     ["system", [], "fr"],
     ["system", ["fr-FR", "en-US"], "fr"],
     // A language we do not ship reads Jarvis's language, French (decision D2). "xx" is
     // reserved for no linguistic content, so registering a real language never invalidates this.
     ["system", ["xx-XX"], "fr"],
     // An explicit choice wins over the OS.
-    ["en", ["zh-CN"], "en"],
-    ["zh-CN", ["en-US"], "zh-CN"],
+    ["en", ["fr-FR"], "en"],
+    ["fr", ["en-US"], "fr"],
   ];
   for (const [preference, systemLanguages, expected] of cases) {
     const reason = `${preference} ${systemLanguages}`;
@@ -149,7 +151,7 @@ test("language tags split into primary, script and region subtags", () => {
   expect(languageTagParts("zh-Hant-TW")).toEqual({ primary: "zh", script: "hant", region: "tw" });
   expect(languageTagParts("zh-CN")).toEqual({ primary: "zh", script: undefined, region: "cn" });
   expect(languageTagParts("EN-us")).toEqual({ primary: "en", script: undefined, region: "us" });
-  expect(matchSystemLocale("ZH-hant")).toBe("zh-CN");
+  expect(matchSystemLocale("FR-be")).toBe("fr");
   expect(matchSystemLocale("  en-GB  ")).toBe("en");
   expect(matchSystemLocale("de-DE")).toBeUndefined();
   expect(matchSystemLocale("")).toBeUndefined();

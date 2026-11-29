@@ -23,6 +23,11 @@ const technicalCopy = new Set([
   "OpenAI Chat Completions",
   "OpenAI Responses",
   "Anthropic Messages",
+  // Configuration form (Settings › Application): example addresses and identifiers.
+  "https://llm.agence.fr/v1",
+  "agence",
+  "$JARVIS_LLM_API_KEY",
+  "https://traces.agence.fr/jarvis",
 ]);
 const attributes = new Set([
   "title",

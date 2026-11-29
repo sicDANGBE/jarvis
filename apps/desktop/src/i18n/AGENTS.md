@@ -82,7 +82,7 @@ language the app is showing. Pass `locale` from `useTranslation()` to `Intl`.
 
 ## Conventions
 
-- Labels are written in the language itself: `"简体中文"`, not `"Chinese"`.
+- Labels are written in the language itself: `"Français"`, not `"French"`.
 - Match system tags through `languageTagParts()` (`{ primary, script, region }`), not
   `startsWith`, so a script-sensitive locale (`zh-Hant`, `sr-Latn`) can claim its own
   tags.
