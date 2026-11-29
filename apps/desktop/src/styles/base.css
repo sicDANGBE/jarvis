@@ -23,6 +23,20 @@
   --line-strong: var(--line-strong-glass) !important;
 }
 
+/*
+ * Outside macOS nothing blurs the desktop behind the window (issue #48): keep the panes mostly
+ * opaque and the cards fully opaque, so the text stays readable over any wallpaper.
+ */
+.enable-transparency.transparency-unblurred {
+  --window: var(--window-frosted) !important;
+  --sidebar: var(--sidebar-frosted) !important;
+  --main: var(--main-frosted) !important;
+  --surface: var(--surface-opaque) !important;
+  --surface-muted: var(--surface-muted-opaque) !important;
+  --line: var(--line-opaque) !important;
+  --line-strong: var(--line-strong-opaque) !important;
+}
+
 .enable-transparency body {
   backdrop-filter: var(--glass-blur) var(--glass-saturation);
 }

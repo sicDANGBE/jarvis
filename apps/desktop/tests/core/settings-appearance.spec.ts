@@ -64,6 +64,20 @@ test("toggles and restores window transparency", async () => {
     await waitForWorkspaceByPath(window, workspacePath);
     await expect.poll(async () => (await getDesktopState(window)).enableTransparency).toBe(true);
     await expect.poll(() => hasTransparencyClass(window)).toBe(true);
+    // Issue #48: without macOS's blur, the panes stay mostly opaque and the cards opaque.
+    const tokens = await window.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      return {
+        unblurred: document.documentElement.classList.contains("transparency-unblurred"),
+        main: style.getPropertyValue("--main").trim(),
+        surface: style.getPropertyValue("--surface").trim(),
+      };
+    });
+    if (process.platform !== "darwin") {
+      expect(tokens.unblurred).toBe(true);
+      expect(tokens.main).toMatch(/, 0\.92\)$/);
+      expect(tokens.surface).not.toMatch(/rgba/);
+    }
   } finally {
     await harness.close();
   }

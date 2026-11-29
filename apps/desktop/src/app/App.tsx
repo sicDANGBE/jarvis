@@ -162,7 +162,12 @@ export default function App() {
       "enable-transparency",
       snapshot?.enableTransparency ?? false,
     );
-  }, [snapshot?.enableTransparency]);
+    // Only macOS blurs what is behind a transparent window (issue #48).
+    document.documentElement.classList.toggle(
+      "transparency-unblurred",
+      (api?.platform ?? "linux") !== "darwin",
+    );
+  }, [snapshot?.enableTransparency, api?.platform]);
 
   const activeTheme = useActiveTheme();
   const extensionViewTheme = useMemo<ExtensionViewTheme>(
