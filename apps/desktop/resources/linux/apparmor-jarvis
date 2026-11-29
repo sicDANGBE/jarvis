@@ -1,15 +1,18 @@
 # Profil AppArmor optionnel pour Jarvis (à déployer UNE fois par l'admin, avec root).
-# Il autorise les user namespaces pour le binaire de l'AppImage, ce qui réactive la
-# sandbox Chromium sur Ubuntu >= 23.10. Sans ce profil, l'app démarre en --no-sandbox.
+# Il autorise les user namespaces pour le binaire de Jarvis installé par scripts/install.sh,
+# ce qui réactive la sandbox Chromium sur Ubuntu >= 23.10. Sans ce profil, l'app démarre en
+# --no-sandbox.
 #
 #   sudo install -m 644 apparmor-jarvis /etc/apparmor.d/jarvis
 #   sudo apparmor_parser -r /etc/apparmor.d/jarvis
 abi <abi/4.0>,
 include <tunables/global>
 
-# Chemins couverts : AppImage montée (/tmp/.mount_*) et installation par scripts/install.sh
-# (~/.local/share/jarvis/app). Adapter si les dossiers personnels ne sont pas sous /home.
-profile jarvis /{tmp/.mount_*,home/*/.local/share/jarvis/app}/jarvis.bin flags=(unconfined) {
+# Chemin couvert : l'installation par scripts/install.sh (~/.local/share/jarvis/app), seule à avoir
+# un chemin fixe. Une AppImage lancée directement est montée dans /tmp/.mount_*, que tout le monde
+# peut créer : la viser donnerait ce droit à n'importe quel programme. Adapter si les dossiers
+# personnels ne sont pas sous /home.
+profile jarvis /home/*/.local/share/jarvis/app/jarvis.bin flags=(unconfined) {
   userns,
 
   include if exists <local/jarvis>

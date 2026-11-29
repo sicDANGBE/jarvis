@@ -34,10 +34,15 @@ sandbox_usable() {
   if [ -u "$HERE/chrome-sandbox" ] && [ "$(stat -c %u "$HERE/chrome-sandbox" 2>/dev/null)" = "0" ]; then
     return 0
   fi
-  # 3. profil AppArmor installé par l'admin (resources/linux/apparmor-jarvis)
-  if [ -r /etc/apparmor.d/jarvis ]; then
-    return 0
-  fi
+  # 3. profil AppArmor installé par l'admin (resources/linux/apparmor-jarvis). Il ne vise que
+  #    l'installation par scripts/install.sh : une AppImage montée dans /tmp n'en profite pas.
+  case "$BIN" in
+    /home/*/.local/share/jarvis/app/*)
+      if [ -r /etc/apparmor.d/jarvis ]; then
+        return 0
+      fi
+      ;;
+  esac
   return 1
 }
 

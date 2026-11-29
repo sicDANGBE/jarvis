@@ -288,15 +288,19 @@ Le crochet `afterPack` renomme le binaire Electron en `jarvis.bin` et installe �
 Sinon, il affiche un avertissement sur la sortie d'erreur et lance `jarvis.bin --no-sandbox`.
 
 Le profil fourni ([`apparmor-jarvis`](../apps/desktop/resources/linux/apparmor-jarvis)) autorise
-les user namespaces pour `/tmp/.mount_*/jarvis.bin` et `/home/*/.local/share/jarvis/app/jarvis.bin`. Son installation demande root, une fois par
-poste ; voir [exploitation.md](exploitation.md).
+les user namespaces pour le seul `/home/*/.local/share/jarvis/app/jarvis.bin`, chemin fixe de
+l'installation par `scripts/install.sh`. Le lanceur ne compte sur le profil que s'il tourne depuis ce
+chemin ; une AppImage lancée directement depuis son montage dans `/tmp` démarre sans sandbox si les
+user namespaces sont restreints. Son installation demande root, une fois par poste ; voir
+[exploitation.md](exploitation.md).
 
 **Limites connues**
 
 - Le profil est `flags=(unconfined)` : il ne confine rien, il ne fait qu'autoriser `userns`.
-- Son chemin est un motif dans `/tmp`, accessible en écriture à tous : n'importe quel programme
-  placé dans un dossier `/tmp/.mount_<x>/jarvis.bin` obtient lui aussi le droit de créer des user
-  namespaces. Le profil affaiblit donc la restriction d'Ubuntu pour ce motif de chemin.
+- Le profil ne vise plus le montage de l'AppImage (`/tmp/.mount_*`), accessible en écriture à tous :
+  n'importe quel programme placé là aurait obtenu le droit de créer des user namespaces (issue #12).
+  Il reste un motif sur les dossiers personnels : un utilisateur peut placer un autre programme à
+  ce chemin dans son propre dossier, ce qui ne lui donne que ce qu'il pourrait déjà obtenir.
 - Le fichier `jarvis.desktop` généré par electron-builder contenait `Exec=AppRun --no-sandbox %U` :
   lancée par une intégration de bureau, l'application démarrait toujours sans sandbox. Corrigé
   (issue #12) : `executableArgs` pose à la place un marqueur neutre, `--jarvis-desktop-entry`, que
