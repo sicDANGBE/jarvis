@@ -1704,6 +1704,8 @@ app
         managedSettings,
         vault: vaultService,
         appConfig: appConfigCapability,
+        // Without an agency configuration (development builds), every tool stays available.
+        appFeatures: () => ({ developerMode: agencyConfig?.features.developerMode ?? true }),
         setUiLocale: (locale) => {
           if (setMainLocale(locale)) installApplicationMenu();
         },

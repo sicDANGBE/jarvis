@@ -1,3 +1,4 @@
+import { useAppFeatures } from "../../app/app-features";
 import { useTranslation } from "../../i18n";
 import { SidebarAccount } from "./sidebar-account";
 import {
@@ -145,6 +146,7 @@ const ThreadListContext = createContext<
 
 export function Sidebar(props: SidebarProps) {
   const { t } = useTranslation();
+  const features = useAppFeatures();
   const {
     activeView,
     selectedWorkspace,
@@ -502,16 +504,18 @@ export function Sidebar(props: SidebarProps) {
             <SkillIcon />
             <span>{t("nav.skills")}</span>
           </button>
-          <button
-            className="sidebar__nav-item"
-            type="button"
-            onClick={() =>
-              onOpenExtensions(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
-            }
-          >
-            <ExtensionIcon />
-            <span>{t("nav.extensions")}</span>
-          </button>
+          {features.developerMode ? (
+            <button
+              className="sidebar__nav-item"
+              type="button"
+              onClick={() =>
+                onOpenExtensions(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
+              }
+            >
+              <ExtensionIcon />
+              <span>{t("nav.extensions")}</span>
+            </button>
+          ) : null}
         </div>
       </div>
 
@@ -837,6 +841,7 @@ function WorkspaceFolderContent(
     dragHandleProps,
   } = props;
   const { t } = useTranslation();
+  const features = useAppFeatures();
   // Folder grouping lists threads under each folder, so the row folds them
   // like Codex; with no threads to fold, the row just selects the folder.
   const toggleCollapsed = threads?.length ? onToggleCollapsed : undefined;
@@ -945,7 +950,7 @@ function WorkspaceFolderContent(
                   >
                     {t("threads.workspace.removeWorktree")}
                   </button>
-                ) : (
+                ) : features.developerMode ? (
                   <button
                     className="workspace-menu__item"
                     type="button"
@@ -957,7 +962,7 @@ function WorkspaceFolderContent(
                   >
                     {t("threads.workspace.createWorktree")}
                   </button>
-                )}
+                ) : null}
                 <button
                   className="workspace-menu__item"
                   type="button"

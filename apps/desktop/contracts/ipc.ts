@@ -1,6 +1,7 @@
 import type { VaultState } from "./vault";
 import type { AppConfigCheck, AppConfigState } from "./app-config";
 import type { AuthState } from "./auth";
+import type { AppFeatures } from "./app-config";
 import type { ManagedSettingView } from "./managed-settings";
 import type {
   ExtensionViewOpenFile,
@@ -138,6 +139,7 @@ export const desktopIpc = {
   saveAppConfig: "jarvis:save-app-config",
   restartApp: "jarvis:restart-app",
   setUiLocale: "jarvis:set-ui-locale",
+  getAppFeatures: "jarvis:get-app-features",
   getNetworkActivity: "jarvis:get-network-activity",
   extensionViewOpenFile: "jarvis:extension-view-open-file",
   listExtensionViews: "jarvis:list-extension-views",
@@ -787,6 +789,8 @@ export interface PiDesktopApi {
   restartApp(): Promise<void>;
   /** The language the renderer shows, for native dialogs, notifications and menus (issue #9). */
   setUiLocale(locale: string): Promise<void>;
+  /** Features the agency's configuration turns on (issue #4). */
+  getAppFeatures(): Promise<AppFeatures>;
   onNetworkActivity(listener: NetworkActivityListener): () => void;
   /** Sign-in state (issue #16): providers, status and user; never tokens. */
   getAuthState(): Promise<AuthState>;

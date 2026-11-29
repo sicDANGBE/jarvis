@@ -157,6 +157,10 @@ export const en = {
   "configForm.auth.adminRole": "Administrator role",
   "configForm.auth.remove": "Remove identity provider {n}",
   "configForm.auth.add": "Add an identity provider",
+  "configForm.features.title": "Interface",
+  "configForm.features.developerMode": "Developer mode",
+  "configForm.features.developerMode.description":
+    "Shows the terminal, the git review, worktrees and extensions. Off: Jarvis keeps the Files tool only, for colleagues who do not develop.",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

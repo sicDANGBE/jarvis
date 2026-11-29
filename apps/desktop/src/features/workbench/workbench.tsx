@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
+import { builtinToolAvailable, useAppFeatures } from "../../app/app-features";
 import {
   formatShortcut,
   getSidePanelTabShortcutLabel,
@@ -63,6 +64,7 @@ export function Workbench({
   onReloadExtensionViews,
 }: WorkbenchProps) {
   const { t } = useTranslation();
+  const features = useAppFeatures();
   const panelId = useId();
   const addRef = useRef<HTMLButtonElement | null>(null);
   const tabRefs = useRef(new Map<string, HTMLButtonElement>());
@@ -139,65 +141,71 @@ export function Workbench({
       <WorkbenchResizeHandle onResize={onResize} />
       <div className="workbench__tabbar">
         <div aria-label={t("workbench.toolTabs")} className="workbench__tabs" role="tablist">
-          {view.tools.map((tool, index) => {
-            const toolId = toolRefId(tool);
-            const label =
-              tool.kind === "extension"
-                ? (extensionViews.find(
-                    (entry) => entry.extensionId === tool.extensionId && entry.id === tool.viewId,
-                  )?.title ?? workbenchToolLabel(tool, t))
-                : workbenchToolLabel(tool, t);
-            const selected = view.selection.kind === "tool" && view.selection.toolId === toolId;
-            const slot = index < SIDE_PANEL_TAB_SHORTCUT_SLOT_COUNT ? index + 1 : undefined;
-            const shortcut = slot ? getSidePanelTabShortcutLabel(platform, slot) : undefined;
-            return (
-              <div className="workbench__tab-wrapper" key={toolId} role="presentation">
-                <button
-                  aria-controls={panelId}
-                  aria-keyshortcuts={
-                    slot ? `${platform === "darwin" ? "Control" : "Alt"}+${slot}` : undefined
-                  }
-                  aria-label={label}
-                  aria-selected={selected}
-                  className={`workbench__tab${selected ? " workbench__tab--active" : ""}`}
-                  data-tab-shortcut={tabHintsVisible && slot ? String(slot) : undefined}
-                  data-testid={`workbench-tab-${toolId}`}
-                  disabled={loading}
-                  id={tabId(toolId)}
-                  onClick={() => onActivateTool(toolId)}
-                  onKeyDown={(event) => onTabKeyDown(event, toolId)}
-                  ref={(button) => {
-                    if (button) tabRefs.current.set(toolId, button);
-                    else tabRefs.current.delete(toolId);
-                  }}
-                  role="tab"
-                  tabIndex={selected || (view.selection.kind === "chooser" && index === 0) ? 0 : -1}
-                  title={shortcut ? `${label} (${shortcut})` : label}
-                  type="button"
-                >
-                  {tabHintsVisible && shortcut ? (
-                    <span className="workbench__tab-shortcut" aria-hidden="true">
-                      {shortcut}
-                    </span>
-                  ) : (
-                    <ToolIcon tool={tool} />
-                  )}
-                  <span>{label}</span>
-                </button>
-                <button
-                  aria-label={t("workbench.closeToolTab", { label })}
-                  className="workbench__tab-close icon-button"
-                  disabled={loading}
-                  onClick={() => closeAndFocus(toolId)}
-                  tabIndex={-1}
-                  title={t("workbench.closeToolTab", { label })}
-                  type="button"
-                >
-                  <CloseIcon />
-                </button>
-              </div>
-            );
-          })}
+          {view.tools
+            .filter(
+              (tool) => tool.kind === "extension" || builtinToolAvailable(tool.kind, features),
+            )
+            .map((tool, index) => {
+              const toolId = toolRefId(tool);
+              const label =
+                tool.kind === "extension"
+                  ? (extensionViews.find(
+                      (entry) => entry.extensionId === tool.extensionId && entry.id === tool.viewId,
+                    )?.title ?? workbenchToolLabel(tool, t))
+                  : workbenchToolLabel(tool, t);
+              const selected = view.selection.kind === "tool" && view.selection.toolId === toolId;
+              const slot = index < SIDE_PANEL_TAB_SHORTCUT_SLOT_COUNT ? index + 1 : undefined;
+              const shortcut = slot ? getSidePanelTabShortcutLabel(platform, slot) : undefined;
+              return (
+                <div className="workbench__tab-wrapper" key={toolId} role="presentation">
+                  <button
+                    aria-controls={panelId}
+                    aria-keyshortcuts={
+                      slot ? `${platform === "darwin" ? "Control" : "Alt"}+${slot}` : undefined
+                    }
+                    aria-label={label}
+                    aria-selected={selected}
+                    className={`workbench__tab${selected ? " workbench__tab--active" : ""}`}
+                    data-tab-shortcut={tabHintsVisible && slot ? String(slot) : undefined}
+                    data-testid={`workbench-tab-${toolId}`}
+                    disabled={loading}
+                    id={tabId(toolId)}
+                    onClick={() => onActivateTool(toolId)}
+                    onKeyDown={(event) => onTabKeyDown(event, toolId)}
+                    ref={(button) => {
+                      if (button) tabRefs.current.set(toolId, button);
+                      else tabRefs.current.delete(toolId);
+                    }}
+                    role="tab"
+                    tabIndex={
+                      selected || (view.selection.kind === "chooser" && index === 0) ? 0 : -1
+                    }
+                    title={shortcut ? `${label} (${shortcut})` : label}
+                    type="button"
+                  >
+                    {tabHintsVisible && shortcut ? (
+                      <span className="workbench__tab-shortcut" aria-hidden="true">
+                        {shortcut}
+                      </span>
+                    ) : (
+                      <ToolIcon tool={tool} />
+                    )}
+                    <span>{label}</span>
+                  </button>
+                  <button
+                    aria-label={t("workbench.closeToolTab", { label })}
+                    className="workbench__tab-close icon-button"
+                    disabled={loading}
+                    onClick={() => closeAndFocus(toolId)}
+                    tabIndex={-1}
+                    title={t("workbench.closeToolTab", { label })}
+                    type="button"
+                  >
+                    <CloseIcon />
+                  </button>
+                </div>
+              );
+            })}
         </div>
         <button
           aria-keyshortcuts={`${platform === "darwin" ? "Meta" : "Control"}+T`}
@@ -249,33 +257,35 @@ export function Workbench({
           <div className="workbench__chooser" data-testid="workbench-chooser">
             <h2>{t("workbench.chooser.title")}</h2>
             <p>{t("workbench.chooser.description")}</p>
-            {BUILTIN_TOOL_ENTRIES.map(({ kind, labelKey, descriptionKey, Icon, shortcutKey }) => (
-              <button
-                aria-keyshortcuts={
-                  shortcutKey
-                    ? `${platform === "darwin" ? "Meta" : "Control"}+${shortcutKey}`
-                    : undefined
-                }
-                aria-label={t(labelKey)}
-                className="workbench__choice"
-                key={kind}
-                onClick={() => onOpenTool({ kind })}
-                type="button"
-              >
-                <span className="workbench__choice-icon">
-                  <Icon />
-                </span>
-                <span className="workbench__choice-copy">
-                  <strong>{t(labelKey)}</strong>
-                  <span>{t(descriptionKey)}</span>
-                </span>
-                {shortcutKey ? (
-                  <kbd className="workbench__choice-shortcut">
-                    {formatShortcut(platform, shortcutKey)}
-                  </kbd>
-                ) : null}
-              </button>
-            ))}
+            {BUILTIN_TOOL_ENTRIES.filter(({ kind }) => builtinToolAvailable(kind, features)).map(
+              ({ kind, labelKey, descriptionKey, Icon, shortcutKey }) => (
+                <button
+                  aria-keyshortcuts={
+                    shortcutKey
+                      ? `${platform === "darwin" ? "Meta" : "Control"}+${shortcutKey}`
+                      : undefined
+                  }
+                  aria-label={t(labelKey)}
+                  className="workbench__choice"
+                  key={kind}
+                  onClick={() => onOpenTool({ kind })}
+                  type="button"
+                >
+                  <span className="workbench__choice-icon">
+                    <Icon />
+                  </span>
+                  <span className="workbench__choice-copy">
+                    <strong>{t(labelKey)}</strong>
+                    <span>{t(descriptionKey)}</span>
+                  </span>
+                  {shortcutKey ? (
+                    <kbd className="workbench__choice-shortcut">
+                      {formatShortcut(platform, shortcutKey)}
+                    </kbd>
+                  ) : null}
+                </button>
+              ),
+            )}
             <h3 className="workbench__extension-heading">{t("workbench.extensions.heading")}</h3>
             {extensionViewsLoading ? (
               <p role="status">{t("workbench.extensions.loading")}</p>

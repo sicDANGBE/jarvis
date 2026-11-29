@@ -1,3 +1,4 @@
+import { builtinToolAvailable, currentAppFeatures, useAppFeatures } from "./app-features";
 import { NetworkNotices } from "../features/network/network-notices";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
@@ -247,6 +248,7 @@ export default function App() {
     flushComposerDraftAsync,
   });
   const activeTool = workbench.activeTool;
+  const appFeatures = useAppFeatures();
   const activeExtensionView =
     activeTool?.kind === "extension"
       ? extensionViews.views.find(
@@ -414,7 +416,8 @@ export default function App() {
       selectedPath: path,
       scope: { kind: "uncommitted" },
     });
-    current.openTool({ kind: "changes" });
+    if (builtinToolAvailable("changes", currentAppFeatures()))
+      current.openTool({ kind: "changes" });
     setDiffFileRequest({
       sessionKey: selectedSessionKeyRef.current,
       request: { workspaceId: workspace.id, path, nonce: Date.now() },
@@ -1271,7 +1274,7 @@ export default function App() {
                   error={forkModalState.error}
                   submitting={forkModalState.submitting}
                   messagePreview={forkModalState.messagePreview}
-                  canUseWorktree={canUseWorktree}
+                  canUseWorktree={canUseWorktree && appFeatures.developerMode}
                   onClose={closeForkModal}
                   onSubmit={handleForkSubmit}
                 />
@@ -1327,7 +1330,9 @@ export default function App() {
                   extensionHostActions.handlePrepareTaskDraftPendingChange
                 }
               />
-            ) : activeTool && activeTool.kind !== "extension" ? (
+            ) : activeTool &&
+              activeTool.kind !== "extension" &&
+              builtinToolAvailable(activeTool.kind, appFeatures) ? (
               renderBuiltinToolPanel(activeTool.kind, {
                 changes: () => (
                   <DiffPanel

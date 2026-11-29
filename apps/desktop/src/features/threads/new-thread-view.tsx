@@ -1,3 +1,4 @@
+import { useAppFeatures } from "../../app/app-features";
 import { useTranslation } from "../../i18n";
 import {
   useEffect,
@@ -294,6 +295,7 @@ function NewThreadComposerFooter({
   onSubmit,
 }: NewThreadComposerFooterProps) {
   const { t } = useTranslation();
+  const features = useAppFeatures();
   const remote = runtime ? parseSshWorkspace(runtime.workspace.workspaceId) : undefined;
   return (
     <>
@@ -308,15 +310,17 @@ function NewThreadComposerFooter({
               >
                 <span>{remote ? remote.host : t("threads.newThread.local")}</span>
               </button>
-              <button
-                className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
-                disabled={Boolean(remote)}
-                title={remote ? t("threads.newThread.remoteWorktreeUnavailable") : undefined}
-                type="button"
-                onClick={() => onSelectEnvironment("worktree")}
-              >
-                <span>{t("threads.worktree")}</span>
-              </button>
+              {features.developerMode ? (
+                <button
+                  className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
+                  disabled={Boolean(remote)}
+                  title={remote ? t("threads.newThread.remoteWorktreeUnavailable") : undefined}
+                  type="button"
+                  onClick={() => onSelectEnvironment("worktree")}
+                >
+                  <span>{t("threads.worktree")}</span>
+                </button>
+              ) : null}
             </div>
             <span className="new-thread__hint-separator">·</span>
             <ModelSelector

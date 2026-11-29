@@ -1,3 +1,4 @@
+import { useAppFeatures } from "./app-features";
 import {
   useCallback,
   useEffect,
@@ -66,7 +67,12 @@ export function SecondarySurfaces({
 }: SecondarySurfacesProps) {
   const { t } = useTranslation();
   // Rebuilt only when the locale changes, so the nav list keeps a stable identity.
-  const navItems = useMemo(() => settingsNavItems(t), [t]);
+  const { developerMode } = useAppFeatures();
+  // Extensions and skills are developer tools (issue #4).
+  const navItems = useMemo(
+    () => settingsNavItems(t).filter((item) => developerMode || item.id !== CUSTOMIZE_SECTION_ID),
+    [t, developerMode],
+  );
   const [notificationPermissionStatus, setNotificationPermissionStatus] =
     useState<DesktopNotificationPermissionStatus>("unknown");
   const [notificationPermissionPending, setNotificationPermissionPending] = useState(false);

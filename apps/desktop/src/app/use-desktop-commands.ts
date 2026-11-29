@@ -1,3 +1,4 @@
+import { builtinToolAvailable, currentAppFeatures } from "./app-features";
 import {
   useCallback,
   useEffect,
@@ -136,7 +137,7 @@ export function useDesktopCommands(input: DesktopCommandsInput) {
 
   const openNewThread = () => input.openNewThread(selectedRootWorkspaceId);
   const toggleWorkbenchTool = (kind: BuiltinToolKind) => {
-    if (!sidePanelAvailable) return;
+    if (!sidePanelAvailable || !builtinToolAvailable(kind, currentAppFeatures())) return;
     if (sidePanelVisible && selectedToolId === kind) workbench.setVisibility("hidden");
     else workbench.openTool({ kind });
   };

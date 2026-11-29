@@ -285,11 +285,12 @@
     "features": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Options. Pas encore appliqué (profils d'agent, issue #44).",
+      "description": "Options de l'interface.",
       "properties": {
         "developerMode": {
           "type": "boolean",
-          "default": false
+          "default": false,
+          "description": "Mode développeur : terminal, revue git, arbres de travail et extensions. Désactivé (défaut quand la configuration le précise), Jarvis ne garde que l'outil Fichiers. Sans configuration de l'agence, tout reste affiché."
         }
       }
     }

@@ -67,6 +67,7 @@ export function AppConfigForm({
     <>
       <NetworkGroup config={config} onChange={onChange} />
       <PromptGroup config={config} onChange={onChange} />
+      <FeaturesGroup config={config} onChange={onChange} />
       <GatewayGroup config={config} onChange={onChange} />
       <ModelsGroup config={config} onChange={onChange} />
       <AuthGroup config={config} onChange={onChange} />
@@ -611,6 +612,33 @@ function AuthGroup({
           {t("configForm.auth.add")}
         </button>
       </div>
+    </SettingsGroup>
+  );
+}
+
+/** Developer mode (issue #4): the terminal, the git review, worktrees and extensions. */
+function FeaturesGroup({
+  config,
+  onChange,
+}: {
+  readonly config: RawConfig;
+  readonly onChange: Update;
+}) {
+  const { t } = useTranslation();
+  return (
+    <SettingsGroup title={t("configForm.features.title")}>
+      <SettingsRow
+        title={t("configForm.features.developerMode")}
+        description={t("configForm.features.developerMode.description")}
+      >
+        <SettingsSwitch
+          label={t("configForm.features.developerMode")}
+          checked={getPath(config, ["features", "developerMode"]) === true}
+          onChange={(checked) =>
+            onChange(setPath(config, ["features", "developerMode"], checked ? true : undefined))
+          }
+        />
+      </SettingsRow>
     </SettingsGroup>
   );
 }

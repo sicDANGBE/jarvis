@@ -1,5 +1,5 @@
 import type { VaultState } from "../../contracts/vault";
-import type { AppConfigCheck, AppConfigState } from "../../contracts/app-config";
+import type { AppConfigCheck, AppConfigState, AppFeatures } from "../../contracts/app-config";
 import type { AuthState } from "../../contracts/auth";
 import type { ManagedSettingView } from "../../contracts/managed-settings";
 import type { DesktopUser } from "../../contracts/user";
@@ -212,6 +212,7 @@ export interface DesktopIpcCapabilities {
     restart(): void;
   };
   readonly setUiLocale: (locale: string) => void;
+  readonly appFeatures: () => AppFeatures;
   readonly auth: {
     state(): AuthState;
     signIn(providerId: string): Promise<AuthState>;
@@ -400,6 +401,10 @@ export function registerDesktopIpc({
     windows.windowForSender(event.sender);
     return capabilities.auth.signOut();
   });
+  ipcMain.handle(desktopIpc.getAppFeatures, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.appFeatures();
+  });
   ipcMain.handle(desktopIpc.setUiLocale, (event, locale: unknown) => {
     windows.windowForSender(event.sender);
     if (typeof locale !== "string" || locale.length > 35) throw new Error("Invalid locale");
@@ -535,7 +540,10 @@ export function registerDesktopIpc({
     },
   );
   ipcMain.handle(desktopIpc.createWorktree, (event, rawInput: unknown) =>
-    run(event, () => owners.workspace.createWorktree(expectCreateWorktreeInput(rawInput))),
+    run(event, () => {
+      requireDeveloperMode(capabilities);
+      return owners.workspace.createWorktree(expectCreateWorktreeInput(rawInput));
+    }),
   );
   ipcMain.handle(desktopIpc.removeWorktree, (event, rawInput: unknown) =>
     run(event, () => owners.workspace.removeWorktree(expectRemoveWorktreeInput(rawInput))),
@@ -852,13 +860,18 @@ export function registerDesktopIpc({
   );
   ipcMain.handle(desktopIpc.startThread, (event, rawInput: unknown) => {
     const input = expectStartThreadInput(rawInput);
+    if (input.environment === "worktree") requireDeveloperMode(capabilities);
     if (input.attachments?.length) {
       assertComposerAttachmentPixels(input.attachments);
     }
     return run(event, () => owners.conversation.startThread(input));
   });
   ipcMain.handle(desktopIpc.forkThread, (event, rawInput: unknown) =>
-    run(event, () => owners.conversation.forkThread(expectForkThreadInput(rawInput))),
+    run(event, () => {
+      const input = expectForkThreadInput(rawInput);
+      if (input.environment === "worktree") requireDeveloperMode(capabilities);
+      return owners.conversation.forkThread(input);
+    }),
   );
   ipcMain.handle(desktopIpc.sendChildThreadFollowUp, (event, rawInput: unknown) =>
     run(event, () =>
@@ -1140,30 +1153,41 @@ export function registerDesktopIpc({
   });
 }
 
+/** The terminal and worktrees are developer tools (issue #4): refused without developer mode. */
+function requireDeveloperMode(capabilities: DesktopIpcCapabilities): void {
+  if (!capabilities.appFeatures().developerMode) {
+    throw new Error("Réservé au mode développeur (configuration de l'agence).");
+  }
+}
+
 function registerTerminalIpc(windows: WindowOwner, capabilities: DesktopIpcCapabilities): void {
   ipcMain.handle(
     desktopIpc.terminalEnsurePanel,
-    (event, rawWorkspaceId: unknown, rawScopeId: unknown, rawSize: unknown) =>
-      capabilities
+    (event, rawWorkspaceId: unknown, rawScopeId: unknown, rawSize: unknown) => {
+      requireDeveloperMode(capabilities);
+      return capabilities
         .terminal()
         .ensurePanel(
           windows.windowForSender(event.sender).webContents,
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
           expectNonEmptyString(rawScopeId, "terminalScopeId"),
           expectTerminalSize(rawSize),
-        ),
+        );
+    },
   );
   ipcMain.handle(
     desktopIpc.terminalCreateSession,
-    (event, rawWorkspaceId: unknown, rawScopeId: unknown, rawSize: unknown) =>
-      capabilities
+    (event, rawWorkspaceId: unknown, rawScopeId: unknown, rawSize: unknown) => {
+      requireDeveloperMode(capabilities);
+      return capabilities
         .terminal()
         .createSession(
           windows.windowForSender(event.sender).webContents,
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
           expectNonEmptyString(rawScopeId, "terminalScopeId"),
           expectTerminalSize(rawSize),
-        ),
+        );
+    },
   );
   ipcMain.handle(
     desktopIpc.terminalSetActiveSession,

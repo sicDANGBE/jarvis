@@ -16,3 +16,11 @@ export interface AppConfigState {
 export type AppConfigCheck =
   | { readonly ok: true; readonly warnings: readonly string[] }
   | { readonly ok: false; readonly error: string };
+
+/**
+ * Features the agency's configuration turns on (issue #4). Without developer mode, Jarvis shows
+ * neither the terminal, the git review, worktrees nor extensions; the Files tool stays.
+ */
+export interface AppFeatures {
+  readonly developerMode: boolean;
+}

@@ -1,5 +1,5 @@
 import type { VaultState } from "../contracts/vault";
-import type { AppConfigCheck, AppConfigState } from "../contracts/app-config";
+import type { AppConfigCheck, AppConfigState, AppFeatures } from "../contracts/app-config";
 import type { AuthState } from "../contracts/auth";
 import type { ManagedSettingView } from "../contracts/managed-settings";
 import type { DesktopUser } from "../contracts/user";
@@ -197,6 +197,7 @@ contextBridge.exposeInMainWorld("piApp", {
   saveAppConfig: (text: string) =>
     ipcRenderer.invoke(desktopIpc.saveAppConfig, text) as Promise<AppConfigState>,
   restartApp: () => ipcRenderer.invoke(desktopIpc.restartApp) as Promise<void>,
+  getAppFeatures: () => ipcRenderer.invoke(desktopIpc.getAppFeatures) as Promise<AppFeatures>,
   setUiLocale: (locale: string) =>
     ipcRenderer.invoke(desktopIpc.setUiLocale, locale) as Promise<void>,
   getCurrentUser: () =>

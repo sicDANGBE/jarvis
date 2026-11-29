@@ -1,3 +1,4 @@
+import { builtinToolAvailable, currentAppFeatures } from "../../app/app-features";
 import type { ReactNode } from "react";
 import { formatShortcut } from "../../../contracts/ipc";
 import { translate, type Translate } from "../../i18n";
@@ -120,7 +121,9 @@ export function buildPaletteActions(
         run: () => context.openPaletteMode("models"),
       });
     }
-    for (const { kind, label, Icon, shortcutKey } of BUILTIN_TOOL_ENTRIES) {
+    for (const { kind, label, Icon, shortcutKey } of BUILTIN_TOOL_ENTRIES.filter((entry) =>
+      builtinToolAvailable(entry.kind, currentAppFeatures()),
+    )) {
       actions.push({
         id: `toggle-${kind}`,
         title: t("commandPalette.action.toggleTool", { tool: label.toLowerCase() }),

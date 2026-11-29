@@ -162,6 +162,10 @@ export const fr: Partial<Messages> = {
   "configForm.auth.adminRole": "Rôle administrateur",
   "configForm.auth.remove": "Retirer le fournisseur d'identité {n}",
   "configForm.auth.add": "Ajouter un fournisseur d'identité",
+  "configForm.features.title": "Interface",
+  "configForm.features.developerMode": "Mode développeur",
+  "configForm.features.developerMode.description":
+    "Affiche le terminal, la revue git, les arbres de travail et les extensions. Désactivé : Jarvis ne garde que l'outil Fichiers, pour les collaborateurs qui ne développent pas.",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",
