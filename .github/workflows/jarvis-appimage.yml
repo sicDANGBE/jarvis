@@ -63,8 +63,12 @@ jobs:
           echo "a784a8c26331ec2e945c23d6bdb14af5c9df27f5939825d84b8709c61dc81eb0  $RUNNER_TEMP/appimage-tools.tar.gz" | sha256sum -c -
           mkdir -p "$RUNNER_TEMP/appimage-tools"
           tar -xzf "$RUNNER_TEMP/appimage-tools.tar.gz" -C "$RUNNER_TEMP/appimage-tools"
-          root=$(dirname "$(find "$RUNNER_TEMP/appimage-tools" -maxdepth 3 -name mksquashfs | head -1)")
-          rm -f "$root/mksquashfs" && ln -s "$(command -v mksquashfs)" "$root/mksquashfs"
+          # The archive's root holds runtimes/ and one mksquashfs per platform; use the system's
+          # mksquashfs everywhere (find's order differs between runner images).
+          root="$RUNNER_TEMP/appimage-tools"
+          system_mksquashfs=$(command -v mksquashfs)
+          test -n "$system_mksquashfs"
+          find "$root" -name mksquashfs -exec ln -sf "$system_mksquashfs" {} \;
           test -f "$root/runtimes/runtime-x64"
           echo "APPIMAGE_TOOLS_PATH=$root" >> "$GITHUB_ENV"
 
