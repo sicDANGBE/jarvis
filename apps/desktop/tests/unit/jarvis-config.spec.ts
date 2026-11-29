@@ -64,10 +64,12 @@ test.describe("configuration locale de développement", () => {
       isAdmin: true,
       source: "simulated",
     });
-    expect(jarvisSystemInstructions()).toHaveLength(1);
+    expect(jarvisSystemInstructions()).toHaveLength(2);
     expect(jarvisSystemInstructions()[0]).toContain("Réponds en français");
-    expect(jarvisSystemInstructions("  Consigne agence  ")).toEqual([
+    expect(jarvisSystemInstructions()[1]).toContain("{{secret:nom}}");
+    expect(jarvisSystemInstructions("  Consigne agence  ", ["pin"])).toEqual([
       jarvisSystemInstructions()[0],
+      expect.stringContaining("Secrets disponibles : pin."),
       "Consigne agence",
     ]);
   });

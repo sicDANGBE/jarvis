@@ -125,6 +125,7 @@ export const desktopIpc = {
   getVault: "jarvis:get-vault",
   setVaultSecret: "jarvis:set-vault-secret",
   deleteVaultSecret: "jarvis:delete-vault-secret",
+  revokeSecretGrant: "jarvis:revoke-secret-grant",
   setManagedSetting: "jarvis:set-managed-setting",
   getAppConfig: "jarvis:get-app-config",
   checkAppConfig: "jarvis:check-app-config",
@@ -767,6 +768,8 @@ export interface PiDesktopApi {
   getVault(): Promise<VaultState>;
   setVaultSecret(name: string, value: string): Promise<VaultState>;
   deleteVaultSecret(name: string): Promise<VaultState>;
+  /** Withdraws a stored permission to use a secret (issue #14). */
+  revokeSecretGrant(secret: string, scope: string, target: string): Promise<VaultState>;
   /** Saves the user's choice; rejected when the agency locked the setting. */
   setManagedSetting(key: string, value: unknown): Promise<readonly ManagedSettingView[]>;
   /** The local configuration file (issue #43); editable in development builds by an admin. */

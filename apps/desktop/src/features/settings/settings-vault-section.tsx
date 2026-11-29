@@ -121,6 +121,39 @@ export function SettingsVaultSection() {
         )}
       </SettingsGroup>
 
+      <SettingsGroup title={t("vault.grants")} description={t("vault.grantsDescription")}>
+        {state.grants.length === 0 ? (
+          <SettingsRow title={t("vault.noGrants")} />
+        ) : (
+          state.grants.map((grant) => (
+            <SettingsRow
+              key={`${grant.secret}:${grant.scope}:${grant.target}`}
+              title={grant.secret}
+              description={t(
+                grant.scope === "project" ? "vault.grantProject" : "vault.grantSession",
+                {
+                  target: grant.target,
+                  date: dateFormat.format(new Date(grant.grantedAt)),
+                },
+              )}
+            >
+              <button
+                aria-label={t("vault.revokeGrant", { name: grant.secret })}
+                className="button button--secondary"
+                type="button"
+                onClick={() => {
+                  run(() =>
+                    window.piApp?.revokeSecretGrant(grant.secret, grant.scope, grant.target),
+                  ).catch(console.error);
+                }}
+              >
+                {t("vault.revoke")}
+              </button>
+            </SettingsRow>
+          ))
+        )}
+      </SettingsGroup>
+
       <SettingsGroup title={t("vault.add")} description={t("vault.addDescription")}>
         <form
           className="settings-row vault-form"

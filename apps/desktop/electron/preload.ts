@@ -182,6 +182,8 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.setVaultSecret, name, value) as Promise<VaultState>,
   deleteVaultSecret: (name: string) =>
     ipcRenderer.invoke(desktopIpc.deleteVaultSecret, name) as Promise<VaultState>,
+  revokeSecretGrant: (secret: string, scope: string, target: string) =>
+    ipcRenderer.invoke(desktopIpc.revokeSecretGrant, secret, scope, target) as Promise<VaultState>,
   getManagedSettings: () =>
     ipcRenderer.invoke(desktopIpc.getManagedSettings) as Promise<readonly ManagedSettingView[]>,
   setManagedSetting: (key: string, value: unknown) =>

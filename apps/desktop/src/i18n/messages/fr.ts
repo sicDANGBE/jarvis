@@ -129,6 +129,14 @@ export const fr: Partial<Messages> = {
   "configForm.traces.url": "Serveur de traces",
   "configForm.traces.url.description":
     "Reçoit toutes les 15 minutes les traces des requêtes Internet.",
+  "vault.grants": "Autorisations",
+  "vault.grantsDescription":
+    "Là où l'agent peut utiliser un secret sans redemander. Supprimer un secret retire ses autorisations.",
+  "vault.noGrants": "Aucune autorisation enregistrée : l'agent demande avant chaque usage.",
+  "vault.grantProject": "Projet {target} — depuis le {date}",
+  "vault.grantSession": "Discussion {target} — depuis le {date}",
+  "vault.revokeGrant": "Retirer l'autorisation pour {name}",
+  "vault.revoke": "Retirer",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

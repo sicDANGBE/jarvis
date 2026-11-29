@@ -39,6 +39,9 @@ import {
   simulatedDevUser,
 } from "./jarvis/local-config";
 import { CONFIG_SCHEMA_FILE, installConfigSchema } from "./jarvis/config-schema";
+import { SecretGrants } from "./jarvis/secret-grants";
+import { createSecretsExtension, type SecretUseRequest } from "./jarvis/secrets-extension";
+import type { SecretGrantAnswer } from "../contracts/vault";
 import {
   checkLocalConfigText,
   localConfigPath,
@@ -1111,8 +1114,10 @@ const managedSettings = new ManagedSettings(
 // Internet traces (issue #42): kept 48 h on this computer; when their upload is required and has
 // not succeeded for 48 h, the harness is in fault and Internet is cut (local and intranet only).
 // Vault (issue #13): opened on first use, after the app is ready (safeStorage needs it).
+const secretGrants = new SecretGrants(path.join(configuredUserDataDir, "secret-grants.json"));
 const vaultService = new VaultService({
   userDataDir: configuredUserDataDir,
+  grants: secretGrants,
   safeStorage: () => safeStorage,
   useTestCipher: !app.isPackaged && process.env.JARVIS_VAULT_TEST_CIPHER === "1",
 });
@@ -1212,6 +1217,43 @@ if (localConfig.status === "invalid") {
     )
     .catch((error: unknown) => console.error("[main] local config warning failed", error));
 }
+
+// Secrets in tools (issue #14): the user allows each use once, for a discussion or for a project.
+const SECRET_ANSWERS: readonly SecretGrantAnswer[] = ["deny", "once", "session", "project"];
+async function askSecretUse(request: SecretUseRequest): Promise<SecretGrantAnswer> {
+  const testAnswer = process.env.JARVIS_SECRET_GRANT_TEST_ANSWER;
+  if (!app.isPackaged && SECRET_ANSWERS.includes(testAnswer as SecretGrantAnswer)) {
+    return testAnswer as SecretGrantAnswer;
+  }
+  const options: Electron.MessageBoxOptions = {
+    type: "question",
+    title: "Jarvis",
+    message: `L'agent veut utiliser le secret « ${request.secret} ».`,
+    detail:
+      `Outil : ${request.toolName}\nProjet : ${request.projectPath}\n\n` +
+      "La valeur sera placée dans l'outil au moment de l'exécuter : l'agent ne la voit pas, " +
+      "et elle est masquée dans les résultats.",
+    buttons: [
+      "Refuser",
+      "Autoriser une fois",
+      "Autoriser pour cette discussion",
+      "Autoriser pour ce projet",
+    ],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+  };
+  const window = BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0];
+  const { response } = window
+    ? await dialog.showMessageBox(window, options)
+    : await dialog.showMessageBox(options);
+  return SECRET_ANSWERS[response] ?? "deny";
+}
+const secretsExtension = createSecretsExtension({
+  vault: () => vaultService.opened(),
+  grants: secretGrants,
+  ask: askSecretUse,
+});
 
 // Settings › Application (issue #43): the local configuration, editable in development builds by an
 // administrator. A saved file applies at the next start.
@@ -1336,10 +1378,17 @@ app
       },
       openUrl: openMcpSignInUrl,
       // Jarvis's own instructions (French answers by default), issue #10.
-      appendSystemPrompt: () => jarvisSystemInstructions(agencyConfig?.systemPrompt),
+      appendSystemPrompt: () =>
+        jarvisSystemInstructions(agencyConfig?.systemPrompt, vaultService.knownNames()),
       // Models the agency allows (issue #4); every model when the configuration lists none.
       isModelAllowed: modelAllowed,
       builtinExtensions: [
+        {
+          name: "jarvis-secrets",
+          displayName: "Secrets",
+          description: "Uses vault secrets in tools without showing them to the model",
+          factory: secretsExtension,
+        },
         {
           name: "jarvis-thread-orchestration",
           displayName: "Thread orchestration",

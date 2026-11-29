@@ -7,7 +7,8 @@
  */
 import { join } from "node:path";
 
-import type { VaultState } from "../../contracts/vault";
+import type { SecretGrantScope, VaultState } from "../../contracts/vault";
+import type { SecretGrants } from "./secret-grants";
 import {
   createSafeStorageCipher,
   SecretVault,
@@ -32,6 +33,8 @@ export class VaultService {
       readonly safeStorage: () => SafeStorageLike;
       /** Vrai seulement pour les tests d'une application non packagée. */
       readonly useTestCipher: boolean;
+      /** Autorisations d'usage (issue #14), montrées avec les secrets. */
+      readonly grants: SecretGrants;
     },
   ) {}
 
@@ -58,7 +61,11 @@ export class VaultService {
   async state(): Promise<VaultState> {
     await this.open();
     if (!this.vault) return { available: false, reason: this.failure ?? "Coffre indisponible." };
-    return { available: true, secrets: this.vault.list() };
+    return {
+      available: true,
+      secrets: this.vault.list(),
+      grants: this.options.grants.list(),
+    };
   }
 
   async set(name: string, value: string): Promise<VaultState> {
@@ -72,7 +79,18 @@ export class VaultService {
     await this.open();
     if (!this.vault) throw new Error(this.failure ?? "Coffre indisponible.");
     await this.vault.delete(name);
+    this.options.grants.revokeSecret(name);
     return this.state();
+  }
+
+  revokeGrant(secret: string, scope: SecretGrantScope, target: string): Promise<VaultState> {
+    this.options.grants.revoke(secret, scope, target);
+    return this.state();
+  }
+
+  /** Noms des secrets, si le coffre a déjà été ouvert ; jamais de valeur. */
+  knownNames(): readonly string[] {
+    return this.vault ? this.vault.list().map((secret) => secret.name) : [];
   }
 
   /** Pour les outils (issue #14) : le coffre ouvert, ou undefined. */

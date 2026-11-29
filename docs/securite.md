@@ -15,7 +15,7 @@ que sous forme de socle (code testé mais non branché) ou de spécification.
 | Passerelle réseau (intranet par défaut)                 | ✅ Opérationnel       | [`electron/jarvis/network-gateway.ts`](../apps/desktop/electron/jarvis/network-gateway.ts)       |
 | `fetch` gardé des outils (`egress-guard`)               | 🧱 Socle non branché  | [`electron/jarvis/egress-guard.ts`](../apps/desktop/electron/jarvis/egress-guard.ts)             |
 | Coffre-fort : écran de gestion (Réglages › Coffre-fort) | ✅ Opérationnel       | [`electron/jarvis/vault-service.ts`](../apps/desktop/electron/jarvis/vault-service.ts)           |
-| Coffre-fort : utilisation par les outils, autorisations | 🧱 Socle non branché  | [`electron/jarvis/secret-vault.ts`](../apps/desktop/electron/jarvis/secret-vault.ts)             |
+| Coffre-fort : utilisation par les outils, autorisations | ✅ Opérationnel       | [`electron/jarvis/secrets-extension.ts`](../apps/desktop/electron/jarvis/secrets-extension.ts)   |
 | Daemon et autostart sans root                           | 🧱 Socle non branché  | [`electron/jarvis/user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts)               |
 | OIDC, PKCS#11                                           | 📐 Spécifié           | [specification.md §7 bis](specification.md#7-bis-authentification--oidc-et-pkcs11)               |
 
@@ -177,7 +177,7 @@ l'appel, désactive le suivi automatique des redirections et refuse une redirect
 autorisé. Il complète la passerelle pour les outils de Jarvis (exigence de `https`), mais n'est pas
 encore utilisé ; ses motifs d'hôtes sont réutilisés par la passerelle.
 
-## Coffre de secrets — écran ✅, utilisation par les outils 🧱
+## Coffre de secrets — écran ✅, utilisation par les outils ✅
 
 **Écran (issue #13).** Réglages › Coffre-fort liste les secrets (nom et date, **jamais la valeur**),
 permet d'en ajouter, d'en remplacer (même nom), de chercher et de supprimer. La valeur saisie part
@@ -185,6 +185,28 @@ une seule fois vers le process main, où elle est chiffrée par `safeStorage` da
 `~/.config/Jarvis/vault.json` ; l'interface n'en reçoit jamais le contenu. Sans trousseau système
 sécurisé, la page affiche que le coffre est fermé et pourquoi. Un chiffrement factice existe pour
 les tests automatisés (`JARVIS_VAULT_TEST_CIPHER=1`), ignoré par une application packagée.
+
+**Utilisation par les outils (issue #14).** L'extension Pi `jarvis-secrets`
+([`electron/jarvis/secrets-extension.ts`](../apps/desktop/electron/jarvis/secrets-extension.ts))
+fait le lien entre l'agent et le coffre :
+
+1. Le prompt système explique à l'agent d'écrire `{{secret:nom}}` dans les arguments d'un outil, et
+   liste les **noms** des secrets (jamais les valeurs).
+2. Avant l'exécution (`tool_call`), chaque référence est vérifiée : secret existant, et usage
+   autorisé. Sans autorisation enregistrée, un dialogue demande à l'utilisateur : **Refuser**,
+   **Autoriser une fois**, **pour cette discussion** ou **pour ce projet**. Un refus, un secret
+   inconnu ou un coffre fermé bloquent l'appel, avec la raison renvoyée à l'agent.
+3. La valeur est placée dans les arguments que Pi passe à l'outil. Pi en a fait une copie
+   (`structuredClone`) : le message de l'assistant, enregistré dans la session et renvoyé au
+   modèle, garde la référence.
+4. Après l'exécution (`tool_result`), toute valeur connue est masquée dans le texte et les détails
+   du résultat avant qu'il soit enregistré, affiché ou envoyé au modèle.
+
+Les autorisations durables sont enregistrées dans `~/.config/Jarvis/secret-grants.json` (nom,
+portée, discussion ou dossier du projet, date ; jamais de valeur), listées dans Réglages ›
+Coffre-fort et révocables une à une ; supprimer un secret retire ses autorisations. Un test de bout
+en bout fait exécuter `echo {{secret:…}}` par un vrai agent Pi et vérifie que la valeur
+n'apparaît ni dans les requêtes au modèle, ni dans la conversation, ni dans aucun fichier.
 
 **Socle commun.**
 
@@ -206,15 +228,19 @@ les tests automatisés (`JARVIS_VAULT_TEST_CIPHER=1`), ignoré par une applicati
 
 **Limites connues**
 
-- Le coffre est ouvert par l'écran de gestion (#13) ; les outils ne l'utilisent pas encore (#14).
+- Les noms des secrets n'apparaissent dans le prompt système qu'une fois le coffre ouvert (écran
+  ou premier usage) ; avant, l'agent connaît seulement la syntaxe `{{secret:nom}}`.
+- Une valeur que l'agent fait écrire dans un fichier (outil `write`, redirection bash) y est en
+  clair : c'est l'usage demandé. Sa relecture par un outil est masquée.
+- La sortie en direct d'une commande (mises à jour partielles) n'est pas masquée ; seul le résultat
+  final l'est. Le fichier temporaire où Pi garde une sortie bash trop longue n'est pas masqué.
+- Un processus lancé par l'outil voit la valeur (arguments, environnement) pendant son exécution.
 - Les identifiants des fournisseurs de modèles et des serveurs MCP restent aujourd'hui gérés par
   Pi (`~/.config/Jarvis/agent/auth.json`, `mcp.json`), hors du coffre et non chiffrés par Jarvis.
 - Le masquage ne reconnaît que trois formes exactes. Il ne détecte pas une valeur encodée
   autrement (hexadécimal, base64 décalé, JSON échappé), tronquée ou découpée entre deux morceaux
   d'un flux.
 - Une fois le coffre chargé, les valeurs sont en clair dans la mémoire du process main.
-- L'accord de l'utilisateur à la première utilisation d'un secret par un outil (prévu par la
-  spécification) n'existe pas.
 
 ## Sandbox Chromium et AppArmor — ✅
 

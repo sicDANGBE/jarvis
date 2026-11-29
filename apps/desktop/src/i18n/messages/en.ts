@@ -125,6 +125,14 @@ export const en = {
   "configForm.traces.title": "Traces",
   "configForm.traces.url": "Trace server",
   "configForm.traces.url.description": "Receives Internet request traces every 15 minutes.",
+  "vault.grants": "Permissions",
+  "vault.grantsDescription":
+    "Where the agent may use a secret without asking again. Deleting a secret withdraws its permissions.",
+  "vault.noGrants": "No stored permission: the agent asks before each use.",
+  "vault.grantProject": "Project {target} — since {date}",
+  "vault.grantSession": "Discussion {target} — since {date}",
+  "vault.revokeGrant": "Withdraw the permission for {name}",
+  "vault.revoke": "Withdraw",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

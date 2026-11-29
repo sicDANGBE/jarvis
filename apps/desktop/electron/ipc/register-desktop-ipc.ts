@@ -197,6 +197,7 @@ export interface DesktopIpcCapabilities {
     state(): Promise<VaultState>;
     set(name: string, value: string): Promise<VaultState>;
     delete(name: string): Promise<VaultState>;
+    revokeGrant(secret: string, scope: "session" | "project", target: string): Promise<VaultState>;
   };
   readonly managedSettings: {
     list(): readonly ManagedSettingView[];
@@ -333,6 +334,20 @@ export function registerDesktopIpc({
     if (typeof name !== "string") throw new Error("Invalid vault secret name");
     return capabilities.vault.delete(name);
   });
+  ipcMain.handle(
+    desktopIpc.revokeSecretGrant,
+    (event, secret: unknown, scope: unknown, target: unknown) => {
+      windows.windowForSender(event.sender);
+      if (
+        typeof secret !== "string" ||
+        (scope !== "session" && scope !== "project") ||
+        typeof target !== "string"
+      ) {
+        throw new Error("Invalid secret grant");
+      }
+      return capabilities.vault.revokeGrant(secret, scope, target);
+    },
+  );
   ipcMain.handle(desktopIpc.getManagedSettings, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.managedSettings.list();
