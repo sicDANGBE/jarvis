@@ -1,6 +1,7 @@
 import type { VaultState } from "../../contracts/vault";
 import type { AppConfigCheck, AppConfigState, AppFeatures } from "../../contracts/app-config";
 import type { AuthState } from "../../contracts/auth";
+import type { SideConversationView } from "../../contracts/side-conversation";
 import type { ManagedSettingView } from "../../contracts/managed-settings";
 import type { DesktopUser } from "../../contracts/user";
 import type { NetworkActivityEvent } from "../../contracts/network";
@@ -218,6 +219,11 @@ export interface DesktopIpcCapabilities {
   };
   readonly setUiLocale: (locale: string) => void;
   readonly appFeatures: () => AppFeatures;
+  readonly sideConversations: {
+    start(excerpt: string, question: string): Promise<SideConversationView>;
+    ask(id: string, question: string): Promise<SideConversationView>;
+    close(id: string): void;
+  };
   readonly auth: {
     state(): AuthState;
     signIn(providerId: string): Promise<AuthState>;
@@ -405,6 +411,25 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.signOut, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.auth.signOut();
+  });
+  ipcMain.handle(desktopIpc.startSideConversation, (event, excerpt: unknown, question: unknown) => {
+    windows.windowForSender(event.sender);
+    if (typeof excerpt !== "string" || typeof question !== "string") {
+      throw new TypeError("excerpt and question must be strings");
+    }
+    return capabilities.sideConversations.start(excerpt, question);
+  });
+  ipcMain.handle(desktopIpc.askSideConversation, (event, id: unknown, question: unknown) => {
+    windows.windowForSender(event.sender);
+    if (typeof id !== "string" || typeof question !== "string") {
+      throw new TypeError("id and question must be strings");
+    }
+    return capabilities.sideConversations.ask(id, question);
+  });
+  ipcMain.handle(desktopIpc.closeSideConversation, (event, id: unknown) => {
+    windows.windowForSender(event.sender);
+    if (typeof id !== "string") throw new TypeError("id must be a string");
+    capabilities.sideConversations.close(id);
   });
   ipcMain.handle(desktopIpc.getAppFeatures, (event) => {
     windows.windowForSender(event.sender);

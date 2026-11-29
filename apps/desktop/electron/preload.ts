@@ -1,6 +1,7 @@
 import type { VaultState } from "../contracts/vault";
 import type { AppConfigCheck, AppConfigState, AppFeatures } from "../contracts/app-config";
 import type { AuthState } from "../contracts/auth";
+import type { SideConversationView } from "../contracts/side-conversation";
 import type { ManagedSettingView } from "../contracts/managed-settings";
 import type { DesktopUser } from "../contracts/user";
 import type {
@@ -198,6 +199,20 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.saveAppConfig, text) as Promise<AppConfigState>,
   restartApp: () => ipcRenderer.invoke(desktopIpc.restartApp) as Promise<void>,
   getAppFeatures: () => ipcRenderer.invoke(desktopIpc.getAppFeatures) as Promise<AppFeatures>,
+  startSideConversation: (excerpt: string, question: string) =>
+    ipcRenderer.invoke(
+      desktopIpc.startSideConversation,
+      excerpt,
+      question,
+    ) as Promise<SideConversationView>,
+  askSideConversation: (id: string, question: string) =>
+    ipcRenderer.invoke(
+      desktopIpc.askSideConversation,
+      id,
+      question,
+    ) as Promise<SideConversationView>,
+  closeSideConversation: (id: string) =>
+    ipcRenderer.invoke(desktopIpc.closeSideConversation, id) as Promise<void>,
   setUiLocale: (locale: string) =>
     ipcRenderer.invoke(desktopIpc.setUiLocale, locale) as Promise<void>,
   getCurrentUser: () =>

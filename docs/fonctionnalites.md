@@ -64,6 +64,13 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 
 ## Conversation
 
+> **Conversations annexes (issue #21, décision D11).** Sur un passage sélectionné de la
+> discussion, **Demander à côté** ouvre un panneau où l'on pose des questions à une session sans
+> outils (donc sans accès aux fichiers du dossier), amorcée avec l'extrait. La discussion
+> principale n'est pas modifiée. **Réintégrer** met l'échange, sous forme de message explicite,
+> dans le champ de saisie de la discussion principale ; l'utilisateur le relit et l'envoie. Une
+> conversation annexe n'en ouvre pas d'autre. Rien n'est enregistré sur le disque.
+
 > **Fin de tour expliquée (issue #52).** Une réponse arrêtée à la limite de longueur affiche
 > « Réponse interrompue » avec **Continuer** ; une fenêtre de contexte pleine (le modèle n'a rien
 > pu produire) affiche « La discussion est trop longue pour le modèle » avec **Compacter la

@@ -3,6 +3,7 @@ import { CloseIcon } from "../../../ui/icons";
 import { useTranslation } from "../../../i18n";
 import { ANNOTATION_ROOT_ATTRIBUTE, type OpenAnnotation } from "./annotation-markers";
 import { rangeToOffsets } from "./text-offsets";
+import { openSideConversation } from "../side-conversation";
 import type { TranscriptAnnotations } from "./use-transcript-annotations";
 
 interface TranscriptSelection {
@@ -346,6 +347,15 @@ function SelectionActions({
       >
         <span>{t("conversation.annotations.addToChat")}</span>
         <ShortcutKeys keys={addToChatShortcutKeys(platform)} />
+      </button>
+      <span className="annotation-add__divider" aria-hidden="true" />
+      <button
+        className="annotation-add__button"
+        data-testid="ask-aside"
+        type="button"
+        onClick={() => openSideConversation(quote)}
+      >
+        <span>{t("side.askAside")}</span>
       </button>
     </div>
   );

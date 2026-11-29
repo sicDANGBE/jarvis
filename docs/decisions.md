@@ -337,6 +337,14 @@ partage entre utilisateurs ?).
 est une session Pi sans dossier ni outils de fichiers, amorcée avec la sélection ; la
 réintégration ajoute un message explicite dans la conversation principale.
 
+**Mise en œuvre (2026-11-29, issue #21).** « Demander à côté » sur une sélection ouvre un panneau
+à droite ; la session annexe est une session Pi en mémoire, sans outils ni extensions, avec un
+répertoire de travail privé et vide. La réintégration met l'échange (questions et réponses) dans
+le champ de saisie de la discussion principale, sous un en-tête qui cite le passage ; c'est
+l'utilisateur qui l'envoie. Limite : sans extensions, la session annexe ne reçoit pas le jeton de
+l'utilisateur ([#18](https://github.com/sicDANGBE/jarvis/issues/18)) ; si la passerelle l'exige,
+elle échoue avec un message.
+
 **À préciser.** La forme de la réintégration (résumé généré ou texte choisi), l'affichage
 (panneau latéral, onglet), les outils éventuellement autorisés (recherche web ?).
 

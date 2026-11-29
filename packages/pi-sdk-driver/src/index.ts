@@ -23,6 +23,8 @@ export { SessionLeasedError } from "./session-lease.js";
 export type { LeaseInfo } from "./session-lease.js";
 export { RUNTIME_SCHEMA_VERSION } from "./session-schema.js";
 export type { GenerateThreadTitleOptions } from "./thread-title-generator.js";
+export { createSideConversation } from "./side-conversation.js";
+export type { SideConversation, SideConversationOptions } from "./side-conversation.js";
 export type {
   PiDesktopExtensionObserver,
   PiDesktopExtensionRuntime,

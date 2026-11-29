@@ -13,7 +13,8 @@ import {
   type MenuItemConstructorOptions,
   type MessageBoxOptions,
 } from "electron";
-import { isValidHttpBaseUrl } from "@jarvis/pi-sdk-driver";
+import { createSideConversation, isValidHttpBaseUrl } from "@jarvis/pi-sdk-driver";
+import { mkdirSync } from "node:fs";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import type {
@@ -43,6 +44,7 @@ import { SecretGrants } from "./jarvis/secret-grants";
 import { AuthSession } from "./jarvis/auth-session";
 import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
+import { SideConversations } from "./jarvis/side-conversations";
 import type { AuthState } from "../contracts/auth";
 import { EncryptedCredentialStore, moveModelsJsonKeys } from "./jarvis/encrypted-credential-store";
 import { createSafeStorageCipher, type SecretCipher } from "./jarvis/secret-vault";
@@ -1365,6 +1367,13 @@ function providerCredentialStore(): EncryptedCredentialStore | undefined {
   });
 }
 
+/** Working directory of side conversations (issue #21): private and empty, never read. */
+function sideConversationDir(): string {
+  const dir = path.join(configuredUserDataDir, "side-conversations");
+  mkdirSync(dir, { recursive: true, mode: 0o700 });
+  return dir;
+}
+
 // Settings › Application (issue #43): the local configuration, editable in development builds by an
 // administrator. A saved file applies at the next start.
 let appConfigSaved = false;
@@ -1714,6 +1723,17 @@ app
         vault: vaultService,
         appConfig: appConfigCapability,
         // Without an agency configuration (development builds), every tool stays available.
+        sideConversations: new SideConversations(
+          (systemPrompt) =>
+            createSideConversation({
+              agentDir: agentDirSetup.agentDir,
+              // No tools: the folder is never read; a private, empty working directory.
+              cwd: sideConversationDir(),
+              systemPrompt,
+              ...(credentialStore ? { credentialStore } : {}),
+            }),
+          () => jarvisSystemInstructions(agencyConfig?.systemPrompt),
+        ),
         appFeatures: () => ({ developerMode: agencyConfig?.features.developerMode ?? true }),
         setUiLocale: (locale) => {
           if (setMainLocale(locale)) installApplicationMenu();
