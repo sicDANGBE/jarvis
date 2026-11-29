@@ -5,6 +5,8 @@ import type { Messages } from "./en";
  * copie anglaise ; `pnpm i18n:check fr` liste ce qui reste à traduire.
  */
 export const fr: Partial<Messages> = {
+  "vault.shortWarning":
+    "Une valeur de moins de {length} caractères n'est masquée dans les sorties que lorsqu'elle forme un mot entier.",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

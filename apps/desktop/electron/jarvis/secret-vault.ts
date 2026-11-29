@@ -46,8 +46,15 @@ export function createSafeStorageCipher(safeStorage: SafeStorageLike): SecretCip
 
 const NAME_PATTERN = /^[a-z0-9][a-z0-9._-]{0,63}$/;
 const REFERENCE_PATTERN = /\{\{secret:([a-z0-9][a-z0-9._-]{0,63})\}\}/g;
-/** En dessous, masquer créerait trop de faux positifs ; on refuse plutôt de stocker. */
-const MIN_SECRET_LENGTH = 6;
+/**
+ * En dessous de cette longueur, une valeur n'est masquée que lorsqu'elle forme un mot entier :
+ * masquer partout « abc » rendrait illisible toute sortie qui contient ces lettres.
+ */
+export const SHORT_SECRET_LENGTH = 6;
+
+function escapeRegExp(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
 
 interface VaultFile {
   readonly version: 1;
@@ -127,8 +134,8 @@ export class SecretVault {
     if (!NAME_PATTERN.test(name)) {
       throw new Error("Nom de secret invalide (a-z, 0-9, . _ -, 64 caractères max)");
     }
-    if (value.length < MIN_SECRET_LENGTH) {
-      throw new Error(`Un secret doit faire au moins ${MIN_SECRET_LENGTH} caractères`);
+    if (value.length === 0) {
+      throw new Error("Un secret ne peut pas être vide");
     }
     this.secrets.set(name, { value, updatedAt: this.now().toISOString() });
     await this.persist();
@@ -171,7 +178,13 @@ export class SecretVault {
         Buffer.from(value).toString("base64"),
         encodeURIComponent(value),
       ])) {
-        output = output.split(form).join(`[secret:${name}]`);
+        output =
+          form.length < SHORT_SECRET_LENGTH
+            ? output.replace(
+                new RegExp(`(?<![\\p{L}\\p{N}])${escapeRegExp(form)}(?![\\p{L}\\p{N}])`, "gu"),
+                `[secret:${name}]`,
+              )
+            : output.split(form).join(`[secret:${name}]`);
       }
     }
     return output;

@@ -4,6 +4,9 @@ import type { VaultState } from "../../../contracts/vault";
 import { useTranslation } from "../../i18n";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
 
+/** Same threshold as the main process's masking (electron/jarvis/secret-vault.ts). */
+const SHORT_SECRET_LENGTH = 6;
+
 /**
  * The vault page (issue #13): names and dates of the user's secrets, never their values; add,
  * replace, search and delete. Values are sent once to the main process and encrypted there.
@@ -150,6 +153,11 @@ export function SettingsVaultSection() {
             {t("vault.save")}
           </button>
         </form>
+        {value.length > 0 && value.length < SHORT_SECRET_LENGTH ? (
+          <p className="settings-row__description vault-hint">
+            {t("vault.shortWarning", { length: SHORT_SECRET_LENGTH })}
+          </p>
+        ) : null}
         {error ? (
           <p className="settings-row__description vault-error" role="alert">
             {error}

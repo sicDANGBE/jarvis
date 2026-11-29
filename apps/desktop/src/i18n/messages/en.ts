@@ -7,6 +7,8 @@
 import type { PluralCategory, PluralVariantKey } from "../plural";
 
 export const en = {
+  "vault.shortWarning":
+    "A value under {length} characters is only masked in outputs when it stands as a whole word.",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

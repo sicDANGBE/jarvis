@@ -221,6 +221,21 @@ test.describe("coffre de secrets", () => {
     }
   });
 
+  test("accepte une valeur courte et ne la masque que comme mot entier", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "jarvis-vault-short-"));
+    try {
+      const vault = new SecretVault(join(dir, "vault.json"), xorCipher);
+      await vault.load();
+      await vault.set("pin", "1234");
+      expect(vault.redact("code 1234, poste 412345, 1234")).toBe(
+        "code [secret:pin], poste 412345, [secret:pin]",
+      );
+      await expect(vault.set("vide", "")).rejects.toThrow(/vide/);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   test("refuse le backend Linux en clair", () => {
     const base = {
       isEncryptionAvailable: () => true,

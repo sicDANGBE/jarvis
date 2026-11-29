@@ -191,8 +191,10 @@ les tests automatisés (`JARVIS_VAULT_TEST_CIPHER=1`), ignoré par une applicati
 - Les valeurs sont chiffrées au repos par `safeStorage` d'Electron, adossé au trousseau du système
   (libsecret : GNOME Keyring ou KWallet). Le coffre **refuse de s'ouvrir** si le chiffrement est
   indisponible ou si Electron retombe sur le backend `basic_text` (clé codée en dur) ou `unknown`.
-- Noms de secret : `a-z`, `0-9`, `.`, `_`, `-`, 64 caractères au plus. Valeur : 6 caractères au
-  moins, pour éviter les faux positifs du masquage.
+- Noms de secret : `a-z`, `0-9`, `.`, `_`, `-`, 64 caractères au plus. Valeur : non vide, sans
+  longueur minimale. Une valeur de moins de 6 caractères (code PIN, par exemple) n'est masquée que
+  comme mot entier, pour ne pas abîmer les textes où ces caractères apparaissent par hasard ;
+  l'écran prévient l'utilisateur que ce masquage est moins sûr.
 - Le modèle ne manipule que des références `{{secret:nom}}`. `resolveReferences` les remplace au
   moment d'exécuter un outil, uniquement pour les noms autorisés pour cet outil. Une référence
   inconnue ou non autorisée fait échouer tout l'appel (pas de substitution partielle).

@@ -43,6 +43,9 @@ test("manages secrets without exposing their values", async () => {
   try {
     const window = await harness.firstWindow();
     const surface = await openVault(window);
+    window.on("dialog", (dialog) => {
+      dialog.accept().catch(() => undefined);
+    });
     await expect(surface).toContainText("No secrets yet.");
 
     await surface.getByLabel("Name", { exact: true }).fill("jira-token");
@@ -55,17 +58,18 @@ test("manages secrets without exposing their values", async () => {
       "tres-secret-123456",
     );
 
-    await surface.getByLabel("Name", { exact: true }).fill("a");
-    await surface.getByLabel("Value", { exact: true }).fill("court");
+    // A short value is accepted, with a warning about masking.
+    await surface.getByLabel("Name", { exact: true }).fill("pin");
+    await surface.getByLabel("Value", { exact: true }).fill("1234");
+    await expect(surface).toContainText("only masked in outputs when it stands as a whole word");
     await surface.getByRole("button", { name: "Save", exact: true }).click();
-    await expect(surface.getByRole("alert")).toContainText("au moins 6 caractères");
+    await expect(surface).toContainText("pin");
+    await surface.getByRole("button", { name: "Delete pin" }).click();
+    await expect(surface.getByRole("button", { name: "Delete pin" })).toHaveCount(0);
 
     await surface.getByLabel("Search secrets").fill("zzz");
     await expect(surface).toContainText("No secret matches");
     await surface.getByLabel("Search secrets").fill("jira");
-    window.once("dialog", (dialog) => {
-      dialog.accept().catch(() => undefined);
-    });
     await surface.getByRole("button", { name: "Delete jira-token" }).click();
     await expect(surface).toContainText("No secrets yet.");
   } finally {
