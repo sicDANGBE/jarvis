@@ -36,6 +36,19 @@ test.describe("réglages administrés", () => {
     });
   });
 
+  test("une valeur imposée l'emporte sur le choix de l'utilisateur, même sans locked", () => {
+    expect(resolveSetting("network.internet", { value: true }, false)).toEqual({
+      value: true,
+      source: "agency",
+      locked: true,
+    });
+    expect(resolveSetting("network.internet", { default: true, locked: true }, false)).toEqual({
+      value: true,
+      source: "agency",
+      locked: true,
+    });
+  });
+
   test("la configuration refuse un réglage inconnu ou mal typé", () => {
     expect(parseAgencySettings({ "network.internet": { value: true, locked: true } })).toEqual({
       "network.internet": { value: true, locked: true },

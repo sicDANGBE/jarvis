@@ -133,7 +133,7 @@
     "settings": {
       "type": "object",
       "additionalProperties": false,
-      "description": "Réglages administrés. Pour chacun : value (imposée), default (par défaut), locked (non modifiable par l'utilisateur). Ordre : verrou de l'agence, choix de l'utilisateur, défaut de l'agence, défaut de Jarvis.",
+      "description": "Réglages administrés. Pour chacun : value (imposée, non modifiable), default (par défaut), locked (verrouille le défaut). Ordre : valeur imposée ou défaut verrouillé, choix de l'utilisateur, défaut de l'agence, défaut de Jarvis.",
       "properties": {
         "network.internet": {
           "$ref": "#/$defs/booleanSetting",
@@ -192,7 +192,10 @@
       "type": "object",
       "additionalProperties": false,
       "properties": {
-        "value": { "type": "boolean", "description": "Valeur imposée." },
+        "value": {
+          "type": "boolean",
+          "description": "Valeur imposée : l'utilisateur ne peut pas la changer."
+        },
         "default": {
           "type": "boolean",
           "description": "Valeur par défaut, modifiable par l'utilisateur si le réglage n'est pas verrouillé."

@@ -100,14 +100,15 @@ export function resolveSetting(
   agency: AgencySetting | undefined,
   user: SettingValue | undefined,
 ): ResolvedSetting {
+  // `value` is imposed: it wins over the user's choice, as if locked. `locked` alone locks the
+  // agency's default.
+  if (agency?.value !== undefined) return { value: agency.value, source: "agency", locked: true };
   const locked = agency?.locked === true;
-  const agencyValue = agency?.value ?? agency?.default;
-  if (locked && agencyValue !== undefined) {
-    return { value: agencyValue, source: "agency", locked: true };
+  if (locked && agency?.default !== undefined) {
+    return { value: agency.default, source: "agency", locked: true };
   }
   if (!locked && user !== undefined) return { value: user, source: "user", locked: false };
-  const agencyDefault = agency?.default ?? agency?.value;
-  if (agencyDefault !== undefined) return { value: agencyDefault, source: "agency", locked };
+  if (agency?.default !== undefined) return { value: agency.default, source: "agency", locked };
   return { value: DEFINITIONS[key].jarvisDefault, source: "jarvis", locked };
 }
 
