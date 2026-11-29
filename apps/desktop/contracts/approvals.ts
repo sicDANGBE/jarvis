@@ -18,6 +18,19 @@ export interface ApprovalsConfig {
   readonly allowedTools: readonly string[];
   /** En mode personnalisé : préfixes de commande autorisés sans demander (« git status »). */
   readonly commandPrefixes: readonly string[];
+  /** Le relecteur du mode « Approbation automatique » (issue #54). */
+  readonly reviewer: ReviewerConfig;
+}
+
+export interface ReviewerConfig {
+  /** Faux : le mode automatique demande à l'utilisateur. */
+  readonly enabled: boolean;
+  /** Observation : le relecteur juge, son verdict est seulement journalisé. */
+  readonly observe: boolean;
+  /** Délai d'un jugement ; au-delà, « incertain ». 30 s par défaut. */
+  readonly timeoutMs: number;
+  /** Modèle relecteur (fournisseur:modèle) ; par défaut celui de la discussion. */
+  readonly model?: string;
 }
 
 /** Le mode d'une discussion et ce que l'utilisateur peut en faire. */

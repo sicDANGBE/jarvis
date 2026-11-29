@@ -187,6 +187,14 @@ const en = {
   "approval.class.exec": "The tool runs a command on this computer.",
   "approval.class.network": "The tool reaches the network.",
   "approval.class.external": "The tool calls an external service (MCP server or extension).",
+  "reviewer.unsure": "The reviewer is unsure: {reason}",
+  "reviewer.failed": "The reviewer could not judge this action.",
+  "reviewer.denied": "The reviewer blocked this action: {reason}",
+  "reviewer.allowed": "Allowed by the reviewer: {reason}",
+  "reviewer.allowAnyway": "Allow anyway",
+  "reviewer.blocked": "Blocked by the reviewer. Do not try again: ask the user.",
+  "reviewer.suspended":
+    "Automatic approval is suspended for this turn after five refusals: you will be asked.",
 } as const;
 
 export type MainMessageKey = keyof typeof en;
@@ -378,6 +386,14 @@ const fr: Record<MainMessageKey, string> = {
   "approval.class.exec": "L'outil exécute une commande sur le poste.",
   "approval.class.network": "L'outil accède au réseau.",
   "approval.class.external": "L'outil appelle un service externe (serveur MCP ou extension).",
+  "reviewer.unsure": "Le relecteur hésite : {reason}",
+  "reviewer.failed": "Le relecteur n'a pas pu juger cette action.",
+  "reviewer.denied": "Le relecteur a bloqué cette action : {reason}",
+  "reviewer.allowed": "Autorisé par le relecteur : {reason}",
+  "reviewer.allowAnyway": "Autoriser quand même",
+  "reviewer.blocked": "Bloqué par le relecteur. Ne réessaie pas : demande à l'utilisateur.",
+  "reviewer.suspended":
+    "L'approbation automatique est suspendue pour ce tour après cinq refus : on vous demandera.",
 };
 
 const CATALOGS = { en, fr } as const;

@@ -242,7 +242,27 @@ export const DEFAULT_APPROVALS: ApprovalsConfig = {
   offeredModes: APPROVAL_MODES,
   allowedTools: [],
   commandPrefixes: [],
+  reviewer: { enabled: true, observe: false, timeoutMs: 30_000 },
 };
+
+function parseReviewer(value: unknown): ApprovalsConfig["reviewer"] {
+  if (value === undefined) return DEFAULT_APPROVALS.reviewer;
+  if (!isRecord(value)) fail("approvals.reviewer doit être un objet");
+  const timeoutMs = value.timeoutMs ?? 30_000;
+  if (typeof timeoutMs !== "number" || timeoutMs < 1000 || timeoutMs > 120_000) {
+    fail("approvals.reviewer.timeoutMs : de 1000 à 120000");
+  }
+  const model = value.model;
+  if (model !== undefined && (typeof model !== "string" || !parseModelRef(model))) {
+    fail("approvals.reviewer.model : fournisseur:modèle");
+  }
+  return {
+    enabled: value.enabled !== false,
+    observe: value.observe === true,
+    timeoutMs,
+    ...(typeof model === "string" ? { model } : {}),
+  };
+}
 
 function parseApprovals(value: unknown): ApprovalsConfig {
   if (!isRecord(value)) fail("approvals doit être un objet");
@@ -262,6 +282,7 @@ function parseApprovals(value: unknown): ApprovalsConfig {
     offeredModes,
     allowedTools: stringArray(value.allowedTools ?? [], "approvals.allowedTools"),
     commandPrefixes: stringArray(value.commandPrefixes ?? [], "approvals.commandPrefixes"),
+    reviewer: parseReviewer(value.reviewer),
   };
 }
 

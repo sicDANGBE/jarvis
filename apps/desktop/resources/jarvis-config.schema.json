@@ -361,6 +361,34 @@
           },
           "default": [],
           "description": "Mode custom : préfixes de commande autorisés sans demander (\"git status\", \"ls\"). Jamais pour une commande avec substitution, redirection ou lanceur indirect."
+        },
+        "reviewer": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Relecteur du mode auto : un modèle juge chaque action qui aurait demandé un accord ; il ne lève jamais une règle plancher. Dans le doute, l'utilisateur est sollicité.",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true,
+              "description": "Faux : le mode auto demande à l'utilisateur."
+            },
+            "observe": {
+              "type": "boolean",
+              "default": false,
+              "description": "Mode observation : le relecteur juge sans décider ; son verdict est seulement journalisé (pour l'évaluer avant de l'activer)."
+            },
+            "timeoutMs": {
+              "type": "integer",
+              "minimum": 1000,
+              "maximum": 120000,
+              "default": 30000,
+              "description": "Délai d'un jugement ; au-delà, l'utilisateur est sollicité."
+            },
+            "model": {
+              "type": "string",
+              "description": "Modèle relecteur (fournisseur:modèle, de la passerelle) ; par défaut celui de la discussion."
+            }
+          }
         }
       }
     }

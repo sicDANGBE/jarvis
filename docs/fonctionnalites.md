@@ -76,8 +76,8 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 ## Conversation
 
 > **Validation des actions (issue #53).** Sous le champ de saisie, « Validation » choisit le mode de
-> la discussion : Lecture seule, Demander (défaut), Personnalisé, Approbation automatique, Accès
-> complet. En « Demander », chaque action qui n'est pas une lecture (commande, écriture, outil MCP)
+> la discussion : Lecture seule, Demander (défaut), Personnalisé, Approbation automatique (un modèle relecteur
+> décide et ne vous sollicite que s'il doute, #54), Accès complet. En « Demander », chaque action qui n'est pas une lecture (commande, écriture, outil MCP)
 > attend votre accord : une fois, toujours pour cet outil dans la discussion, toujours cette
 > commande exacte, ou refus (l'agent voit pourquoi). Certaines actions sont toujours refusées
 > (fichiers de Jarvis, `sudo`) ou toujours demandées (hooks git, CI, `AGENTS.md`, tâches

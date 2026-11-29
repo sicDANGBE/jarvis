@@ -13,13 +13,28 @@ import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
 
 import type { ApprovalMode, ApprovalsConfig } from "../../contracts/approvals";
 import { decide, floorVerdict, riskClass } from "./approvals";
+import { destinationHosts, type ReviewInput, type ReviewResult } from "./reviewer";
+
+/** Après autant de refus du relecteur dans un tour, il est suspendu pour ce tour (#54). */
+const REVIEWER_BREAKER = 5;
 
 export interface ApprovalAuditEntry {
   readonly sessionId: string;
   readonly tool: string;
   readonly decision: "allowed" | "denied";
-  readonly decidedBy: "user" | "rule" | "automatic";
+  readonly decidedBy: "user" | "rule" | "automatic" | "reviewer";
   readonly reason?: string;
+  /** Verdict du relecteur en mode observation : journalisé, sans effet. */
+  readonly observed?: boolean;
+}
+
+/** Le relecteur du mode « Approbation automatique » (issue #54). */
+export interface ApprovalReviewer {
+  readonly observe: boolean;
+  readonly review: (
+    input: ReviewInput,
+    model: { readonly provider: string; readonly modelId: string } | undefined,
+  ) => Promise<ReviewResult>;
 }
 
 export interface ApprovalLabels {
@@ -31,6 +46,13 @@ export interface ApprovalLabels {
   readonly denied: string;
   readonly noAnswer: string;
   readonly nobody: string;
+  readonly reviewerUnsure: (reason: string) => string;
+  readonly reviewerFailed: string;
+  readonly reviewerDenied: (reason: string) => string;
+  readonly reviewerAllowed: (reason: string) => string;
+  readonly allowAnyway: string;
+  readonly reviewerBlocked: string;
+  readonly reviewerSuspended: string;
 }
 
 export interface ApprovalsExtensionDeps {
@@ -42,6 +64,9 @@ export interface ApprovalsExtensionDeps {
   /** Délai d'une demande ; au-delà, refus. */
   readonly timeoutMs: number;
   readonly audit?: (entry: ApprovalAuditEntry) => void;
+  /** Absent ou désactivé : le mode automatique demande à l'utilisateur. */
+  readonly reviewer?: () => ApprovalReviewer | undefined;
+  readonly looksLikeSecretArgs?: (text: string) => boolean;
 }
 
 function summarize(toolName: string, input: unknown, cwd: string): string {
@@ -66,7 +91,15 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
     return entry;
   };
 
+  /** Refus consécutifs du relecteur dans le tour, par discussion. */
+  const denials = new Map<string, number>();
+  /** L'agent a lu du contenu extérieur dans la discussion. */
+  const readOutside = new Set<string>();
+
   return (pi) => {
+    pi.on("agent_start", (_event, ctx) => {
+      denials.delete(ctx.sessionManager.getSessionId());
+    });
     pi.on("tool_call", async (event, ctx) => {
       const sessionId = ctx.sessionManager.getSessionId();
       const toolName = event.toolName;
@@ -98,6 +131,9 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
       };
 
       if (decision.kind === "allow") {
+        if (riskClass(toolName) !== "write" && riskClass(toolName) !== "exec") {
+          readOutside.add(sessionId);
+        }
         if (riskClass(toolName) !== "read") {
           audit({ decision: "allowed", decidedBy: decision.by === "rule" ? "rule" : "automatic" });
         }
@@ -110,14 +146,98 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
       }
 
       const labels = deps.labels();
-      if (!ctx.hasUI) {
-        audit({ decision: "denied", decidedBy: "rule", reason: labels.nobody });
-        return { block: true, reason: labels.nobody };
-      }
       const command =
         typeof (input as { command?: unknown } | null)?.command === "string"
           ? (input as { command: string }).command.trim()
           : undefined;
+
+      // Approbation automatique (#54) : jamais pour une règle plancher ; seulement une demande
+      // d'accord que le relecteur peut transformer en autorisation.
+      let reviewNote: string | undefined;
+      let reviewerDenied: string | undefined;
+      const reviewer =
+        deps.mode(sessionId) === "auto" && !decision.floor ? deps.reviewer?.() : undefined;
+      if (reviewer && (denials.get(sessionId) ?? 0) < REVIEWER_BREAKER) {
+        const userMessages = ctx.sessionManager
+          .getBranch()
+          .flatMap((entry) => {
+            if (entry.type !== "message" || entry.message.role !== "user") return [];
+            const content = entry.message.content;
+            const text =
+              typeof content === "string"
+                ? content
+                : content.map((part) => (part.type === "text" ? part.text : "")).join("\n");
+            return text ? [text.slice(0, 2000)] : [];
+          })
+          .slice(-10);
+        const hosts = destinationHosts(input);
+        const said = userMessages.join("\n").toLowerCase();
+        const argsText = JSON.stringify(input ?? "");
+        const result = await reviewer.review(
+          {
+            folders: [ctx.cwd],
+            userMessages,
+            toolName,
+            args: input,
+            facts: {
+              readExternalContent: readOutside.has(sessionId),
+              targetCreatedByAgent: [...files].some((file) => argsText.includes(file)),
+              destinationCitedByUser:
+                hosts.length === 0 ? undefined : hosts.every((host) => said.includes(host)),
+              secretInvolved:
+                argsText.includes("{{secret:") || (deps.looksLikeSecretArgs?.(argsText) ?? false),
+            },
+          },
+          ctx.model ? { provider: ctx.model.provider, modelId: ctx.model.id } : undefined,
+        );
+        if (reviewer.observe) {
+          audit({
+            decision: result.verdict === "allow" ? "allowed" : "denied",
+            decidedBy: "reviewer",
+            reason: `${result.verdict}: ${result.reason}`,
+            observed: true,
+          });
+        } else if (result.verdict === "allow") {
+          denials.delete(sessionId);
+          audit({ decision: "allowed", decidedBy: "reviewer", reason: result.reason });
+          if (ctx.hasUI) ctx.ui.notify(labels.reviewerAllowed(result.reason), "info");
+          remember();
+          return undefined;
+        } else if (result.verdict === "deny") {
+          const count = (denials.get(sessionId) ?? 0) + 1;
+          denials.set(sessionId, count);
+          audit({ decision: "denied", decidedBy: "reviewer", reason: result.reason });
+          reviewerDenied = result.reason;
+          if (count >= REVIEWER_BREAKER && ctx.hasUI) {
+            ctx.ui.notify(labels.reviewerSuspended, "warning");
+          }
+        } else {
+          reviewNote = result.failed ? labels.reviewerFailed : labels.reviewerUnsure(result.reason);
+        }
+      }
+
+      if (reviewerDenied !== undefined) {
+        // L'agent ne reçoit qu'un message neutre : le relecteur ne doit pas devenir un oracle.
+        if (!ctx.hasUI) return { block: true, reason: labels.reviewerBlocked };
+        const answer = await ctx.ui.select(
+          labels.title(
+            toolName,
+            summarize(toolName, input, ctx.cwd),
+            labels.reviewerDenied(reviewerDenied),
+          ),
+          [labels.allowAnyway, labels.deny],
+          { timeout: deps.timeoutMs },
+        );
+        if (answer !== labels.allowAnyway) return { block: true, reason: labels.reviewerBlocked };
+        audit({ decision: "allowed", decidedBy: "user", reason: labels.allowAnyway });
+        remember();
+        return undefined;
+      }
+
+      if (!ctx.hasUI) {
+        audit({ decision: "denied", decidedBy: "rule", reason: labels.nobody });
+        return { block: true, reason: labels.nobody };
+      }
       const options = [
         labels.once,
         ...(decision.floor ? [] : [labels.alwaysTool]),
@@ -125,7 +245,11 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
         labels.deny,
       ];
       const answer = await ctx.ui.select(
-        labels.title(toolName, summarize(toolName, input, ctx.cwd), decision.reason),
+        labels.title(
+          toolName,
+          summarize(toolName, input, ctx.cwd),
+          reviewNote ? `${decision.reason}\n${reviewNote}` : decision.reason,
+        ),
         options,
         { timeout: deps.timeoutMs },
       );

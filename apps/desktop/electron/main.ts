@@ -35,7 +35,7 @@ import { augmentPosixPath } from "../scripts/augment-path.cjs";
 import { DEFAULT_NETWORK_POLICY, NetworkGateway } from "./jarvis/network-gateway";
 import { jarvisSystemInstructions } from "./jarvis/system-prompt";
 import { setupJarvisAgentDir } from "./jarvis/agent-dir";
-import { applyDefaultModel, createModelAllowList } from "./jarvis/model-policy";
+import { applyDefaultModel, createModelAllowList, parseModelRef } from "./jarvis/model-policy";
 import { syncManagedLlmProvider } from "./jarvis/llm-provider";
 import { ManagedSettings } from "./jarvis/managed-settings";
 import { InternetTraceLog } from "./jarvis/internet-traces";
@@ -54,6 +54,7 @@ import { SideConversations } from "./jarvis/side-conversations";
 import { AuditLog, DEFAULT_AUDIT_CONFIG, toolTarget } from "./jarvis/audit-log";
 import { ApprovalModes } from "./jarvis/approval-modes";
 import { createApprovalsExtension } from "./jarvis/approvals-extension";
+import { reviewAction } from "./jarvis/reviewer";
 import { isApprovalMode, type ApprovalsConfig } from "../contracts/approvals";
 import { detectDesktopTools } from "./jarvis/desktop-tools";
 import { EncryptedTextBackend, McpSecretBindings, moveMcpJsonSecrets } from "./jarvis/mcp-secrets";
@@ -1389,6 +1390,8 @@ function auditSessionEvent(event: SessionDriverEvent): void {
   }
 }
 
+/** The provider credentials, for the reviewer's model calls (issue #54); set once the app is ready. */
+let reviewerCredentialStore: EncryptedCredentialStore | undefined;
 // Approvals (issue #53): floor rules, then each discussion's mode, before every tool. In an
 // unpackaged build a test harness may change the default mode (JARVIS_APPROVAL_DEFAULT_MODE).
 function approvalsConfig(): ApprovalsConfig {
@@ -1420,7 +1423,46 @@ const approvalsExtension = createApprovalsExtension({
     denied: mainT("approval.denied"),
     noAnswer: mainT("approval.noAnswer"),
     nobody: mainT("approval.nobody"),
+    reviewerUnsure: (reason) => mainT("reviewer.unsure", { reason }),
+    reviewerFailed: mainT("reviewer.failed"),
+    reviewerDenied: (reason) => mainT("reviewer.denied", { reason }),
+    reviewerAllowed: (reason) => mainT("reviewer.allowed", { reason }),
+    allowAnyway: mainT("reviewer.allowAnyway"),
+    reviewerBlocked: mainT("reviewer.blocked"),
+    reviewerSuspended: mainT("reviewer.suspended"),
   }),
+  looksLikeSecretArgs: looksLikeSecret,
+  // The reviewer (issue #54): a tool-less model session, through the gateway like any model call.
+  reviewer: () => {
+    const config = approvalsConfig().reviewer;
+    if (!config.enabled) return undefined;
+    return {
+      observe: config.observe,
+      review: (input, sessionModel) =>
+        reviewAction(
+          input,
+          async (system, prompt, signal) => {
+            const configured = config.model ? parseModelRef(config.model) : undefined;
+            const model = configured
+              ? { provider: configured.provider, modelId: configured.model }
+              : sessionModel;
+            const conversation = await createSideConversation({
+              agentDir: agentDirSetup.agentDir,
+              cwd: sideConversationDir(),
+              systemPrompt: system,
+              ...(model ? { model } : {}),
+              ...(reviewerCredentialStore ? { credentialStore: reviewerCredentialStore } : {}),
+            });
+            try {
+              return await conversation.ask(prompt, signal);
+            } finally {
+              conversation.dispose();
+            }
+          },
+          config.timeoutMs,
+        ),
+    };
+  },
   audit: (entry) =>
     auditLog.record({
       type: "approval",
@@ -1429,6 +1471,7 @@ const approvalsExtension = createApprovalsExtension({
       decision: entry.decision,
       decidedBy: entry.decidedBy,
       ...(entry.reason ? { reason: entry.reason } : {}),
+      ...(entry.observed ? { step: "observed" } : {}),
     }),
 });
 
@@ -1659,6 +1702,7 @@ app
     // Reopen the previous OIDC session; the sign-in screen follows its state as it changes.
     authSession?.restore().catch((error: unknown) => console.error("[jarvis] OIDC restore", error));
     const credentialStore = providerCredentialStore();
+    reviewerCredentialStore = credentialStore;
     const mcpSecrets = mcpSecretOptions();
     if (credentialStore) {
       // Keys typed into models.json (custom endpoints, the agency gateway) move to the store.
