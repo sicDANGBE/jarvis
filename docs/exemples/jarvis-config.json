@@ -1,0 +1,31 @@
+{
+  "$schema": "../../apps/desktop/resources/jarvis-config.schema.json",
+  "systemPrompt": "Tu travailles pour l'agence. Cite toujours tes sources internes.",
+  "egress": { "mode": "intranet", "hosts": ["*.agence.fr", "llm.agence.fr:4000"] },
+  "llm": {
+    "providerId": "agence",
+    "baseUrl": "https://llm.agence.fr/v1",
+    "apiKey": "$JARVIS_LLM_API_KEY",
+    "models": [
+      {
+        "id": "mistral-large",
+        "label": "Mistral Large",
+        "contextWindow": 131072,
+        "maxOutputTokens": 8192
+      },
+      {
+        "id": "qwen3-vl",
+        "label": "Qwen3 VL",
+        "contextWindow": 65536,
+        "reasoning": true,
+        "images": true
+      }
+    ]
+  },
+  "models": { "allowed": ["agence:*"], "default": "agence:mistral-large" },
+  "settings": {
+    "network.internet": { "default": false },
+    "traces.internet.upload": { "value": true, "locked": true }
+  },
+  "traces": { "url": "https://traces.agence.fr/jarvis" }
+}

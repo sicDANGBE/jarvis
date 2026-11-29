@@ -31,6 +31,8 @@ extraResources:
     to: apply-fork-update.ps1
   - from: resources/icon.png
     to: icon.png
+  - from: resources/jarvis-config.schema.json
+    to: jarvis-config.schema.json
   - from: resources/linux/apparmor-jarvis
     to: linux/apparmor-jarvis
 

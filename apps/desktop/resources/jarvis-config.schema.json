@@ -1,0 +1,208 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "jarvis-config.schema.json",
+  "title": "Configuration de Jarvis",
+  "description": "Configuration de l'agence pour Jarvis. En développement : ~/.config/Jarvis/jarvis-config.json (non signé). En production : bundle signé servi par le serveur de paramètres. Voir docs/exploitation.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Chemin de ce schéma, pour l'autocomplétion de l'éditeur.",
+      "default": "./jarvis-config.schema.json"
+    },
+    "version": {
+      "const": 1,
+      "default": 1,
+      "description": "Version du format. Facultatif en développement."
+    },
+    "issuedAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date d'émission (ISO 8601). Facultatif en développement ; obligatoire dans un bundle signé. Un bundle plus ancien que celui en cache est refusé."
+    },
+    "expiresAt": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Date d'expiration (ISO 8601). Facultatif en développement ; obligatoire dans un bundle signé."
+    },
+    "systemPrompt": {
+      "type": "string",
+      "maxLength": 64000,
+      "default": "",
+      "description": "Consignes de l'agence ajoutées au prompt système, après celles de Jarvis (réponses en français par défaut)."
+    },
+    "egress": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Politique réseau de base. Le réglage network.internet peut l'ouvrir à Internet, sauf en deny-all.",
+      "default": { "mode": "intranet", "hosts": [] },
+      "properties": {
+        "mode": {
+          "enum": ["intranet", "allowlist", "deny-all", "open"],
+          "default": "intranet",
+          "description": "intranet : adresses privées et boucle locale, plus les hôtes listés. allowlist : seulement les hôtes listés. deny-all : aucune sortie. open : tout (chaque accès reste signalé)."
+        },
+        "hosts": {
+          "type": "array",
+          "default": [],
+          "description": "Hôtes autorisés en plus : \"hote\", \"*.domaine\" (sous-domaines), \"hote:port\".",
+          "items": { "type": "string", "pattern": "^[^/@\\s]+$" }
+        }
+      },
+      "required": ["mode"]
+    },
+    "models": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Modèles proposés. Sans ce bloc, tous les modèles sont proposés.",
+      "properties": {
+        "allowed": {
+          "type": "array",
+          "description": "Motifs fournisseur:modèle (ou fournisseur/modèle), avec * final comme joker, par exemple \"agence:*\".",
+          "items": { "type": "string" }
+        },
+        "default": {
+          "type": "string",
+          "description": "Modèle par défaut (fournisseur:modèle) ; doit figurer dans allowed. Remplace un défaut absent ou interdit."
+        }
+      },
+      "required": ["allowed"]
+    },
+    "llm": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Passerelle de modèles de l'agence (LiteLLM, compatible OpenAI). Devient un fournisseur géré, non modifiable par l'utilisateur.",
+      "properties": {
+        "providerId": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9-]{0,63}$",
+          "default": "agence",
+          "description": "Identifiant du fournisseur dans Jarvis."
+        },
+        "baseUrl": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "Adresse de la passerelle, par exemple https://llm.agence.fr/v1."
+        },
+        "apiKey": {
+          "type": "string",
+          "description": "Clé d'API. Préférez une référence $VARIABLE : la clé reste dans l'environnement, jamais dans ce fichier."
+        },
+        "models": {
+          "type": "array",
+          "minItems": 1,
+          "description": "Modèles servis par la passerelle, avec leurs vraies limites.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id"],
+            "properties": {
+              "id": {
+                "type": "string",
+                "minLength": 1,
+                "description": "Identifiant du modèle sur la passerelle."
+              },
+              "label": { "type": "string", "description": "Nom affiché." },
+              "contextWindow": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Taille de la fenêtre de contexte en jetons. Sans elle, Pi suppose 128 000."
+              },
+              "maxOutputTokens": {
+                "type": "integer",
+                "minimum": 1,
+                "description": "Sortie maximale en jetons. Sans elle, Pi suppose 16 384."
+              },
+              "reasoning": {
+                "type": "boolean",
+                "default": false,
+                "description": "Le modèle sait raisonner."
+              },
+              "images": {
+                "type": "boolean",
+                "default": false,
+                "description": "Le modèle lit les images."
+              }
+            }
+          }
+        }
+      },
+      "required": ["baseUrl", "models"]
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Réglages administrés. Pour chacun : value (imposée), default (par défaut), locked (non modifiable par l'utilisateur). Ordre : verrou de l'agence, choix de l'utilisateur, défaut de l'agence, défaut de Jarvis.",
+      "properties": {
+        "network.internet": {
+          "$ref": "#/$defs/booleanSetting",
+          "description": "Accès à Internet. Défaut de Jarvis : false (intranet seul). Chaque accès reste signalé ; les requêtes Internet sont tracées 48 h."
+        },
+        "traces.internet.upload": {
+          "$ref": "#/$defs/booleanSetting",
+          "description": "Envoi des traces Internet au serveur de traces (traces.url). Défaut de Jarvis : false. Sans envoi réussi depuis 48 h, Internet est coupé."
+        }
+      }
+    },
+    "traces": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Serveur de traces des requêtes Internet.",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "Reçoit en POST { \"traces\": [...] } toutes les 15 minutes."
+        }
+      },
+      "required": ["url"]
+    },
+    "packages": {
+      "type": "array",
+      "default": [],
+      "description": "Paquets Pi (npm:…, git:…). Pas encore appliqué (issue #34).",
+      "items": { "type": "string" }
+    },
+    "knowledge": {
+      "type": "array",
+      "default": [],
+      "description": "Sources de savoirs. Pas encore appliqué (issue #34).",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["id", "url"],
+        "properties": {
+          "id": { "type": "string" },
+          "url": { "type": "string", "pattern": "^https://" }
+        }
+      }
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Options. Pas encore appliqué (profils d'agent, issue #44).",
+      "properties": {
+        "developerMode": { "type": "boolean", "default": false }
+      }
+    }
+  },
+  "$defs": {
+    "booleanSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": { "type": "boolean", "description": "Valeur imposée." },
+        "default": {
+          "type": "boolean",
+          "description": "Valeur par défaut, modifiable par l'utilisateur si le réglage n'est pas verrouillé."
+        },
+        "locked": {
+          "type": "boolean",
+          "default": false,
+          "description": "Vrai : l'utilisateur ne peut pas modifier ce réglage."
+        }
+      }
+    }
+  }
+}

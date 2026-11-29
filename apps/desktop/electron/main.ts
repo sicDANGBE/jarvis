@@ -38,6 +38,7 @@ import {
   networkPolicyFromConfig,
   simulatedDevUser,
 } from "./jarvis/local-config";
+import { CONFIG_SCHEMA_FILE, installConfigSchema } from "./jarvis/config-schema";
 import type { DesktopUser } from "../contracts/user";
 import type { NetworkActivityEvent } from "../contracts/network";
 import { DesktopAppStore } from "./application/app-store";
@@ -1071,6 +1072,18 @@ if (agentDirSetup.imported.length > 0) {
 }
 
 // Development configuration (issue #3): ignored by stable production builds.
+// The configuration schema sits next to jarvis-config.json for editor completion; only the schema
+// is ever replaced, never the user's configuration.
+try {
+  installConfigSchema({
+    sourcePath: app.isPackaged
+      ? path.join(process.resourcesPath, CONFIG_SCHEMA_FILE)
+      : path.join(__dirname, "..", "..", "resources", CONFIG_SCHEMA_FILE),
+    userDataDir: configuredUserDataDir,
+  });
+} catch (error) {
+  console.warn("[jarvis] configuration schema not installed:", error);
+}
 const localConfig = loadLocalDevConfig({
   userDataDir: configuredUserDataDir,
   packaged: app.isPackaged,

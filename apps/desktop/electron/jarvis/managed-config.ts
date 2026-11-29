@@ -6,6 +6,7 @@
  * Règle de sûreté : un bundle invalide, mal signé ou expiré n'écrase jamais le dernier bundle valide.
  */
 import { parseAgencySettings, type AgencySettings } from "./managed-settings";
+import { createModelAllowList, parseModelRef } from "./model-policy";
 import { createPublicKey, verify } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
@@ -172,10 +173,11 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
     if (!isRecord(raw.models)) fail("models doit être un objet");
     const allowed = stringArray(raw.models.allowed, "models.allowed");
     const def = raw.models.default;
-    if (def !== undefined && (typeof def !== "string" || !allowed.includes(def))) {
+    const ref = typeof def === "string" ? parseModelRef(def) : undefined;
+    if (def !== undefined && (!ref || !createModelAllowList(allowed)(ref.provider, ref.model))) {
       fail("models.default doit figurer dans models.allowed");
     }
-    models = def === undefined ? { allowed } : { allowed, default: def };
+    models = typeof def === "string" ? { allowed, default: def } : { allowed };
   }
   const features = isRecord(raw.features) ? raw.features : {};
   const bundle: ManagedConfigBundle = {
