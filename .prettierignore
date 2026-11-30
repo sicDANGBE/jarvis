@@ -48,3 +48,6 @@ patches/
 
 # Checked-in browser builds for the installable extension examples.
 /examples/desktop-extensions/*/dist/
+
+# Third-party apps fetched at build time (draw.io, issue #29).
+/apps/desktop/vendor/

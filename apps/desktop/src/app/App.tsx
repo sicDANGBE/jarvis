@@ -45,6 +45,7 @@ import { useSidePanelTabHintsVisible } from "../features/workbench/side-panel-ta
 import { Workbench } from "../features/workbench/workbench";
 import { renderBuiltinToolPanel } from "../features/workbench/builtin-tools";
 import { BrowserPanel } from "../features/workbench/browser-panel";
+import { DrawioPanel } from "../features/workbench/drawio-panel";
 import { useWorkbenchWidth } from "../features/workbench/use-workbench-width";
 import type { WorkspaceFileLine } from "../features/conversation/workspace-file-line";
 import { buildModelOptions } from "../features/conversation/composer-commands";
@@ -267,6 +268,11 @@ export default function App() {
   useEffect(() => {
     if (!api?.onBrowserActivity) return undefined;
     return api.onBrowserActivity(() => workbenchRef.current.openTool({ kind: "browser" }));
+  }, [api]);
+  // A diagram the agent opens shows in the draw.io tab (issue #29).
+  useEffect(() => {
+    if (!api?.onDrawioReveal) return undefined;
+    return api.onDrawioReveal(() => workbenchRef.current.openTool({ kind: "drawio" }));
   }, [api]);
   const selectedToolId =
     workbench.view.selection.kind === "tool" ? workbench.view.selection.toolId : null;
@@ -1387,6 +1393,7 @@ export default function App() {
                     <CheckoutUnavailableNotice />
                   ),
                 browser: () => <BrowserPanel api={api} />,
+                drawio: () => <DrawioPanel api={api} />,
                 terminal: () => (
                   <TerminalPanel
                     key={selectedSessionKey}

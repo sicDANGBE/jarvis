@@ -86,6 +86,10 @@ jobs:
           file native/jarvis-sandbox/target/release/jarvis-sandbox | grep -q "static"
           native/jarvis-sandbox/target/release/jarvis-sandbox --probe
 
+      - name: Fetch the draw.io editor
+        # Pinned version, checksum verified (issue #29).
+        run: node apps/desktop/scripts/fetch-drawio.mjs
+
       - name: Package AppImage
         run: |
           cd apps/desktop

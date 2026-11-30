@@ -444,21 +444,23 @@ function clearRunState(key: string, sessionRef: SessionRef, state: TimelineRunti
   state.runMetricsBySession.delete(key);
 }
 
-/** The built-in browser's tools (issue #28): web pages, not files. */
+/** The built-in browser's (#28) and draw.io's (#29) tools: named for what they do. */
 const BROWSER_TOOL_LABELS: Record<string, MainMessageKey | undefined> = {
   browser_open: "tool.browserOpen",
   browser_read: "tool.browserRead",
   browser_click: "tool.browserClick",
   browser_fill: "tool.browserFill",
+  drawio_open: "tool.drawioOpen",
+  drawio_export: "tool.drawioExport",
 };
 
 function toolLabel(toolName: string, input: unknown): string {
   const detail = toolInputSummary(input);
   const browserLabel = BROWSER_TOOL_LABELS[toolName];
   if (browserLabel) {
-    const url =
-      toolName === "browser_open" && isRecord(input) ? stringProperty(input, "url") : undefined;
-    return mainT(browserLabel, { url: url ?? "" });
+    const url = isRecord(input) ? stringProperty(input, "url") : undefined;
+    const path = isRecord(input) ? stringProperty(input, "path") : undefined;
+    return mainT(browserLabel, { url: url ?? "", path: path ?? "" });
   }
   if (toolName === createChildThreadToolName) {
     return detail ? mainT("tool.childThread.detail", { detail }) : mainT("tool.childThread");

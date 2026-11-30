@@ -39,3 +39,6 @@ index.html
 
 # Command sandbox build (issue #55)
 native/jarvis-sandbox/target/
+
+# Embedded third-party apps fetched at build time (draw.io, issue #29)
+apps/desktop/vendor/

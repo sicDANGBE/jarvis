@@ -488,6 +488,21 @@ export const fr: Partial<Messages> = {
   "settings.provider.status.customEndpoint": "Point d'accès personnalisé · {state}",
   "settings.provider.status.connectedSuffix": "connecté",
   "settings.provider.status.notConnectedSuffix": "non connecté",
+  "workbench.tools.drawio.label": "Diagramme",
+  "workbench.tools.drawio.description":
+    "Diagrammes draw.io, dessinés par Jarvis ou par vous, hors ligne",
+  "drawio.title": "Éditeur draw.io",
+  "drawio.empty":
+    "Aucun diagramme ouvert. Demandez à Jarvis d'en dessiner un : il s'ouvre ici, et chacune de vos modifications est enregistrée dans son fichier .drawio.",
+  "drawio.unavailable": "L'éditeur draw.io n'est pas installé avec cette version de Jarvis.",
+  "drawio.status.loading": "Ouverture…",
+  "drawio.status.ready": "Prêt",
+  "drawio.status.saving": "Enregistrement…",
+  "drawio.status.saved": "Enregistré",
+  "drawio.status.error": "Erreur : {error}",
+  "drawio.exportSvg": "Exporter en SVG",
+  "drawio.exportPng": "Exporter en PNG",
+  "drawio.exported": "Exporté dans {path}",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

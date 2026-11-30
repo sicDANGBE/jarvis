@@ -29,6 +29,7 @@ import type { SessionRef } from "@jarvis/session-driver/types";
 import type { SessionTurnStats } from "@jarvis/session-driver";
 import type { NetworkActivityEvent, NetworkActivityListener } from "./network";
 import type { BrowserActivity, BrowserBounds, BrowserState } from "./browser";
+import type { DrawioExportFormat, DrawioState } from "./drawio";
 import type { DesktopUser } from "./user";
 import type { SaveTaskWorkbenchTemplateInput, TaskWorkbenchTemplate } from "./workbench";
 import type {
@@ -165,6 +166,11 @@ export const desktopIpc = {
   browserOpen: "jarvis:browser-open",
   browserNavigate: "jarvis:browser-navigate",
   setBrowserBounds: "jarvis:set-browser-bounds",
+  drawioState: "jarvis:drawio-state",
+  drawioReveal: "jarvis:drawio-reveal",
+  getDrawioState: "jarvis:get-drawio-state",
+  drawioExport: "jarvis:drawio-export",
+  setDrawioBounds: "jarvis:set-drawio-bounds",
   authStateChanged: "jarvis:auth-state-changed",
   getAuthState: "jarvis:get-auth-state",
   signIn: "jarvis:sign-in",
@@ -885,6 +891,13 @@ export interface PiDesktopApi {
   setBrowserBounds(bounds: BrowserBounds | null): Promise<void>;
   onBrowserState(listener: (state: BrowserState) => void): () => void;
   onBrowserActivity(listener: (activity: BrowserActivity) => void): () => void;
+  /** The embedded draw.io editor (issue #29). */
+  getDrawioState(): Promise<DrawioState>;
+  drawioExport(format: DrawioExportFormat): Promise<string>;
+  setDrawioBounds(bounds: BrowserBounds | null): Promise<void>;
+  onDrawioState(listener: (state: DrawioState) => void): () => void;
+  /** The agent opened a diagram: show the editor. */
+  onDrawioReveal(listener: () => void): () => void;
   /** Sign-in state (issue #16): providers, status and user; never tokens. */
   getAuthState(): Promise<AuthState>;
   /** Opens the provider's sign-in page in the system browser; resolves when it is done. */

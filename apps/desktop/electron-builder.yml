@@ -66,6 +66,9 @@ linux:
   extraResources:
     - from: ../../native/jarvis-sandbox/target/release/jarvis-sandbox
       to: jarvis-sandbox
+    # The draw.io editor (issue #29), fetched by scripts/fetch-drawio.mjs before packaging.
+    - from: vendor/drawio
+      to: drawio
   category: Office
   executableName: jarvis
   # electron-builder writes "Exec=AppRun --no-sandbox %U" when this list is empty, which would

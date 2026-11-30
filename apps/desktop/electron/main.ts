@@ -68,6 +68,8 @@ import {
 import { createSandboxExtension } from "./jarvis/sandbox-extension";
 import { AgentBrowser } from "./jarvis/agent-browser";
 import { createBrowserExtension } from "./jarvis/browser-extension";
+import { DRAWIO_SCHEME, DrawioEditor } from "./jarvis/drawio-editor";
+import { createDrawioExtension } from "./jarvis/drawio-extension";
 import { liteLlmRoute, parseLiteLlmKeyInfo, parseLiteLlmModelInfo } from "./jarvis/litellm";
 import { SandboxProxy } from "./jarvis/sandbox-proxy";
 import { reviewAction } from "./jarvis/reviewer";
@@ -86,7 +88,7 @@ import {
   type SecretVault,
 } from "./jarvis/secret-vault";
 import { DEFAULT_APPROVALS } from "./jarvis/managed-config";
-import { mainT, setMainLocale } from "./i18n/main-messages";
+import { mainLocale, mainT, setMainLocale } from "./i18n/main-messages";
 import { TEST_ONLY_CIPHER } from "./jarvis/vault-service";
 import { createSecretsExtension, type SecretUseRequest } from "./jarvis/secrets-extension";
 import type { SecretGrantAnswer } from "../contracts/vault";
@@ -176,6 +178,8 @@ protocol.registerSchemesAsPrivileged([
     privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
   },
   { scheme: TOOL_IMAGE_SCHEME, privileges: { standard: true, secure: true } },
+  // The embedded draw.io editor's own files (issue #29), served without any network.
+  { scheme: DRAWIO_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
 ]);
 
 // Jarvis never runs as root (issue #11). Tests in root containers opt out explicitly.
@@ -1448,6 +1452,15 @@ const agentBrowser = new AgentBrowser({
   onState: (state) => broadcastToWindows(desktopIpc.browserState, state),
   onActivity: (activity) => broadcastToWindows(desktopIpc.browserActivity, activity),
 });
+// Embedded draw.io editor (issue #29): offline, shown in the side panel.
+const drawioEditor = new DrawioEditor({
+  root: app.isPackaged
+    ? path.join(process.resourcesPath, "drawio")
+    : path.join(app.getAppPath(), "vendor", "drawio"),
+  preload: path.join(__dirname, "..", "preload", "drawio-preload.js"),
+  locale: () => mainLocale(),
+  onState: (state) => broadcastToWindows(desktopIpc.drawioState, state),
+});
 function broadcastToWindows(channel: string, payload: unknown): void {
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.isDestroyed()) window.webContents.send(channel, payload);
@@ -1888,6 +1901,16 @@ app
       ],
       builtinExtensions: [
         {
+          name: "jarvis-drawio",
+          displayName: "Diagrams (draw.io)",
+          description: "Lets pi open its draw.io diagrams in the editor and export them",
+          factory: createDrawioExtension({
+            open: (path) => drawioEditor.open(path),
+            export: (format) => drawioEditor.export(format),
+            reveal: () => broadcastToWindows(desktopIpc.drawioReveal, null),
+          }),
+        },
+        {
           name: "jarvis-browser",
           displayName: "Built-in browser",
           description: "Lets pi open, read and act on web pages in Jarvis's browser",
@@ -2160,6 +2183,11 @@ app
         ),
         appFeatures: () => ({ developerMode: agencyConfig?.features.developerMode ?? true }),
         desktopTools: () => detectDesktopTools(),
+        drawio: {
+          state: () => drawioEditor.state(),
+          export: (format) => drawioEditor.export(format),
+          setBounds: (window, bounds) => drawioEditor.setBounds(window, bounds),
+        },
         browser: {
           state: () => agentBrowser.state(),
           open: (url) => agentBrowser.open(url, "user"),

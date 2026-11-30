@@ -42,6 +42,8 @@ export default [
           "playwright-report",
         ].map((directory) => `${root}${directory}/**`),
       ),
+      // Third-party apps fetched at build time (draw.io, issue #29).
+      "apps/desktop/vendor/**",
       "**/*.d.{ts,mts,cts}",
       ".pnpm-store/**",
       ".cursor/**",

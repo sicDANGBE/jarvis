@@ -16,6 +16,7 @@ import type { ManagedSettingView } from "../../contracts/managed-settings";
 import type { DesktopUser } from "../../contracts/user";
 import type { NetworkActivityEvent } from "../../contracts/network";
 import type { BrowserBounds, BrowserState } from "../../contracts/browser";
+import type { DrawioExportFormat, DrawioState } from "../../contracts/drawio";
 import { ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import path from "node:path";
 import type { SessionRef } from "@jarvis/session-driver";
@@ -235,6 +236,12 @@ export interface DesktopIpcCapabilities {
   readonly appFeatures: () => AppFeatures;
   readonly desktopTools: () => Promise<readonly DesktopToolStatus[]>;
   readonly sandboxStatus: () => SandboxStatus;
+  /** The embedded draw.io editor (issue #29). */
+  readonly drawio: {
+    state(): DrawioState;
+    export(format: DrawioExportFormat): Promise<string>;
+    setBounds(window: BrowserWindow, bounds: BrowserBounds | null): void;
+  };
   /** The built-in browser (issue #28). */
   readonly browser: {
     state(): BrowserState;
@@ -516,6 +523,19 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.takeReleaseNotice, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.takeReleaseNotice();
+  });
+  ipcMain.handle(desktopIpc.getDrawioState, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.drawio.state();
+  });
+  ipcMain.handle(desktopIpc.drawioExport, (event, rawFormat: unknown) => {
+    windows.windowForSender(event.sender);
+    if (rawFormat !== "svg" && rawFormat !== "png") throw new Error("Invalid export format");
+    return capabilities.drawio.export(rawFormat);
+  });
+  ipcMain.handle(desktopIpc.setDrawioBounds, (event, rawBounds: unknown) => {
+    const window = windows.windowForSender(event.sender);
+    capabilities.drawio.setBounds(window, expectBrowserBounds(rawBounds));
   });
   ipcMain.handle(desktopIpc.getBrowserState, (event) => {
     windows.windowForSender(event.sender);

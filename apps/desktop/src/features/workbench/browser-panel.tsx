@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 
 import {
   EMPTY_BROWSER_STATE,
@@ -7,6 +7,7 @@ import {
 } from "../../../contracts/browser";
 import type { PiDesktopApi } from "../../../contracts/ipc";
 import { useTranslation, type MessageKey } from "../../i18n";
+import { useNativeViewBounds } from "./use-native-view-bounds";
 
 const ACTIVITY_KEYS: Record<BrowserActivity["action"], MessageKey> = {
   open: "browser.activity.open",
@@ -58,35 +59,7 @@ export function BrowserPanel({ api }: { readonly api: PiDesktopApi | undefined }
   }, [editing, state.url]);
 
   // Keep the native page over the viewport; hide it when the panel goes away.
-  useLayoutEffect(() => {
-    const element = viewport.current;
-    if (!api || !element) return undefined;
-    let frame = 0;
-    const report = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
-        const rect = element.getBoundingClientRect();
-        api
-          .setBrowserBounds({
-            x: rect.left,
-            y: rect.top,
-            width: rect.width,
-            height: rect.height,
-          })
-          .catch(() => undefined);
-      });
-    };
-    report();
-    const observer = new ResizeObserver(report);
-    observer.observe(element);
-    window.addEventListener("resize", report);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
-      window.removeEventListener("resize", report);
-      api.setBrowserBounds(null).catch(() => undefined);
-    };
-  }, [api]);
+  useNativeViewBounds(viewport, api?.setBrowserBounds);
 
   const navigate = (action: "back" | "forward" | "reload" | "stop") => {
     api?.browserNavigate(action).catch(() => undefined);

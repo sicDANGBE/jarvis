@@ -238,6 +238,37 @@ export function FileIcon() {
   );
 }
 
+export function DiagramIcon() {
+  return (
+    <Icon>
+      <rect
+        x="3.4"
+        y="3.6"
+        width="5.2"
+        height="4"
+        rx="1"
+        stroke="currentColor"
+        strokeWidth="1.35"
+      />
+      <rect
+        x="11.4"
+        y="12.4"
+        width="5.2"
+        height="4"
+        rx="1"
+        stroke="currentColor"
+        strokeWidth="1.35"
+      />
+      <path
+        d="M6 7.6v3.2a1.6 1.6 0 0 0 1.6 1.6h3.8"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.35"
+      />
+    </Icon>
+  );
+}
+
 export function ArchiveIcon() {
   return (
     <Icon>

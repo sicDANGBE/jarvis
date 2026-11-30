@@ -379,6 +379,26 @@ Limites : un seul navigateur pour toute l'application (pas un par discussion) ; 
 dans un champ géré par un framework (React…) peut ne pas être vue par la page ; la vue native passe
 au-dessus des menus qui débordent sur le panneau.
 
+## Éditeur draw.io — ✅ (issue #29, décision D14)
+
+Code : [`drawio-editor.ts`](../apps/desktop/electron/jarvis/drawio-editor.ts),
+[`drawio-extension.ts`](../apps/desktop/electron/jarvis/drawio-extension.ts).
+
+- **Hors ligne.** L'application web draw.io (Apache-2.0, version épinglée et empreinte SHA-256
+  vérifiée par [`fetch-drawio.mjs`](../apps/desktop/scripts/fetch-drawio.mjs)) est servie par le
+  schéma local `jarvis-drawio://`, depuis son seul dossier (aucun chemin en dehors). Elle tourne
+  en mode intégré avec `offline=1` et `stealth=1` et sans aucun service en ligne (Google Drive,
+  OneDrive, GitHub, GitLab, Dropbox, Trello) ; la page hôte interdit tout chargement extérieur
+  (`default-src 'none'`). Ses éventuelles requêtes http ou https passeraient par la passerelle, qui
+  les signalerait : le test e2e vérifie qu'il n'y en a aucune.
+- **Isolement.** Session à part (`jarvis-drawio`), sandbox, sans Node, sans permissions ni
+  téléchargements, navigation et nouvelles fenêtres refusées. Le preload dédié n'expose qu'un
+  relais de messages, sur l'IPC propre à cette vue.
+- **Fichiers.** Un diagramme est un fichier `.drawio` du dossier de la discussion (chemin vérifié :
+  ni `..` ni chemin absolu ailleurs). L'éditeur n'écrit que ce fichier (chaque modification, par un
+  fichier temporaire renommé) et son export `.svg` ou `.png` à côté. `drawio_open` et
+  `drawio_export` sont des écritures pour la validation des actions (#53).
+
 ## Validation des actions de l'agent — ✅ (issue #53)
 
 Avant chaque outil, une extension cachée de Jarvis

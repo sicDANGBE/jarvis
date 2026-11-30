@@ -24,6 +24,7 @@ import type {
 } from "../contracts/extension-views";
 import type { NetworkActivityEvent, NetworkActivityListener } from "../contracts/network";
 import type { BrowserActivity, BrowserBounds, BrowserState } from "../contracts/browser";
+import type { DrawioExportFormat, DrawioState } from "../contracts/drawio";
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { PRELOAD_DEV_RELOAD_MARKER } from "./dev-reload-preload-probe";
 import {
@@ -285,6 +286,25 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.on(desktopIpc.browserActivity, handle);
     return () => {
       ipcRenderer.removeListener(desktopIpc.browserActivity, handle);
+    };
+  },
+  getDrawioState: () => ipcRenderer.invoke(desktopIpc.getDrawioState) as Promise<DrawioState>,
+  drawioExport: (format: DrawioExportFormat) =>
+    ipcRenderer.invoke(desktopIpc.drawioExport, format) as Promise<string>,
+  setDrawioBounds: (bounds: BrowserBounds | null) =>
+    ipcRenderer.invoke(desktopIpc.setDrawioBounds, bounds) as Promise<void>,
+  onDrawioState: (listener: (state: DrawioState) => void) => {
+    const handle = (_event: Electron.IpcRendererEvent, state: DrawioState) => listener(state);
+    ipcRenderer.on(desktopIpc.drawioState, handle);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.drawioState, handle);
+    };
+  },
+  onDrawioReveal: (listener: () => void) => {
+    const handle = () => listener();
+    ipcRenderer.on(desktopIpc.drawioReveal, handle);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.drawioReveal, handle);
     };
   },
   onNetworkActivity: (listener: NetworkActivityListener) => {

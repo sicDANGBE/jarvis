@@ -44,6 +44,9 @@ const WRITE_TOOLS = new Set([
   "archive_child_threads",
   "create_scheduled_task",
   "update_scheduled_task",
+  // draw.io (issue #29): a diagram of the discussion's folder, and its export beside it.
+  "drawio_open",
+  "drawio_export",
 ]);
 const EXEC_TOOLS = new Set(["bash", "codemode", "terminal"]);
 /** Tâches planifiées : toujours un humain (elles agiront plus tard, sans lui). */

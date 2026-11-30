@@ -24,6 +24,7 @@ import {
   snapshotScript,
   type PageSnapshot,
 } from "./agent-browser-page";
+import { NativeViewPlacement } from "./native-view-placement";
 
 const PARTITION = "jarvis-browser";
 const ISOLATED_WORLD = 1028;
@@ -38,8 +39,7 @@ export interface AgentBrowserEvents {
 
 export class AgentBrowser {
   private view: WebContentsView | undefined;
-  private host: BrowserWindow | undefined;
-  private placement: { readonly window: BrowserWindow; readonly bounds: BrowserBounds } | undefined;
+  private readonly placement = new NativeViewPlacement();
 
   constructor(private readonly events: AgentBrowserEvents) {}
 
@@ -58,34 +58,9 @@ export class AgentBrowser {
     };
   }
 
-  /** Shows the page in `window` at `bounds`, or hides it. */
+  /** Shows the page in `window` at `bounds`, or hides it (an empty panel shows its message). */
   setBounds(window: BrowserWindow, bounds: BrowserBounds | null): void {
-    this.placement = bounds ? { window, bounds } : undefined;
-    this.place();
-  }
-
-  /** Puts the view where the panel asked, once a page exists (an empty panel shows its message). */
-  private place(): void {
-    const view = this.view;
-    if (!view) return;
-    const target = this.placement;
-    if (!target || target.window.isDestroyed()) {
-      if (this.host && !this.host.isDestroyed()) this.host.contentView.removeChildView(view);
-      this.host = undefined;
-      return;
-    }
-    if (this.host !== target.window) {
-      if (this.host && !this.host.isDestroyed()) this.host.contentView.removeChildView(view);
-      target.window.contentView.addChildView(view);
-      this.host = target.window;
-    }
-    const { bounds } = target;
-    view.setBounds({
-      x: Math.round(bounds.x),
-      y: Math.round(bounds.y),
-      width: Math.max(0, Math.round(bounds.width)),
-      height: Math.max(0, Math.round(bounds.height)),
-    });
+    this.placement.setBounds(window, bounds);
   }
 
   /** Opens an address, typed by the user or asked for by the agent. */
@@ -216,7 +191,7 @@ export class AgentBrowser {
       contents.on(name as "did-start-loading", push);
     }
     this.view = view;
-    this.place();
+    this.placement.attach(view);
     return view;
   }
 }
