@@ -503,6 +503,12 @@ export const fr: Partial<Messages> = {
   "drawio.exportSvg": "Exporter en SVG",
   "drawio.exportPng": "Exporter en PNG",
   "drawio.exported": "Exporté dans {path}",
+  "application.setting.officePath.title": "Suite bureautique",
+  "application.setting.officePath.description":
+    "Le programme que Jarvis utilise pour créer et convertir des documents (soffice de LibreOffice). Automatique : celui installé sur ce poste.",
+  "application.setting.officePath.auto": "Automatique",
+  "application.setting.officePath.choose": "Choisir…",
+  "application.setting.officePath.reset": "Automatique",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

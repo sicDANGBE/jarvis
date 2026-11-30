@@ -153,6 +153,10 @@
         "traces.internet.upload": {
           "$ref": "#/$defs/booleanSetting",
           "description": "Envoi des traces Internet au serveur de traces (traces.url). Défaut de Jarvis : false. Sans envoi réussi depuis 48 h, Internet est coupé."
+        },
+        "office.path": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Programme de la suite bureautique (soffice de LibreOffice), chemin absolu. Défaut de Jarvis : vide, la suite installée sur le poste est utilisée."
         }
       }
     },
@@ -424,6 +428,25 @@
     }
   },
   "$defs": {
+    "stringSetting": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "value": {
+          "type": "string",
+          "description": "Valeur imposée : l'utilisateur ne peut pas la changer."
+        },
+        "default": {
+          "type": "string",
+          "description": "Valeur par défaut, modifiable par l'utilisateur si le réglage n'est pas verrouillé."
+        },
+        "locked": {
+          "type": "boolean",
+          "default": false,
+          "description": "Vrai : l'utilisateur ne peut pas modifier ce réglage."
+        }
+      }
+    },
     "booleanSetting": {
       "type": "object",
       "additionalProperties": false,

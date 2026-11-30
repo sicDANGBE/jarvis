@@ -235,6 +235,8 @@ export interface DesktopIpcCapabilities {
   readonly setUiLocale: (locale: string) => void;
   readonly appFeatures: () => AppFeatures;
   readonly desktopTools: () => Promise<readonly DesktopToolStatus[]>;
+  /** Asks the user for their office suite's program (issue #30); null when cancelled. */
+  readonly chooseOfficeProgram: (window: BrowserWindow) => Promise<string | null>;
   readonly sandboxStatus: () => SandboxStatus;
   /** The embedded draw.io editor (issue #29). */
   readonly drawio: {
@@ -565,6 +567,10 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.getSandboxStatus, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.sandboxStatus();
+  });
+  ipcMain.handle(desktopIpc.chooseOfficeProgram, (event) => {
+    const window = windows.windowForSender(event.sender);
+    return capabilities.chooseOfficeProgram(window);
   });
   ipcMain.handle(desktopIpc.getDesktopTools, (event) => {
     windows.windowForSender(event.sender);

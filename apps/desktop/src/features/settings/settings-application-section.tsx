@@ -24,6 +24,10 @@ const SETTING_COPY: Record<
     title: "application.setting.tracesUpload.title",
     description: "application.setting.tracesUpload.description",
   },
+  "office.path": {
+    title: "application.setting.officePath.title",
+    description: "application.setting.officePath.description",
+  },
 };
 
 const SOURCE_KEYS: Record<ManagedSettingView["source"], MessageKey> = {
@@ -78,13 +82,24 @@ export function SettingsApplicationSection({
     };
   }, []);
 
-  const changeSetting = (key: string, value: boolean) => {
+  const changeSetting = (key: string, value: boolean | string) => {
     setError(undefined);
     window.piApp
       ?.setManagedSetting(key, value)
       .then(setSettings)
       .catch((reason: unknown) => setError(errorMessage(reason)));
   };
+
+  const chooseOfficeProgram = () => {
+    setError(undefined);
+    window.piApp
+      ?.chooseOfficeProgram()
+      .then((chosen) => {
+        if (chosen) changeSetting("office.path", chosen);
+      })
+      .catch((reason: unknown) => setError(errorMessage(reason)));
+  };
+  const officePath = settings.find((setting) => setting.key === "office.path")?.value;
 
   const runCheck = async () => {
     setError(undefined);
@@ -170,6 +185,32 @@ export function SettingsApplicationSection({
                   disabled={setting.locked}
                   onChange={(value) => changeSetting(setting.key, value)}
                 />
+              ) : setting.key === "office.path" ? (
+                <div className="settings-row__actions" data-testid="office-path">
+                  <code>
+                    {setting.value
+                      ? String(setting.value)
+                      : t("application.setting.officePath.auto")}
+                  </code>
+                  <button
+                    type="button"
+                    className="button button--secondary"
+                    disabled={setting.locked}
+                    onClick={chooseOfficeProgram}
+                  >
+                    {t("application.setting.officePath.choose")}
+                  </button>
+                  {setting.value ? (
+                    <button
+                      type="button"
+                      className="button button--secondary"
+                      disabled={setting.locked}
+                      onClick={() => changeSetting("office.path", "")}
+                    >
+                      {t("application.setting.officePath.reset")}
+                    </button>
+                  ) : null}
+                </div>
               ) : (
                 <code>{JSON.stringify(setting.value)}</code>
               )}
@@ -178,7 +219,8 @@ export function SettingsApplicationSection({
         })}
       </SettingsGroup>
 
-      <SettingsToolsGroups runtime={runtime} />
+      {/* Remounted when the office suite changes, so its row shows the program now used. */}
+      <SettingsToolsGroups key={String(officePath ?? "")} runtime={runtime} />
 
       {config ? (
         <SettingsGroup

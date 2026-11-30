@@ -106,8 +106,9 @@ test("the agent draws a diagram in the offline draw.io editor", async () => {
     expect(svg).toContain("<svg");
     expect(svg).toContain("Serveur intranet");
 
-    // The user's edits are saved to the same file: delete a shape in the editor.
-    await frame.getByText("Poste agent").first().click();
+    // The user's edits are saved to the same file: delete the shapes in the editor.
+    await frame.locator(".geDiagramContainer").first().focus();
+    await host!.keyboard.press("Control+A");
     await host!.keyboard.press("Delete");
     await expect
       .poll(() => readFile(join(workspace, "schema.drawio"), "utf8"), { timeout: 20_000 })

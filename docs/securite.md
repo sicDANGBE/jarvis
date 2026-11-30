@@ -399,6 +399,16 @@ Code : [`drawio-editor.ts`](../apps/desktop/electron/jarvis/drawio-editor.ts),
   fichier temporaire renommé) et son export `.svg` ou `.png` à côté. `drawio_open` et
   `drawio_export` sont des écritures pour la validation des actions (#53).
 
+## Suite bureautique — ✅ (issue #30)
+
+`office_convert` ([`office-suite.ts`](../apps/desktop/electron/jarvis/office-suite.ts)) lance la
+suite du poste dans le bac à sable des commandes (#55) : lecture de son installation (et de
+`/var/lib/libreoffice` sous Debian/Ubuntu), écriture dans le seul dossier de la discussion et dans
+un profil LibreOffice propre à Jarvis (dossier temporaire), réseau seulement par le proxy de la
+passerelle. Le document converti est un fichier du dossier de la discussion (ni `..` ni chemin
+absolu ailleurs) ; le résultat s'écrit à côté. L'outil est une écriture pour la validation des
+actions.
+
 ## Validation des actions de l'agent — ✅ (issue #53)
 
 Avant chaque outil, une extension cachée de Jarvis

@@ -149,6 +149,7 @@ Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 | Scheduled tasks      | `create_scheduled_task`, `list_scheduled_tasks`, `update_scheduled_task`                                | ✅   |
 | Built-in browser     | `browser_open`, `browser_read`, `browser_click`, `browser_fill` (#28)                                   | ✅   |
 | Diagrams (draw.io)   | `drawio_open`, `drawio_export` (#29)                                                                    | ✅   |
+| Office suite         | `office_convert` : PDF, DOCX, ODT, XLSX, ODS, PPTX, ODP, HTML, texte, avec LibreOffice (#30)            | ✅   |
 
 Ces extensions se désactivent pour toute l'application dans **Skills and extensions**.
 

@@ -137,7 +137,9 @@ l'utilisateur de **fournir sa propre suite**.
 et outils `browser_open`, `browser_read`, `browser_click`, `browser_fill` donnés à l'agent (voir
 [securite.md](securite.md#navigateur-intégré---issue-28-décision-d14)) ;
 l'éditeur **draw.io** aussi (#29) : onglet « Diagramme », hors ligne, outils `drawio_open` et
-`drawio_export`. La suite bureautique reste à faire (#30).
+`drawio_export`. La **suite bureautique** du poste (LibreOffice, ou celle que l'utilisateur choisit
+dans Paramètres) sert à l'outil `office_convert` (#30) : l'agent écrit un document puis le convertit
+en PDF, DOCX, XLSX, PPTX…
 
 **Piste.** Voir [D14](decisions.md#d14--outils-bureautiques-et-navigateur). Chaque outil peut être un
 onglet du panneau latéral et un outil donné à l'agent (créer un document, ouvrir une page, produire

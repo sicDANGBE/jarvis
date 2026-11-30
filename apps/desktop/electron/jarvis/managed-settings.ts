@@ -28,6 +28,8 @@ export const SETTING_DEFINITIONS = {
   "network.internet": { type: "boolean", jarvisDefault: false },
   /** Envoi des traces des requêtes Internet au serveur de traces (D16). */
   "traces.internet.upload": { type: "boolean", jarvisDefault: false },
+  /** Programme de la suite bureautique (issue #30) ; vide : détection sur le poste. */
+  "office.path": { type: "string", jarvisDefault: "" },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;
@@ -129,6 +131,11 @@ export class ManagedSettings {
 
   getBoolean(key: SettingKey): boolean {
     return this.get(key).value === true;
+  }
+
+  getString(key: SettingKey): string {
+    const value = this.get(key).value;
+    return typeof value === "string" ? value : "";
   }
 
   list(): readonly ManagedSettingView[] {

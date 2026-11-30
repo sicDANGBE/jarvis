@@ -40,9 +40,10 @@ test("shows workspace file mentions from the composer and inserts the selected f
       "Extensions",
       "Files",
     ]);
-    // Jarvis's four tools (threads, scheduled tasks, browser, diagrams), pi's three add-ons (MCP,
-    // code mode, tool search) and two files.
-    await expect(mentionMenu.locator(".mention-menu__item")).toHaveCount(9);
+    // Jarvis's five tools (threads, scheduled tasks, browser, diagrams, office suite), pi's three
+    // add-ons (MCP, code mode, tool search) and two files.
+    await expect(mentionMenu.locator(".mention-menu__item")).toHaveCount(10);
+    await expect(mentionMenu).toContainText("Office suite");
     await expect(mentionMenu).toContainText("Built-in browser");
     await expect(mentionMenu).toContainText("Diagrams (draw.io)");
     await expect(mentionMenu).toContainText("MCP servers");

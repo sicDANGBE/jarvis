@@ -21,7 +21,7 @@ import {
   type McpSecretOptions,
   type McpStdioLaunch,
 } from "@jarvis/pi-sdk-driver";
-import { mkdirSync, statSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { randomUUID } from "node:crypto";
 import type {
@@ -70,6 +70,18 @@ import { AgentBrowser } from "./jarvis/agent-browser";
 import { createBrowserExtension } from "./jarvis/browser-extension";
 import { DRAWIO_SCHEME, DrawioEditor } from "./jarvis/drawio-editor";
 import { createDrawioExtension } from "./jarvis/drawio-extension";
+import { createOfficeExtension } from "./jarvis/office-extension";
+import {
+  convertArgv,
+  convertedPath,
+  findOfficeSuite,
+  OfficeError,
+  OFFICE_SYSTEM_READ,
+  officeEnv,
+  officeProfile,
+  resolveOfficeInput,
+  type OfficeFormat,
+} from "./jarvis/office-suite";
 import { liteLlmRoute, parseLiteLlmKeyInfo, parseLiteLlmModelInfo } from "./jarvis/litellm";
 import { SandboxProxy } from "./jarvis/sandbox-proxy";
 import { reviewAction } from "./jarvis/reviewer";
@@ -1487,6 +1499,40 @@ function sandboxWrap(
   const policy = { ...base, read: [...base.read, ...readPaths], keepEnv };
   return sandboxArgv(sandboxLauncher, policy, argv);
 }
+
+/** The office suite to use (issue #30): the user's or agency's choice, else the one installed. */
+function officeSuite() {
+  return findOfficeSuite({ configured: managedSettings.getString("office.path") });
+}
+
+/** Converts a document of the discussion's folder with LibreOffice, in the sandbox (issue #30). */
+async function convertOfficeDocument(cwd: string, document: string, format: OfficeFormat) {
+  const suite = await officeSuite();
+  if (!suite) throw new OfficeError(mainT("office.unavailable"));
+  const input = await resolveOfficeInput(cwd, document);
+  const profile = officeProfile();
+  mkdirSync(profile, { recursive: true });
+  // The suite's own installation is read, wherever it is (a suite under $HOME included).
+  const installation = path.dirname(path.dirname(realpathSync(suite.program)));
+  const [command, ...args] = sandboxWrap(
+    convertArgv({ program: suite.program, input, format, profile }),
+    [cwd, profile],
+    [],
+    [installation, ...OFFICE_SYSTEM_READ.filter((entry) => existsSync(entry))],
+  );
+  try {
+    await execFileAsync(command!, args, {
+      timeout: 180_000,
+      env: { ...process.env, ...officeEnv(profile) },
+    });
+  } catch (error) {
+    console.error("[jarvis] office conversion", error);
+    throw new OfficeError(mainT("office.failed", { path: document }));
+  }
+  const output = convertedPath(input, format);
+  if (!existsSync(output)) throw new OfficeError(mainT("office.failed", { path: document }));
+  return output;
+}
 const sandboxExtension = createSandboxExtension({
   config: sandboxConfig,
   launcher: () => sandboxLauncher,
@@ -1901,6 +1947,12 @@ app
       ],
       builtinExtensions: [
         {
+          name: "jarvis-office",
+          displayName: "Office suite",
+          description: "Lets pi create and convert documents with LibreOffice",
+          factory: createOfficeExtension({ convert: convertOfficeDocument }),
+        },
+        {
           name: "jarvis-drawio",
           displayName: "Diagrams (draw.io)",
           description: "Lets pi open its draw.io diagrams in the editor and export them",
@@ -2182,7 +2234,29 @@ app
           () => jarvisSystemInstructions(agencyConfig?.systemPrompt),
         ),
         appFeatures: () => ({ developerMode: agencyConfig?.features.developerMode ?? true }),
-        desktopTools: () => detectDesktopTools(),
+        // The office row follows the suite Jarvis will use, the user's choice included (#30).
+        desktopTools: async () => {
+          const [tools, suite] = await Promise.all([detectDesktopTools(), officeSuite()]);
+          return tools.map((tool) =>
+            tool.id === "office"
+              ? suite
+                ? { id: "office", state: "available", program: suite.program }
+                : { id: "office", state: "missing" }
+              : tool,
+          );
+        },
+        chooseOfficeProgram: async (window) => {
+          const result = await dialog.showOpenDialog(window, {
+            title: mainT("office.choose"),
+            properties: ["openFile"],
+          });
+          const chosen = result.canceled ? undefined : result.filePaths[0];
+          if (!chosen) return null;
+          if (!(await findOfficeSuite({ configured: chosen }))) {
+            throw new Error(mainT("office.notExecutable", { path: chosen }));
+          }
+          return chosen;
+        },
         drawio: {
           state: () => drawioEditor.state(),
           export: (format) => drawioEditor.export(format),

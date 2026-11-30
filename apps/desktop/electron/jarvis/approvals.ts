@@ -47,6 +47,8 @@ const WRITE_TOOLS = new Set([
   // draw.io (issue #29): a diagram of the discussion's folder, and its export beside it.
   "drawio_open",
   "drawio_export",
+  // Office suite (issue #30): a converted document next to its source.
+  "office_convert",
 ]);
 const EXEC_TOOLS = new Set(["bash", "codemode", "terminal"]);
 /** Tâches planifiées : toujours un humain (elles agiront plus tard, sans lui). */

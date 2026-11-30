@@ -483,6 +483,12 @@ export const en = {
   "drawio.exportSvg": "Export SVG",
   "drawio.exportPng": "Export PNG",
   "drawio.exported": "Exported to {path}",
+  "application.setting.officePath.title": "Office suite",
+  "application.setting.officePath.description":
+    "The program Jarvis uses to create and convert documents (LibreOffice's soffice). Automatic: the one installed on this computer.",
+  "application.setting.officePath.auto": "Automatic",
+  "application.setting.officePath.choose": "Choose…",
+  "application.setting.officePath.reset": "Automatic",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

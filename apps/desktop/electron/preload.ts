@@ -228,6 +228,8 @@ contextBridge.exposeInMainWorld("piApp", {
   getSandboxStatus: () => ipcRenderer.invoke(desktopIpc.getSandboxStatus) as Promise<SandboxStatus>,
   getDesktopTools: () =>
     ipcRenderer.invoke(desktopIpc.getDesktopTools) as Promise<readonly DesktopToolStatus[]>,
+  chooseOfficeProgram: () =>
+    ipcRenderer.invoke(desktopIpc.chooseOfficeProgram) as Promise<string | null>,
   runProposedCommand: (workspaceId: string, command: string) =>
     ipcRenderer.invoke(
       desktopIpc.runProposedCommand,
