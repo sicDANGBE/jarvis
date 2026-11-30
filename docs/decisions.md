@@ -404,8 +404,15 @@ un administrateur), la valeur par défaut quand la traçabilité est activée.
 l'identité ([D6](#d6--authentification)), par exemple un groupe Keycloak. L'écran **MCP servers**
 et la page **Skills and extensions** existants servent de base au catalogue.
 
-**À préciser.** La liste des options réservées aux administrateurs, le format d'un plugin du
-catalogue (paquet Pi, serveur MCP, compétence), la procédure de validation.
+**Options réservées aux administrateurs (précisé le 2026-11-30, issue #32).** Les fournisseurs
+(points d'accès personnalisés, clés d'API, connexion OAuth, limites et tarifs des modèles), les
+serveurs MCP, l'activation des extensions et des compétences, le mode de validation « Accès
+complet » et le journal d'audit (Paramètres › Activité ; l'indicateur reste visible pour tous).
+Le mode développeur (terminal, revue, commandes proposées) reste un réglage de l'agence, distinct
+du rôle. Un utilisateur ordinaire ne voit pas ces options et le process main les refuse.
+
+**À préciser.** Le format d'un plugin du catalogue (paquet Pi, serveur MCP, compétence), la
+procédure de validation.
 
 ## D14 — Outils bureautiques et navigateur
 

@@ -365,6 +365,21 @@ export function registerDesktopIpc({
   );
   const run = (event: IpcMainInvokeEvent, action: () => Promise<DesktopAppState>) =>
     windows.runStateAction(senderWindow(windows, event), action);
+  /**
+   * Options reserved for administrators (issue #32, decision D13): providers and models, MCP
+   * servers, extensions and skills, full access, the audit log. The renderer hides them; this
+   * refuses them for anyone else.
+   */
+  const requireAdmin = () => {
+    if (capabilities.currentUser()?.isAdmin !== true) {
+      throw new Error("Réservé aux administrateurs de Jarvis.");
+    }
+  };
+  const admin = (event: IpcMainInvokeEvent, action: () => Promise<DesktopAppState>) =>
+    run(event, () => {
+      requireAdmin();
+      return action();
+    });
   const immediate = (event: IpcMainInvokeEvent, action: () => Promise<DesktopAppState>) =>
     windows.runImmediateStateAction(senderWindow(windows, event), action);
   const requireWorkspacePath = (event: IpcMainInvokeEvent, rawWorkspaceId: unknown): string => {
@@ -507,6 +522,8 @@ export function registerDesktopIpc({
   });
   ipcMain.handle(desktopIpc.setApprovalMode, (event, rawTarget: unknown, rawMode: unknown) => {
     windows.windowForSender(event.sender);
+    // Full access is for administrators (issue #32).
+    if (rawMode === "full") requireAdmin();
     return capabilities.approvals.set(expectSessionTarget(rawTarget).sessionId, rawMode);
   });
   ipcMain.handle(desktopIpc.getAuditState, (event) => {
@@ -515,10 +532,12 @@ export function registerDesktopIpc({
   });
   ipcMain.handle(desktopIpc.queryAudit, (event, rawQuery: unknown) => {
     windows.windowForSender(event.sender);
+    requireAdmin();
     return capabilities.audit.query(expectAuditQuery(rawQuery));
   });
   ipcMain.handle(desktopIpc.exportAudit, (event, rawQuery: unknown, rawFormat: unknown) => {
     const window = windows.windowForSender(event.sender);
+    requireAdmin();
     if (rawFormat !== "jsonl" && rawFormat !== "csv") throw new Error("Invalid export format");
     return capabilities.audit.export(window, expectAuditQuery(rawQuery), rawFormat);
   });
@@ -874,6 +893,7 @@ export function registerDesktopIpc({
     desktopIpc.loginProvider,
     (event, rawWorkspaceId: unknown, rawProviderId: unknown) => {
       const window = senderWindow(windows, event);
+      requireAdmin();
       return windows.runUnscopedStateAction(window, () =>
         owners.settings.loginProvider(
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
@@ -886,7 +906,7 @@ export function registerDesktopIpc({
   ipcMain.handle(
     desktopIpc.logoutProvider,
     (event, rawWorkspaceId: unknown, rawProviderId: unknown) =>
-      run(event, () =>
+      admin(event, () =>
         owners.settings.logoutProvider(
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
           expectNonEmptyString(rawProviderId, "providerId"),
@@ -896,7 +916,7 @@ export function registerDesktopIpc({
   ipcMain.handle(
     desktopIpc.setProviderApiKey,
     (event, rawWorkspaceId: unknown, rawProviderId: unknown, rawApiKey: unknown) =>
-      run(event, () =>
+      admin(event, () =>
         owners.settings.setProviderApiKey(
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
           expectNonEmptyString(rawProviderId, "providerId"),
@@ -921,7 +941,7 @@ export function registerDesktopIpc({
   ipcMain.handle(
     desktopIpc.setCustomProvider,
     (event, rawWorkspaceId: unknown, rawConfig: unknown) =>
-      run(event, () =>
+      admin(event, () =>
         owners.settings.setCustomProvider(
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
           expectCustomProviderConfig(rawConfig),
@@ -931,7 +951,7 @@ export function registerDesktopIpc({
   ipcMain.handle(
     desktopIpc.deleteCustomProvider,
     (event, rawWorkspaceId: unknown, rawProviderId: unknown) =>
-      run(event, () =>
+      admin(event, () =>
         owners.settings.deleteCustomProvider(
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
           expectNonEmptyString(rawProviderId, "providerId"),
@@ -944,6 +964,7 @@ export function registerDesktopIpc({
   });
   ipcMain.handle(desktopIpc.probeCustomProviderModels, (event, rawInput: unknown) => {
     windows.windowForSender(event.sender);
+    requireAdmin();
     return capabilities.probeCustomProviderModels(expectCustomProviderProbeInput(rawInput));
   });
   ipcMain.handle(
@@ -959,7 +980,7 @@ export function registerDesktopIpc({
   ipcMain.handle(
     desktopIpc.setSkillEnabled,
     (event, rawWorkspaceId: unknown, rawFilePath: unknown, rawEnabled: unknown) =>
-      run(event, () =>
+      admin(event, () =>
         owners.settings.setSkillEnabled(
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
           expectNonEmptyString(rawFilePath, "filePath"),
@@ -970,7 +991,7 @@ export function registerDesktopIpc({
   ipcMain.handle(
     desktopIpc.setExtensionEnabled,
     (event, rawWorkspaceId: unknown, rawFilePath: unknown, rawEnabled: unknown) =>
-      run(event, () =>
+      admin(event, () =>
         owners.settings.setExtensionEnabled(
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
           expectNonEmptyString(rawFilePath, "filePath"),
@@ -983,7 +1004,7 @@ export function registerDesktopIpc({
     return owners.settings.listMcpServers(expectNonEmptyString(rawWorkspaceId, "workspaceId"));
   });
   ipcMain.handle(desktopIpc.addMcpServer, (event, rawWorkspaceId: unknown, rawServer: unknown) =>
-    run(event, () =>
+    admin(event, () =>
       owners.settings.addMcpServer(
         expectNonEmptyString(rawWorkspaceId, "workspaceId"),
         expectNewMcpServerInput(rawServer),
@@ -991,7 +1012,7 @@ export function registerDesktopIpc({
     ),
   );
   ipcMain.handle(desktopIpc.removeMcpServer, (event, rawWorkspaceId: unknown, rawName: unknown) =>
-    run(event, () =>
+    admin(event, () =>
       owners.settings.removeMcpServer(
         expectNonEmptyString(rawWorkspaceId, "workspaceId"),
         expectNonEmptyString(rawName, "name"),
@@ -1001,7 +1022,7 @@ export function registerDesktopIpc({
   ipcMain.handle(
     desktopIpc.setMcpServerEnabled,
     (event, rawWorkspaceId: unknown, rawScope: unknown, rawName: unknown, rawEnabled: unknown) =>
-      run(event, () =>
+      admin(event, () =>
         owners.settings.setMcpServerEnabled(
           expectNonEmptyString(rawWorkspaceId, "workspaceId"),
           expectMcpServerScope(rawScope),

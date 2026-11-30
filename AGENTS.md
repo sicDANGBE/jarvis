@@ -76,7 +76,8 @@ apps/desktop/playwright.config.ts tests/core/<fichier>.spec.ts --trace off`.
 - Le harnais (`tests/helpers/electron-app.ts`) lance en accès complet (`JARVIS_APPROVAL_DEFAULT_MODE=full`,
   règles plancher actives ; surcharger par `envOverrides` pour tester les demandes d'accord), force l'anglais (`JARVIS_UI_LOCALE=en`) et autorise
   root (`JARVIS_ALLOW_ROOT_FOR_TESTS=1`) ; un test qui vérifie le français retire la première
-  variable via `envOverrides`.
+  variable via `envOverrides`. L'utilisateur simulé est administrateur ; `JARVIS_TEST_USER_ROLE=user`
+  simule un utilisateur ordinaire (#32).
 - Sous Linux/Xvfb, 13 tests e2e échouent déjà sur le code d'origine (notifications macOS,
   agrandissement de fenêtre, listage multi-projets) : liste dans l'issue #39. Comparer à cette
   liste avant de conclure à une régression.

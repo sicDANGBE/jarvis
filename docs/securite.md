@@ -572,6 +572,26 @@ user namespaces sont restreints. Son installation demande root, une fois par pos
   choix documenté dans le code, car le montage d'une AppImage passe par `fusermount` (setuid).
 - Le verrou de fichier prévu pour qu'un seul exécuteur traite `scheduled-tasks.json` n'existe pas.
 
+## Sessions administrateur — ✅ (issue #32, décision D13)
+
+Le rôle vient de l'identité : rôle Keycloak (`auth.providers[].adminRole`, `jarvis-admin` par
+défaut) avec OIDC, administrateur simulé en développement sans fournisseur (D1). Sont réservés aux
+administrateurs :
+
+| Option                                                              | Interface                                         | Process main (refus)                                                                           |
+| ------------------------------------------------------------------- | ------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Fournisseurs : points d'accès, clés d'API, OAuth, limites et tarifs | Paramètres › Fournisseurs masqué                  | connexion, déconnexion, clé d'API, point d'accès (ajout, modification, suppression, détection) |
+| Serveurs MCP                                                        | Paramètres › Serveurs MCP masqué                  | ajout, suppression, activation                                                                 |
+| Extensions et compétences                                           | interrupteurs désactivés (état visible)           | activation et désactivation                                                                    |
+| Mode « Accès complet »                                              | absent du sélecteur de mode                       | choix refusé (sauf s'il est le mode par défaut fixé par l'agence)                              |
+| Journal d'audit                                                     | Paramètres › Activité masqué (indicateur visible) | consultation et export                                                                         |
+
+Le refus du process main est la vraie barrière : un utilisateur qui appellerait l'IPC directement
+reçoit « Réservé aux administrateurs de Jarvis. ». Le test e2e
+[`admin-sessions.spec.ts`](../apps/desktop/tests/core/admin-sessions.spec.ts) vérifie les deux
+côtés ; il simule un utilisateur ordinaire avec `JARVIS_TEST_USER_ROLE=user` (build non empaqueté
+seulement).
+
 ## OIDC ✅ et PKCS#11 📐
 
 **OIDC (issue #16).** Avec `auth.providers` dans la configuration, Jarvis reste verrouillé sur un

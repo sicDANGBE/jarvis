@@ -26,10 +26,10 @@ interface CustomizePageProps {
   readonly extensionsRuntime?: RuntimeSnapshot;
   readonly commandCompatibility: readonly ExtensionCommandCompatibilityRecord[];
   readonly onRefresh: () => void;
-  readonly onToggleSkill: (filePath: string, enabled: boolean) => void;
+  readonly onToggleSkill?: (filePath: string, enabled: boolean) => void;
   readonly onOpenSkillFolder: (filePath: string) => void;
   readonly onTryCommand: (command: string) => void;
-  readonly onToggleExtension: (path: string, enabled: boolean) => void;
+  readonly onToggleExtension?: (path: string, enabled: boolean) => void;
   readonly onOpenExtensionFolder: (path: string) => void;
 }
 

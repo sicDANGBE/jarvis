@@ -18,10 +18,12 @@ import {
 import { CustomizePage } from "../features/extensions/customize-page";
 import { SettingsView, type SettingsSection } from "../features/settings/settings-view";
 import {
+  ADMIN_SECTION_IDS,
   CUSTOMIZE_SECTION_ID,
   SETTINGS_SECTIONS,
   settingsNavItems,
 } from "../features/settings/settings-sections";
+import { useAuthState } from "../features/auth/auth-gate";
 import { SettingsSelect } from "../features/settings/settings-controls";
 import type { McpSettingsActions } from "../features/settings/settings-mcp-section";
 import { useTranslation } from "../i18n";
@@ -68,10 +70,16 @@ export function SecondarySurfaces({
   const { t } = useTranslation();
   // Rebuilt only when the locale changes, so the nav list keeps a stable identity.
   const { developerMode } = useAppFeatures();
-  // Extensions and skills are developer tools (issue #4).
+  const isAdmin = useAuthState()?.user?.isAdmin === true;
+  // Extensions and skills are developer tools (issue #4); some pages are for administrators (#32).
   const navItems = useMemo(
-    () => settingsNavItems(t).filter((item) => developerMode || item.id !== CUSTOMIZE_SECTION_ID),
-    [t, developerMode],
+    () =>
+      settingsNavItems(t).filter(
+        (item) =>
+          (developerMode || item.id !== CUSTOMIZE_SECTION_ID) &&
+          (isAdmin || !ADMIN_SECTION_IDS.has(item.id)),
+      ),
+    [t, developerMode, isAdmin],
   );
   const [notificationPermissionStatus, setNotificationPermissionStatus] =
     useState<DesktopNotificationPermissionStatus>("unknown");
@@ -437,8 +445,10 @@ export function SecondarySurfaces({
             );
           }}
           onSelectTab={onSelectView}
-          onToggleExtension={handleToggleExtension}
-          onToggleSkill={handleToggleSkill}
+          // Turning skills and extensions on or off is for administrators (issue #32).
+          {...(isAdmin
+            ? { onToggleExtension: handleToggleExtension, onToggleSkill: handleToggleSkill }
+            : {})}
           onTryCommand={onTrySkill}
         />
       ) : (
@@ -459,7 +469,8 @@ export function SecondarySurfaces({
               ? workspacePicker(settingsWorkspace, onSelectSettingsWorkspace)
               : undefined
           }
-          section={settingsSection}
+          // An ordinary user never lands on an administrator's page (issue #32).
+          section={!isAdmin && ADMIN_SECTION_IDS.has(settingsSection) ? "general" : settingsSection}
           notificationPreferences={snapshot.notificationPreferences}
           notificationPermissionStatus={notificationPermissionStatus}
           notificationPermissionPending={notificationPermissionPending}

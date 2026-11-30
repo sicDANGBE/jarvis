@@ -22,7 +22,7 @@ interface SkillsTabProps {
   /** The skill whose detail page is open, looked up in the unfiltered list. */
   readonly selected?: RuntimeSkillRecord;
   readonly onSelect: (filePath: string | undefined) => void;
-  readonly onToggleSkill: (filePath: string, enabled: boolean) => void;
+  readonly onToggleSkill?: (filePath: string, enabled: boolean) => void;
   readonly onOpenSkillFolder: (filePath: string) => void;
   readonly onTrySkill: (skill: RuntimeSkillRecord) => void;
 }
@@ -87,7 +87,9 @@ export function SkillsTab({
           subtitle={selected.slashCommand}
           title={titleCase(selected.name)}
           onBack={() => onSelect(undefined)}
-          onToggle={(enabled) => onToggleSkill(selected.filePath, enabled)}
+          {...(onToggleSkill
+            ? { onToggle: (enabled: boolean) => onToggleSkill(selected.filePath, enabled) }
+            : {})}
         >
           <p className="resource-detail__description">{selected.description}</p>
           <SettingsGroup>
@@ -129,7 +131,7 @@ export function SkillsTab({
 
 function groupSkills(
   skills: readonly RuntimeSkillRecord[],
-  onToggleSkill: (filePath: string, enabled: boolean) => void,
+  onToggleSkill: ((filePath: string, enabled: boolean) => void) | undefined,
 ): readonly ResourceListGroup[] {
   return GROUP_ORDER.map((label) => ({
     label,
@@ -140,7 +142,9 @@ function groupSkills(
         title: titleCase(skill.name),
         description: skill.description,
         enabled: skill.enabled,
-        onToggle: (enabled: boolean) => onToggleSkill(skill.filePath, enabled),
+        onToggle: onToggleSkill
+          ? (enabled: boolean) => onToggleSkill(skill.filePath, enabled)
+          : undefined,
       })),
   })).filter((group) => group.items.length > 0);
 }

@@ -137,6 +137,9 @@ export const SETTINGS_SECTIONS = [
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
 
+/** Pages reserved for administrators (issue #32): the main process refuses their actions too. */
+export const ADMIN_SECTION_IDS: ReadonlySet<string> = new Set(["activity", "providers", "mcp"]);
+
 /** Skills and extensions live in the settings nav but are their own app views. */
 export const CUSTOMIZE_SECTION_ID = "customize";
 

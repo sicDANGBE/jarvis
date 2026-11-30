@@ -31,7 +31,7 @@ interface ExtensionsTabProps {
   /** The extension whose detail page is open, looked up in the unfiltered list. */
   readonly selected?: RuntimeExtensionRecord;
   readonly onSelect: (path: string | undefined) => void;
-  readonly onToggleExtension: (path: string, enabled: boolean) => void;
+  readonly onToggleExtension?: (path: string, enabled: boolean) => void;
   readonly onOpenExtensionFolder: (path: string) => void;
 }
 
@@ -115,7 +115,7 @@ function ExtensionDetail({
       title={selected.displayName}
       onBack={() => onSelect(undefined)}
       onToggle={
-        isToggleableExtension(selected)
+        onToggleExtension && isToggleableExtension(selected)
           ? (enabled) => onToggleExtension(selected.path, enabled)
           : undefined
       }
@@ -165,7 +165,7 @@ function ExtensionDetail({
 
 function groupExtensions(
   extensions: readonly RuntimeExtensionRecord[],
-  onToggleExtension: (path: string, enabled: boolean) => void,
+  onToggleExtension: ((path: string, enabled: boolean) => void) | undefined,
   t: Translate,
 ): readonly ResourceListGroup[] {
   return GROUP_ORDER.map((label) => ({
@@ -177,9 +177,10 @@ function groupExtensions(
         title: extension.displayName,
         description: describeExtension(extension, t),
         enabled: extension.enabled,
-        onToggle: isToggleableExtension(extension)
-          ? (enabled: boolean) => onToggleExtension(extension.path, enabled)
-          : undefined,
+        onToggle:
+          onToggleExtension && isToggleableExtension(extension)
+            ? (enabled: boolean) => onToggleExtension(extension.path, enabled)
+            : undefined,
       })),
   })).filter((group) => group.items.length > 0);
 }

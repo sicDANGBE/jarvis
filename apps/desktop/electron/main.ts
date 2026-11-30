@@ -1197,8 +1197,11 @@ const localConfig = loadLocalDevConfig({
 const agencyConfig = localConfig.status === "loaded" ? localConfig.config : undefined;
 // Development builds without identity providers simulate an administrator (decision D1). With
 // `auth.providers` in the configuration, the user signs in through OIDC (issue #16).
+// Tests of an ordinary user's session (issue #32) set JARVIS_TEST_USER_ROLE=user (unpackaged only).
 const simulatedUser: DesktopUser | undefined =
-  localConfig.status === "production" ? undefined : simulatedDevUser();
+  localConfig.status === "production"
+    ? undefined
+    : simulatedDevUser(undefined, app.isPackaged || process.env.JARVIS_TEST_USER_ROLE !== "user");
 /** The system keyring's cipher, or undefined without one (or before the app is ready). */
 function keyringCipher(): SecretCipher | undefined {
   try {
@@ -1564,11 +1567,15 @@ let reviewerCredentialStore: EncryptedCredentialStore | undefined;
 // Approvals (issue #53): floor rules, then each discussion's mode, before every tool. In an
 // unpackaged build a test harness may change the default mode (JARVIS_APPROVAL_DEFAULT_MODE).
 function approvalsConfig(): ApprovalsConfig {
-  const config = agencyConfig?.approvals ?? DEFAULT_APPROVALS;
+  const agency = agencyConfig?.approvals ?? DEFAULT_APPROVALS;
   const testDefault = process.env.JARVIS_APPROVAL_DEFAULT_MODE;
-  return !app.isPackaged && !agencyConfig?.approvals && isApprovalMode(testDefault)
-    ? { ...config, defaultMode: testDefault }
-    : config;
+  const config =
+    !app.isPackaged && !agencyConfig?.approvals && isApprovalMode(testDefault)
+      ? { ...agency, defaultMode: testDefault }
+      : agency;
+  // Full access is offered to administrators only (issue #32), unless it is the agency's default.
+  if (currentUser()?.isAdmin === true || config.defaultMode === "full") return config;
+  return { ...config, offeredModes: config.offeredModes.filter((mode) => mode !== "full") };
 }
 const approvalModes = new ApprovalModes(
   path.join(configuredUserDataDir, "approval-modes.json"),

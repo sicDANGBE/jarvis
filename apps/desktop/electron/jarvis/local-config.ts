@@ -38,8 +38,13 @@ export function isDevelopmentBuild(packaged: boolean, version: string): boolean 
   return !packaged || version.includes("-");
 }
 
-export function simulatedDevUser(name: string = safeUserName()): JarvisUser {
-  return { id: "dev-admin", displayName: name, isAdmin: true, source: "simulated" };
+export function simulatedDevUser(name: string = safeUserName(), isAdmin = true): JarvisUser {
+  return {
+    id: isAdmin ? "dev-admin" : "dev-user",
+    displayName: name,
+    isAdmin,
+    source: "simulated",
+  };
 }
 
 function safeUserName(): string {
