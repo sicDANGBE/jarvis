@@ -347,7 +347,7 @@ est privée (la boucle locale, par principe, ne l'est pas) ; un serveur MCP stdi
 `cat ~/.config/Jarvis/vault.json` est même refusé avant le bac à sable par la règle plancher des
 validations (#53).
 
-**À venir (couche renforcée).** `bwrap` statique embarqué, quand les user namespaces sont permis :
+**À venir (couche renforcée, issue #59).** `bwrap` statique embarqué, quand les user namespaces sont permis :
 namespace réseau vide (seul lien : le socket du proxy), `/tmp` et `$HOME` privés, dossiers
 interdits réellement absents. Il demande le profil AppArmor de #12 étendu au chemin de `bwrap`.
 
