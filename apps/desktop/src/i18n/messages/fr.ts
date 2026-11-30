@@ -469,6 +469,25 @@ export const fr: Partial<Messages> = {
   "account.budget.resets": "Renouvelé le {date}.",
   "account.budget.warning":
     "{percent} % du budget est utilisé : les requêtes seront refusées une fois atteint.",
+  "workbench.tools.browser.label": "Navigateur",
+  "workbench.tools.browser.description":
+    "Les pages web que Jarvis ouvre et manipule, sous vos yeux",
+  "browser.title": "Navigateur intégré",
+  "browser.back": "Précédent",
+  "browser.forward": "Suivant",
+  "browser.reload": "Recharger",
+  "browser.stop": "Arrêter le chargement",
+  "browser.address": "Adresse",
+  "browser.addressPlaceholder": "Saisissez une adresse de l'intranet",
+  "browser.empty":
+    "Le navigateur de Jarvis. Saisissez une adresse ou demandez à Jarvis d'ouvrir une page : vous verrez ici tout ce qu'il fait. Seuls l'intranet et les sites autorisés par l'agence sont joignables.",
+  "browser.activity.open": "Jarvis ouvre {target}",
+  "browser.activity.read": "Jarvis lit la page",
+  "browser.activity.click": "Jarvis clique sur « {target} »",
+  "browser.activity.fill": "Jarvis remplit « {target} »",
+  "settings.provider.status.customEndpoint": "Point d'accès personnalisé · {state}",
+  "settings.provider.status.connectedSuffix": "connecté",
+  "settings.provider.status.notConnectedSuffix": "non connecté",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

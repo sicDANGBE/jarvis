@@ -110,25 +110,41 @@ export function ProviderRow({
   onLoginProvider,
   onLogoutProvider,
   onConfigureApiKey,
+  customEndpointIds = [],
+  onEditEndpoint,
 }: {
   readonly provider: RuntimeSnapshot["providers"][number];
   readonly onLoginProvider: (providerId: string) => void;
   readonly onLogoutProvider: (providerId: string) => void;
   readonly onConfigureApiKey: (provider: RuntimeSnapshot["providers"][number]) => void;
+  /** Jarvis's own endpoints: edited here, not « outside ». */
+  readonly customEndpointIds?: readonly string[];
+  readonly onEditEndpoint?: (providerId: string) => void;
 }) {
   const { t } = useTranslation();
-  const actions = resolveProviderActions(
-    provider,
-    t,
-    onLoginProvider,
-    onLogoutProvider,
-    onConfigureApiKey,
-  );
+  const customEndpoint = customEndpointIds.includes(provider.id) && onEditEndpoint !== undefined;
+  const actions = customEndpoint
+    ? [
+        {
+          disabled: false,
+          label: t("settings.common.edit"),
+          onClick: () => onEditEndpoint(provider.id),
+        },
+      ]
+    : resolveProviderActions(provider, t, onLoginProvider, onLogoutProvider, onConfigureApiKey);
   return (
     <div className="settings-row">
       <div className="settings-row__label">
         <div className="settings-row__title">{provider.name}</div>
-        <div className="settings-row__description">{describeProviderStatus(provider, t)}</div>
+        <div className="settings-row__description">
+          {customEndpoint
+            ? t("settings.provider.status.customEndpoint", {
+                state: provider.hasAuth
+                  ? t("settings.provider.status.connectedSuffix")
+                  : t("settings.provider.status.notConnectedSuffix"),
+              })
+            : describeProviderStatus(provider, t)}
+        </div>
       </div>
       {actions.length > 0 ? (
         <div className="settings-row__actions">

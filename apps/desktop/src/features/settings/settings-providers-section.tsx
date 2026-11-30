@@ -42,6 +42,10 @@ export function SettingsProvidersSection({
   const [apiKeyDraft, setApiKeyDraft] = useState("");
   const [apiKeyError, setApiKeyError] = useState<string | undefined>();
   const [apiKeyPending, setApiKeyPending] = useState(false);
+  const [customEndpointIds, setCustomEndpointIds] = useState<readonly string[]>([]);
+  const [editRequest, setEditRequest] = useState<
+    { readonly providerId: string; readonly nonce: number } | undefined
+  >();
 
   const providers = runtime?.providers ?? [];
   const connectedProviders = providers.filter((provider) => provider.hasAuth);
@@ -62,6 +66,9 @@ export function SettingsProvidersSection({
     onLoginProvider,
     onLogoutProvider,
     onConfigureApiKey: (entry: RuntimeProviderRecord) => setApiKeyProviderId(entry.id),
+    customEndpointIds,
+    onEditEndpoint: (providerId: string) =>
+      setEditRequest((previous) => ({ providerId, nonce: (previous?.nonce ?? 0) + 1 })),
   };
   const apiKeyProvider = apiKeyProviderId
     ? providers.find((provider) => provider.id === apiKeyProviderId)
@@ -151,6 +158,8 @@ export function SettingsProvidersSection({
         existingProviderIds={existingProviderIds}
         onSaveCustomProvider={onSaveCustomProvider}
         onDeleteCustomProvider={onDeleteCustomProvider}
+        onEntriesChange={setCustomEndpointIds}
+        {...(editRequest ? { editRequest } : {})}
       />
 
       <section className="settings-section">

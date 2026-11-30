@@ -66,6 +66,8 @@ import {
   type SandboxConfig,
 } from "./jarvis/sandbox";
 import { createSandboxExtension } from "./jarvis/sandbox-extension";
+import { AgentBrowser } from "./jarvis/agent-browser";
+import { createBrowserExtension } from "./jarvis/browser-extension";
 import { liteLlmRoute, parseLiteLlmKeyInfo, parseLiteLlmModelInfo } from "./jarvis/litellm";
 import { SandboxProxy } from "./jarvis/sandbox-proxy";
 import { reviewAction } from "./jarvis/reviewer";
@@ -1440,6 +1442,17 @@ async function probeSandbox(): Promise<void> {
   }
 }
 const sandboxProxy = new SandboxProxy(networkGateway);
+
+// Built-in browser the agent drives (issue #28): shown in the side panel, behind the gateway.
+const agentBrowser = new AgentBrowser({
+  onState: (state) => broadcastToWindows(desktopIpc.browserState, state),
+  onActivity: (activity) => broadcastToWindows(desktopIpc.browserActivity, activity),
+});
+function broadcastToWindows(channel: string, payload: unknown): void {
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) window.webContents.send(channel, payload);
+  }
+}
 function sandboxReady(): boolean {
   return sandboxLauncher !== undefined && (sandboxProbe?.landlock ?? 0) > 0;
 }
@@ -1875,6 +1888,12 @@ app
       ],
       builtinExtensions: [
         {
+          name: "jarvis-browser",
+          displayName: "Built-in browser",
+          description: "Lets pi open, read and act on web pages in Jarvis's browser",
+          factory: createBrowserExtension(agentBrowser),
+        },
+        {
           name: "jarvis-thread-orchestration",
           displayName: "Thread orchestration",
           description: "Lets pi start, read and message other Jarvis threads",
@@ -2141,6 +2160,12 @@ app
         ),
         appFeatures: () => ({ developerMode: agencyConfig?.features.developerMode ?? true }),
         desktopTools: () => detectDesktopTools(),
+        browser: {
+          state: () => agentBrowser.state(),
+          open: (url) => agentBrowser.open(url, "user"),
+          navigate: (action) => agentBrowser.navigate(action),
+          setBounds: (window, bounds) => agentBrowser.setBounds(window, bounds),
+        },
         sandboxStatus: () =>
           sandboxStatus(sandboxConfig().mode, sandboxLauncher ? sandboxProbe : undefined),
         usageReport: () => buildUsageReport(path.join(agentDirSetup.agentDir, "sessions")),

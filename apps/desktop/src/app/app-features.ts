@@ -42,5 +42,6 @@ export function currentAppFeatures(): AppFeatures {
 
 /** Built-in tools shown without developer mode: the Files tool only. */
 export function builtinToolAvailable(kind: BuiltinToolKind, current: AppFeatures): boolean {
-  return current.developerMode || kind === "files";
+  // The browser is for everyone (issue #28); review and terminal are developer tools.
+  return current.developerMode || kind === "files" || kind === "browser";
 }

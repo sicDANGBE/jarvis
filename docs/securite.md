@@ -351,6 +351,34 @@ validations (#53).
 namespace réseau vide (seul lien : le socket du proxy), `/tmp` et `$HOME` privés, dossiers
 interdits réellement absents. Il demande le profil AppArmor de #12 étendu au chemin de `bwrap`.
 
+## Navigateur intégré — ✅ (issue #28, décision D14)
+
+Code : [`agent-browser.ts`](../apps/desktop/electron/jarvis/agent-browser.ts),
+[`browser-extension.ts`](../apps/desktop/electron/jarvis/browser-extension.ts).
+
+- **Isolement.** Une `WebContentsView` dans sa propre session (`jarvis-browser`, en mémoire : ni
+  cookies ni cache sur disque, rien de partagé avec la fenêtre de Jarvis), sandboxée, sans Node ni
+  `<webview>`. Toutes les permissions (caméra, micro, position, notifications…) sont refusées, les
+  téléchargements annulés, les nouvelles fenêtres ouvertes dans la même vue. Seules les adresses
+  `http` et `https` sont ouvertes (ni `file:`, ni `javascript:`, ni `data:`). L'agent utilisateur
+  ne mentionne ni Electron ni Jarvis.
+- **Réseau.** Chaque requête de la page passe par la passerelle (garde Chromium de la session) :
+  intranet par défaut, chaque accès signalé à l'utilisateur ; une adresse refusée est rapportée à
+  l'agent comme bloquée par la passerelle.
+- **Visibilité.** L'onglet « Navigateur » du panneau latéral s'ouvre dès que l'agent agit ; il
+  montre l'adresse et la dernière action (« Jarvis clique sur « Chercher » ») ; l'élément touché
+  est surligné dans la page. Les outils apparaissent dans le fil avec des libellés explicites.
+- **Contenu de page.** Lu par un script en monde isolé (la page ne peut pas le modifier), vérifié
+  à son retour, limité à 20 000 caractères et 200 éléments, et présenté à l'agent comme une
+  donnée, jamais comme une consigne (défense contre l'injection de prompt).
+- **Validation (#53).** `browser_read` est une lecture ; `browser_open`, `browser_click` et
+  `browser_fill` sont des accès réseau, soumis au mode de la discussion. Un secret
+  (`{{secret:nom}}`) saisi dans une page demande toujours l'accord de l'utilisateur.
+
+Limites : un seul navigateur pour toute l'application (pas un par discussion) ; une valeur saisie
+dans un champ géré par un framework (React…) peut ne pas être vue par la page ; la vue native passe
+au-dessus des menus qui débordent sur le panneau.
+
 ## Validation des actions de l'agent — ✅ (issue #53)
 
 Avant chaque outil, une extension cachée de Jarvis

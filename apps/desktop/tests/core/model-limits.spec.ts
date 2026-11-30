@@ -90,6 +90,14 @@ test("model limits and prices from the gateway, typed by hand, and the key's bud
     await dialog.getByRole("button", { name: "Add endpoint", exact: true }).click();
     await expect(dialog).toHaveCount(0);
 
+    // In the connected providers, Jarvis's endpoint is edited here, not « outside ».
+    const row = window.locator(".settings-row").filter({ hasText: "Custom endpoint · connected" });
+    await expect(row).toContainText("agence-llm");
+    await row.getByRole("button", { name: "Edit", exact: true }).click();
+    await expect(dialog.getByLabel("Provider ID")).toHaveValue("agence-llm");
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect(dialog).toHaveCount(0);
+
     const models = (
       JSON.parse(await readFile(join(agentDir, "models.json"), "utf8")) as {
         providers: Record<string, { models: Record<string, unknown>[] }>;

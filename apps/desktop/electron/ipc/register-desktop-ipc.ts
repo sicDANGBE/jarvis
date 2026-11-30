@@ -15,6 +15,7 @@ import type { RunCommandResult } from "../../contracts/run-command";
 import type { ManagedSettingView } from "../../contracts/managed-settings";
 import type { DesktopUser } from "../../contracts/user";
 import type { NetworkActivityEvent } from "../../contracts/network";
+import type { BrowserBounds, BrowserState } from "../../contracts/browser";
 import { ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import path from "node:path";
 import type { SessionRef } from "@jarvis/session-driver";
@@ -234,6 +235,13 @@ export interface DesktopIpcCapabilities {
   readonly appFeatures: () => AppFeatures;
   readonly desktopTools: () => Promise<readonly DesktopToolStatus[]>;
   readonly sandboxStatus: () => SandboxStatus;
+  /** The built-in browser (issue #28). */
+  readonly browser: {
+    state(): BrowserState;
+    open(url: string): Promise<BrowserState>;
+    navigate(action: "back" | "forward" | "reload" | "stop"): void;
+    setBounds(window: BrowserWindow, bounds: BrowserBounds | null): void;
+  };
   readonly usageReport: () => Promise<UsageReport>;
   readonly aboutInfo: () => AboutInfo;
   readonly takeReleaseNotice: () => Promise<boolean>;
@@ -508,6 +516,31 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.takeReleaseNotice, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.takeReleaseNotice();
+  });
+  ipcMain.handle(desktopIpc.getBrowserState, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.browser.state();
+  });
+  ipcMain.handle(desktopIpc.browserOpen, (event, rawUrl: unknown) => {
+    windows.windowForSender(event.sender);
+    if (typeof rawUrl !== "string" || rawUrl.length > 4096) throw new Error("Invalid address");
+    return capabilities.browser.open(rawUrl);
+  });
+  ipcMain.handle(desktopIpc.browserNavigate, (event, rawAction: unknown) => {
+    windows.windowForSender(event.sender);
+    if (
+      rawAction !== "back" &&
+      rawAction !== "forward" &&
+      rawAction !== "reload" &&
+      rawAction !== "stop"
+    ) {
+      throw new Error("Invalid browser action");
+    }
+    capabilities.browser.navigate(rawAction);
+  });
+  ipcMain.handle(desktopIpc.setBrowserBounds, (event, rawBounds: unknown) => {
+    const window = windows.windowForSender(event.sender);
+    capabilities.browser.setBounds(window, expectBrowserBounds(rawBounds));
   });
   ipcMain.handle(desktopIpc.getSandboxStatus, (event) => {
     windows.windowForSender(event.sender);
@@ -1534,4 +1567,22 @@ function expectAuditQuery(raw: unknown): AuditQuery {
     query.limit = limit;
   }
   return query as AuditQuery;
+}
+
+/** The browser panel's rectangle, in the window's coordinates (issue #28); null hides the page. */
+function expectBrowserBounds(value: unknown): BrowserBounds | null {
+  if (value === null) return null;
+  if (typeof value !== "object") throw new Error("Invalid browser bounds");
+  const raw = value as Record<string, unknown>;
+  const numbers = ["x", "y", "width", "height"].map((key) => raw[key]);
+  if (
+    !numbers.every(
+      (entry) =>
+        typeof entry === "number" && Number.isFinite(entry) && entry >= 0 && entry < 100_000,
+    )
+  ) {
+    throw new Error("Invalid browser bounds");
+  }
+  const [x, y, width, height] = numbers as number[];
+  return { x: x!, y: y!, width: width!, height: height! };
 }

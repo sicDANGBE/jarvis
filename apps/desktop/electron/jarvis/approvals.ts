@@ -33,6 +33,8 @@ const READ_TOOLS = new Set([
   "list_mcp_resources",
   "list_mcp_resource_templates",
   "read_mcp_resource",
+  // Reads the page already open in the built-in browser (issue #28): no network access.
+  "browser_read",
 ]);
 const WRITE_TOOLS = new Set([
   "write",

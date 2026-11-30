@@ -28,6 +28,7 @@ import type { DesktopEditorList } from "./editors";
 import type { SessionRef } from "@jarvis/session-driver/types";
 import type { SessionTurnStats } from "@jarvis/session-driver";
 import type { NetworkActivityEvent, NetworkActivityListener } from "./network";
+import type { BrowserActivity, BrowserBounds, BrowserState } from "./browser";
 import type { DesktopUser } from "./user";
 import type { SaveTaskWorkbenchTemplateInput, TaskWorkbenchTemplate } from "./workbench";
 import type {
@@ -158,6 +159,12 @@ export const uiLocaleArgumentPrefix = "--jarvis-ui-locale=";
 
 export const desktopIpc = {
   networkActivity: "jarvis:network-activity",
+  browserState: "jarvis:browser-state",
+  browserActivity: "jarvis:browser-activity",
+  getBrowserState: "jarvis:get-browser-state",
+  browserOpen: "jarvis:browser-open",
+  browserNavigate: "jarvis:browser-navigate",
+  setBrowserBounds: "jarvis:set-browser-bounds",
   authStateChanged: "jarvis:auth-state-changed",
   getAuthState: "jarvis:get-auth-state",
   signIn: "jarvis:sign-in",
@@ -870,6 +877,14 @@ export interface PiDesktopApi {
   askSideConversation(id: string, question: string): Promise<SideConversationView>;
   closeSideConversation(id: string): Promise<void>;
   onNetworkActivity(listener: NetworkActivityListener): () => void;
+  /** The built-in browser the agent drives (issue #28). */
+  getBrowserState(): Promise<BrowserState>;
+  browserOpen(url: string): Promise<BrowserState>;
+  browserNavigate(action: "back" | "forward" | "reload" | "stop"): Promise<void>;
+  /** Where the page is drawn in this window; null hides it. */
+  setBrowserBounds(bounds: BrowserBounds | null): Promise<void>;
+  onBrowserState(listener: (state: BrowserState) => void): () => void;
+  onBrowserActivity(listener: (activity: BrowserActivity) => void): () => void;
   /** Sign-in state (issue #16): providers, status and user; never tokens. */
   getAuthState(): Promise<AuthState>;
   /** Opens the provider's sign-in page in the system browser; resolves when it is done. */

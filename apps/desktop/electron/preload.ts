@@ -23,6 +23,7 @@ import type {
   ExtensionViewCatalogChange,
 } from "../contracts/extension-views";
 import type { NetworkActivityEvent, NetworkActivityListener } from "../contracts/network";
+import type { BrowserActivity, BrowserBounds, BrowserState } from "../contracts/browser";
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { PRELOAD_DEV_RELOAD_MARKER } from "./dev-reload-preload-probe";
 import {
@@ -262,6 +263,28 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.on(desktopIpc.authStateChanged, handle);
     return () => {
       ipcRenderer.removeListener(desktopIpc.authStateChanged, handle);
+    };
+  },
+  getBrowserState: () => ipcRenderer.invoke(desktopIpc.getBrowserState) as Promise<BrowserState>,
+  browserOpen: (url: string) =>
+    ipcRenderer.invoke(desktopIpc.browserOpen, url) as Promise<BrowserState>,
+  browserNavigate: (action: "back" | "forward" | "reload" | "stop") =>
+    ipcRenderer.invoke(desktopIpc.browserNavigate, action) as Promise<void>,
+  setBrowserBounds: (bounds: BrowserBounds | null) =>
+    ipcRenderer.invoke(desktopIpc.setBrowserBounds, bounds) as Promise<void>,
+  onBrowserState: (listener: (state: BrowserState) => void) => {
+    const handle = (_event: Electron.IpcRendererEvent, state: BrowserState) => listener(state);
+    ipcRenderer.on(desktopIpc.browserState, handle);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.browserState, handle);
+    };
+  },
+  onBrowserActivity: (listener: (activity: BrowserActivity) => void) => {
+    const handle = (_event: Electron.IpcRendererEvent, activity: BrowserActivity) =>
+      listener(activity);
+    ipcRenderer.on(desktopIpc.browserActivity, handle);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.browserActivity, handle);
     };
   },
   onNetworkActivity: (listener: NetworkActivityListener) => {

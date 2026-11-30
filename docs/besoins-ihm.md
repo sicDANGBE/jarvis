@@ -133,8 +133,10 @@ groupée (aujourd'hui, 7 derniers jours, plus ancien).
 texte, tableur, présentation) basée sur LibreOffice/OpenOffice, avec la possibilité pour
 l'utilisateur de **fournir sa propre suite**.
 
-**Existant.** Aucun. Le panneau latéral accueille déjà des outils (fichiers, terminal, revue,
-vues d'extension) : c'est l'emplacement naturel.
+**Existant.** Le **navigateur intégré** est livré (#28) : onglet « Navigateur » du panneau latéral
+et outils `browser_open`, `browser_read`, `browser_click`, `browser_fill` donnés à l'agent (voir
+[securite.md](securite.md#navigateur-intégré---issue-28-décision-d14)). draw.io et la suite
+bureautique restent à faire (#29, #30).
 
 **Piste.** Voir [D14](decisions.md#d14--outils-bureautiques-et-navigateur). Chaque outil peut être un
 onglet du panneau latéral et un outil donné à l'agent (créer un document, ouvrir une page, produire

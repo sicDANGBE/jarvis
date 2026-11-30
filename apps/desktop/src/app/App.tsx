@@ -44,6 +44,7 @@ import { useExtensionToolLabels } from "../features/extensions/extension-tool-la
 import { useSidePanelTabHintsVisible } from "../features/workbench/side-panel-tab-hints";
 import { Workbench } from "../features/workbench/workbench";
 import { renderBuiltinToolPanel } from "../features/workbench/builtin-tools";
+import { BrowserPanel } from "../features/workbench/browser-panel";
 import { useWorkbenchWidth } from "../features/workbench/use-workbench-width";
 import type { WorkspaceFileLine } from "../features/conversation/workspace-file-line";
 import { buildModelOptions } from "../features/conversation/composer-commands";
@@ -262,6 +263,11 @@ export default function App() {
       : undefined;
   const workbenchRef = useRef(workbench);
   workbenchRef.current = workbench;
+  // The user sees what the agent does in the browser (issue #28): its actions open the tab.
+  useEffect(() => {
+    if (!api?.onBrowserActivity) return undefined;
+    return api.onBrowserActivity(() => workbenchRef.current.openTool({ kind: "browser" }));
+  }, [api]);
   const selectedToolId =
     workbench.view.selection.kind === "tool" ? workbench.view.selection.toolId : null;
   const sidePanelAvailable = snapshot?.activeView === "threads" && Boolean(workbenchTarget);
@@ -1380,6 +1386,7 @@ export default function App() {
                   ) : (
                     <CheckoutUnavailableNotice />
                   ),
+                browser: () => <BrowserPanel api={api} />,
                 terminal: () => (
                   <TerminalPanel
                     key={selectedSessionKey}

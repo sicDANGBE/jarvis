@@ -21,7 +21,7 @@ Inventaire de ce qui existe dans le code aujourd'hui, écran par écran. Légend
 | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- | ---- |
 | Barre latérale                                             | Dossiers (« workspaces »), fils de conversation, accès aux tâches, compétences, extensions, réglages. | ✅   |
 | Centre                                                     | Fil de conversation ou écran secondaire (nouveau fil, tâches, réglages…).                             | ✅   |
-| Panneau latéral (« side panel »)                           | Atelier : fichiers, terminal, revue des modifications, vues d'extension.                              | ✅   |
+| Panneau latéral (« side panel »)                           | Atelier : fichiers, navigateur, terminal, revue des modifications, vues d'extension.                  | ✅   |
 | Palette de commandes                                       | Recherche floue des actions et des fils.                                                              | ✅   |
 | Icône persistante dans la barre système, briefing du matin | —                                                                                                     | 📐   |
 
@@ -147,22 +147,24 @@ Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 | -------------------- | ------------------------------------------------------------------------------------------------------- | ---- |
 | Thread orchestration | `create_child_thread`, `list_threads`, `read_thread`, `send_message_to_thread`, `archive_child_threads` | ✅   |
 | Scheduled tasks      | `create_scheduled_task`, `list_scheduled_tasks`, `update_scheduled_task`                                | ✅   |
+| Built-in browser     | `browser_open`, `browser_read`, `browser_click`, `browser_fill` (#28)                                   | ✅   |
 
-Les deux extensions se désactivent pour toute l'application dans **Skills and extensions**.
+Ces extensions se désactivent pour toute l'application dans **Skills and extensions**.
 
 ## Panneau latéral (atelier)
 
 Code : [`src/features/workbench`](../apps/desktop/src/features/workbench).
 
-| Outil              | Fonctionnalité                                                                                                        | État |
-| ------------------ | --------------------------------------------------------------------------------------------------------------------- | ---- |
-| Fichiers           | Explorateur du dossier, ouverture et édition de fichiers, copie de chemin                                             | ✅   |
-| Terminal           | Terminal intégré (node-pty, xterm), plusieurs sessions, redémarrage ; shell configurable                              | ✅   |
-| Revue (« Review ») | Portées : non commité, indexé, non indexé, branche (depuis la base de fusion), dernier tour ; diff, arbre filtrable   | ✅   |
-| Revue              | Indexer et désindexer un fichier (« Stage », « Unstage »), marquer un fichier comme relu                              | ✅   |
-| Captures de tour   | Arbres avant/après chaque tour de l'agent, dans un dépôt Git propre à Jarvis (sans toucher au dépôt de l'utilisateur) | ✅   |
-| Vues d'extension   | Panneaux fournis par une extension Pi, isolés dans une iframe sans réseau                                             | ✅   |
-| Disposition        | Onglets, largeur réglable, disposition mémorisée par tâche                                                            | ✅   |
+| Outil              | Fonctionnalité                                                                                                                                                                          | État |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Fichiers           | Explorateur du dossier, ouverture et édition de fichiers, copie de chemin                                                                                                               | ✅   |
+| Terminal           | Terminal intégré (node-pty, xterm), plusieurs sessions, redémarrage ; shell configurable                                                                                                | ✅   |
+| Revue (« Review ») | Portées : non commité, indexé, non indexé, branche (depuis la base de fusion), dernier tour ; diff, arbre filtrable                                                                     | ✅   |
+| Revue              | Indexer et désindexer un fichier (« Stage », « Unstage »), marquer un fichier comme relu                                                                                                | ✅   |
+| Captures de tour   | Arbres avant/après chaque tour de l'agent, dans un dépôt Git propre à Jarvis (sans toucher au dépôt de l'utilisateur)                                                                   | ✅   |
+| Navigateur         | Navigateur intégré (#28) : page web dans le panneau, adresse, précédent/suivant, dernière action de l'agent affichée ; s'ouvre dès que l'agent agit ; pour tous (hors mode développeur) | ✅   |
+| Vues d'extension   | Panneaux fournis par une extension Pi, isolés dans une iframe sans réseau                                                                                                               | ✅   |
+| Disposition        | Onglets, largeur réglable, disposition mémorisée par tâche                                                                                                                              | ✅   |
 
 Les limites de la revue et des captures (nombre de fichiers, tailles, délais) sont détaillées dans
 [architecture-ownership.en.md](architecture-ownership.en.md#review-and-captured-turns).

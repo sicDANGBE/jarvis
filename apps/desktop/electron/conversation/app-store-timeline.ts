@@ -1,4 +1,4 @@
-import { mainT } from "../i18n/main-messages";
+import { mainT, type MainMessageKey } from "../i18n/main-messages";
 import { isCardEntryItem, sessionKey } from "@jarvis/session-driver";
 import type { SessionTranscriptItem, SessionTranscriptPin } from "@jarvis/session-driver";
 import type { SessionDriverEvent, SessionQueuedMessage, SessionRef } from "@jarvis/session-driver";
@@ -242,7 +242,9 @@ export function applyTimelineEvent(
       const extensionLabel = state.extensionToolLabels(event.sessionRef).get(event.toolName);
       // Extension and thread tools count as tools: their names say nothing about files or searches.
       const nameHeuristics =
-        extensionLabel === undefined && !orchestrationToolNames.has(event.toolName);
+        extensionLabel === undefined &&
+        !orchestrationToolNames.has(event.toolName) &&
+        !BROWSER_TOOL_LABELS[event.toolName];
       if (nameHeuristics && looksLikeSearch(event.toolName, event.input)) {
         metrics.searchCount += 1;
       }
@@ -442,8 +444,22 @@ function clearRunState(key: string, sessionRef: SessionRef, state: TimelineRunti
   state.runMetricsBySession.delete(key);
 }
 
+/** The built-in browser's tools (issue #28): web pages, not files. */
+const BROWSER_TOOL_LABELS: Record<string, MainMessageKey | undefined> = {
+  browser_open: "tool.browserOpen",
+  browser_read: "tool.browserRead",
+  browser_click: "tool.browserClick",
+  browser_fill: "tool.browserFill",
+};
+
 function toolLabel(toolName: string, input: unknown): string {
   const detail = toolInputSummary(input);
+  const browserLabel = BROWSER_TOOL_LABELS[toolName];
+  if (browserLabel) {
+    const url =
+      toolName === "browser_open" && isRecord(input) ? stringProperty(input, "url") : undefined;
+    return mainT(browserLabel, { url: url ?? "" });
+  }
   if (toolName === createChildThreadToolName) {
     return detail ? mainT("tool.childThread.detail", { detail }) : mainT("tool.childThread");
   }

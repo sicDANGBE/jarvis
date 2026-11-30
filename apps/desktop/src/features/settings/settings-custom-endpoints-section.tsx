@@ -16,6 +16,10 @@ interface SettingsCustomEndpointsSectionProps {
   readonly existingProviderIds: readonly string[];
   readonly onSaveCustomProvider: (config: CustomProviderConfig) => Promise<string | undefined>;
   readonly onDeleteCustomProvider: (providerId: string) => Promise<string | undefined>;
+  /** Tells the provider list which providers are Jarvis endpoints, editable here. */
+  readonly onEntriesChange?: (providerIds: readonly string[]) => void;
+  /** Opens this endpoint's editor, asked from its row in the connected providers. */
+  readonly editRequest?: { readonly providerId: string; readonly nonce: number };
 }
 
 type DialogMode =
@@ -25,6 +29,8 @@ export function SettingsCustomEndpointsSection({
   existingProviderIds,
   onSaveCustomProvider,
   onDeleteCustomProvider,
+  onEntriesChange,
+  editRequest,
 }: SettingsCustomEndpointsSectionProps) {
   const { t } = useTranslation();
 
@@ -58,6 +64,21 @@ export function SettingsCustomEndpointsSection({
   }, [reloadKey]);
 
   const reload = useCallback(() => setReloadKey((key) => key + 1), []);
+
+  useEffect(() => {
+    onEntriesChange?.(entries.map((entry) => entry.providerId));
+  }, [entries, onEntriesChange]);
+
+  // Only a new request opens the editor; a reload of the entries does not.
+  const entriesRef = useRef(entries);
+  entriesRef.current = entries;
+  useEffect(() => {
+    if (!editRequest) return;
+    const entry = entriesRef.current.find(
+      (candidate) => candidate.providerId === editRequest.providerId,
+    );
+    if (entry) setDialog({ kind: "edit", original: entry });
+  }, [editRequest]);
 
   const handleSave = useCallback(
     async (config: CustomProviderConfig): Promise<string | undefined> => {
