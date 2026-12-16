@@ -1,0 +1,41 @@
+{
+  "name": "@jarvis/example-git",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ]
+  },
+  "jarvis": {
+    "title": {
+      "fr": "Git",
+      "en": "Git"
+    },
+    "description": {
+      "fr": "Indexer, valider, récupérer, envoyer et changer de branche depuis un panneau. L'agent peut proposer le message. Chaque envoi demande votre accord ; l'historique n'est jamais réécrit.",
+      "en": "Stage, commit, pull, push and switch branches from a panel. The agent can suggest the message. Every push asks first; history is never rewritten."
+    },
+    "category": "code",
+    "access": {
+      "files": "write",
+      "network": [],
+      "programs": [
+        "git"
+      ]
+    }
+  },
+  "scripts": {
+    "build": "node build.mjs",
+    "build:check": "node build.mjs --check",
+    "test": "node --experimental-strip-types --test test/*.test.mts",
+    "typecheck": "tsc -p tsconfig.json"
+  },
+  "peerDependencies": {
+    "@earendil-works/chord": "^1.0.0",
+    "@earendil-works/pi-ai": "^1.0.0",
+    "@earendil-works/pi-coding-agent": "^1.0.0",
+    "@jarvis/extension-ui": "*"
+  }
+}

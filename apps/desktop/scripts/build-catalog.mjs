@@ -12,7 +12,7 @@ import { build } from "esbuild";
 const desktopDir = join(dirname(fileURLToPath(import.meta.url)), "..");
 const repoDir = join(desktopDir, "..", "..");
 const out = join(desktopDir, "build", "catalog");
-const sources = ["github", "usage", "trace", "pr-review"].map((name) => ({
+const sources = ["git", "github", "usage", "trace", "pr-review"].map((name) => ({
   name,
   dir: join(repoDir, "examples", "desktop-extensions", name),
 }));
@@ -53,7 +53,8 @@ for (const { name, dir } of sources) {
       2,
     )}\n`,
   );
-  if (existsSync(join(dir, "README.md")))
-    await cp(join(dir, "README.md"), join(target, "README.md"));
+  // ssh-proxy.mjs runs as its own process, so it stays a file beside the bundle.
+  for (const file of ["README.md", "ssh-proxy.mjs"])
+    if (existsSync(join(dir, file))) await cp(join(dir, file), join(target, file));
 }
 console.log(`Catalogue : ${sources.map(({ name }) => name).join(", ")} -> ${out}`);

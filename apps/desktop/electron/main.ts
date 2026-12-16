@@ -1913,6 +1913,10 @@ app
       probeSandbox(),
       sandboxProxy
         .start()
+        .then((port) => {
+          // Packages that run a network program (git) send it through the same gateway.
+          process.env.JARVIS_NETWORK_PROXY = `http://127.0.0.1:${port}`;
+        })
         .catch((error: unknown) => console.error("[jarvis] sandbox proxy", error)),
     ]);
     const mcpSecrets = {

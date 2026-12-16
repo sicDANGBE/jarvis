@@ -11,6 +11,10 @@ d'accord et l'utilisation. Le reste s'ajoute à la carte, depuis **Réglages > P
 | Dossier ou archive  | Un paquet de votre poste ; archive `.tgz` telle que `npm pack` la produit                                                | Aucun    |
 | Dépôt Git           | `https://…`, cloné par `git` sans exécuter ses scripts, après accord de la passerelle réseau                             | Ce dépôt |
 
+Le catalogue livré contient **Git** (indexer, valider, envoyer après accord, récupérer, branches),
+**GitHub** (demandes de fusion et issues, avec `gh`), **Contexte et consommation**, **Trace des réponses**
+et **Relecture de demande de fusion**. Seul le panneau Git est en français pour le moment.
+
 Une nouvelle installation démarre avec le socle seul et propose la page Paquets. Une mise à jour ne
 retire aucune fonction.
 
@@ -28,6 +32,10 @@ modules que Pi fournit aux extensions (`@earendil-works/pi-coding-agent`, `@eare
 > Un paquet exécute du code avec vos droits. Les accès déclarés vous informent ; ils n'isolent pas le
 > paquet. Les protections restent la passerelle réseau (process main), les demandes d'accord et le bac
 > à sable des commandes de l'agent.
+
+Un paquet qui lance un programme réseau doit le faire passer par la passerelle de Jarvis, dont
+l'adresse (un proxy HTTP local) est dans la variable `JARVIS_NETWORK_PROXY` : l'utilisateur est alors
+averti et ses réglages s'appliquent. Le paquet Git le fait pour HTTPS et SSH.
 
 ## Activer par dossier
 
