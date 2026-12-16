@@ -229,7 +229,11 @@ contextBridge.exposeInMainWorld("piApp", {
     target: { readonly workspaceId: string; readonly everywhere: boolean },
     active: boolean,
   ) =>
-    ipcRenderer.invoke(desktopIpc.setPackageActive, path, target, active) as Promise<PackagesState>,
+    ipcRenderer.invoke(desktopIpc.setPackageActive, {
+      path,
+      target,
+      active,
+    }) as Promise<PackagesState>,
   setBuiltinPackageEnabled: (id: BuiltinPackageId, enabled: boolean) =>
     ipcRenderer.invoke(
       desktopIpc.setBuiltinPackageEnabled,

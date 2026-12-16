@@ -92,3 +92,11 @@
   justify-content: flex-start;
   gap: 8px;
 }
+
+/* Stays in sight: the switch that failed may be far down the page. */
+.packages-error {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: color-mix(in srgb, var(--error) 10%, var(--surface));
+}

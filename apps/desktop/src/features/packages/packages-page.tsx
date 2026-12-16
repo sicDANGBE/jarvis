@@ -145,7 +145,7 @@ export function PackagesPage({ folders }: { readonly folders: readonly PackageFo
       </div>
 
       {error && !preview ? (
-        <p className="app-config-message app-config-message--error" role="alert">
+        <p className="app-config-message app-config-message--error packages-error" role="alert">
           {error}
         </p>
       ) : null}
