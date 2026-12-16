@@ -107,7 +107,7 @@ jobs:
           shopt -s nullglob
           files=(apps/desktop/release/*.AppImage)
           if (( ${#files[@]} == 0 )); then echo "Aucune AppImage produite" >&2; exit 1; fi
-          sha256sum "${files[@]}" > apps/desktop/release/SHA256SUMS.txt
+          (cd apps/desktop/release && sha256sum -- *.AppImage > SHA256SUMS.txt)
           if [[ "$TAG" == "nightly" ]]; then
             gh release delete nightly --yes --cleanup-tag || true
             gh release create nightly --prerelease --target "$GITHUB_SHA" \
