@@ -193,7 +193,8 @@ son SDK (version `^1.4.0` dans `apps/desktop/package.json`). Il :
   `~/.local/share/jarvis-host` sur la machine distante, qui y possède les sessions Pi.
 
 Le lanceur [`resources/pi-subagent-launcher.cjs`](../apps/desktop/resources/pi-subagent-launcher.cjs)
-sert à lancer des sous-processus Pi ; il refuse d'utiliser l'exécutable Electron comme enfant Pi.
+sert à lancer des sous-processus Pi ; il exécute le Pi embarqué
+avec Electron en mode Node (`ELECTRON_RUN_AS_NODE`), jamais l'interface (issue #38).
 
 ## Extensions
 

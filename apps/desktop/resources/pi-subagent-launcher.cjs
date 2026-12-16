@@ -9,11 +9,36 @@ function executableFromPath(name, environment = process.env) {
     .find((file) => fs.existsSync(file));
 }
 
-/** Never run an Electron app or a shell shim as a Pi child. Arguments remain argv data. */
+const PI_CLI = path.join("node_modules", "@earendil-works", "pi-coding-agent", "dist", "cli.js");
+
+/**
+ * The Pi embedded in Jarvis, run by Jarvis's own Electron as plain Node (issue #38): sub-agents
+ * need neither Node nor Pi on the computer. ELECTRON_RUN_AS_NODE keeps the GUI from starting.
+ */
+function embeddedInvocation(args, runtime, env) {
+  if (!runtime.versions.electron) return undefined;
+  const cli = [
+    runtime.resourcesPath && path.join(runtime.resourcesPath, "app.asar", PI_CLI),
+    runtime.resourcesPath && path.join(runtime.resourcesPath, "app", PI_CLI),
+    path.join(__dirname, "..", "..", "..", PI_CLI), // repository checkout
+  ].find((file) => file && fs.existsSync(file));
+  if (!cli) return undefined;
+  return {
+    command: runtime.execPath,
+    args: [cli, ...args],
+    env: { ...env, ELECTRON_RUN_AS_NODE: "1" },
+  };
+}
+
+/** Never run the GUI or a shell shim as a Pi child. Arguments remain argv data. */
 function resolvePiInvocation(args, runtime = process) {
   const env = { ...runtime.env };
   delete env.ELECTRON_RUN_AS_NODE;
   const electron = Boolean(runtime.versions.electron);
+  if (!env.PI_SUBAGENT_CLI && !env.PI_SUBAGENT_NODE) {
+    const embedded = embeddedInvocation(args, runtime, env);
+    if (embedded) return embedded;
+  }
   const script = runtime.argv[1];
   if (
     !electron &&
