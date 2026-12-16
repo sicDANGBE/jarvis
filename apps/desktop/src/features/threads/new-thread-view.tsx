@@ -1,3 +1,4 @@
+import { NetworkChoice } from "../network/network-choice";
 import { useAppFeatures } from "../../app/app-features";
 import { useTranslation } from "../../i18n";
 import {
@@ -19,7 +20,6 @@ import type {
 import type { MentionOption } from "../conversation/hooks/use-mention-menu";
 import { ArrowUpIcon, JarvisLogoMark, PlusIcon } from "../../ui/icons";
 import {
-  MODEL_OPTIONS_EMPTY_TITLE,
   type ComposerSlashCommand,
   type ComposerSlashCommandSection,
   type ComposerSlashOption,
@@ -188,6 +188,8 @@ export function NewThreadView({
           </label>
         </div>
 
+        <NetworkChoice />
+
         <div className="new-thread__composer composer">
           <div className="conversation conversation--composer">
             <ComposerSurface
@@ -331,7 +333,7 @@ function NewThreadComposerFooter({
               dropdownPlacement="below"
               showEmptyModelControl
               unselectedModelLabel={modelOnboarding.unselectedModelLabel}
-              emptyModelLabel={MODEL_OPTIONS_EMPTY_TITLE}
+              emptyModelLabel={t("onboarding.noModels")}
               emptyModelTitle={modelOnboarding.emptyModelTitle}
               onSetModel={onSetModel}
               onSetThinking={onSetThinking}

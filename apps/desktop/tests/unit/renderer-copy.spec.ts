@@ -5,6 +5,7 @@ import { expect, test } from "@playwright/test";
 
 // These are executable examples and format names, rather than untranslated prose.
 const technicalCopy = new Set([
+  "api.exemple.fr",
   "URL",
   "API",
   "OAuth",

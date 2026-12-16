@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { NetworkActivityEvent } from "../../../contracts/network";
 import { useTranslation } from "../../i18n";
+import { allowedHosts, useManagedSettings } from "../settings/use-managed-settings";
 
 const ALLOWED_VISIBLE_MS = 6_000;
 const BLOCKED_VISIBLE_MS = 12_000;
@@ -18,6 +19,9 @@ interface NetworkNotice {
  */
 export function NetworkNotices() {
   const { t } = useTranslation();
+  const { find, change } = useManagedSettings();
+  const hostsSetting = find("network.hosts");
+  const hosts = allowedHosts(hostsSetting);
   const [notices, setNotices] = useState<readonly NetworkNotice[]>([]);
 
   useEffect(() => {
@@ -79,6 +83,21 @@ export function NetworkNotices() {
             {event.reason}
             {count > 1 ? ` · ${t("network.repeated", { count })}` : ""}
           </span>
+          {!event.allowed && hostsSetting && !hostsSetting.locked && !hosts.includes(event.host) ? (
+            <button
+              type="button"
+              className="button button--secondary network-notice__allow"
+              onClick={() => {
+                change("network.hosts", [...hosts, event.host])
+                  .then(() =>
+                    setNotices((current) => current.filter((notice) => notice.key !== key)),
+                  )
+                  .catch((error: unknown) => console.error("[renderer] allow host failed", error));
+              }}
+            >
+              {t("network.allowHost", { host: event.host })}
+            </button>
+          ) : null}
           <button
             type="button"
             className="network-notice__dismiss"

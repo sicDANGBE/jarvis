@@ -184,22 +184,13 @@ test("new thread routes disabled-model recovery to settings models", async () =>
     await window.getByTestId("new-thread-composer").fill("try to start with all models disabled");
     const modelBadge = window.locator(".new-thread__hint .model-selector__badge").first();
     await expect(modelBadge).toBeVisible();
-    await expect(modelBadge).toHaveText("No models available");
-    await expect(window.getByTestId("model-onboarding-notice")).toContainText("Settings > Models");
-    await expect(window.getByRole("button", { name: "Start thread" })).toBeDisabled();
-
+    // Patterns that match nothing count as unset (issue #64): the provider's models stay usable.
+    await expect(modelBadge).not.toHaveText("No models available");
     await modelBadge.click();
     const dropdown = window.locator(".new-thread__hint .model-selector__dropdown").first();
-    await expect(dropdown).toBeVisible();
-    await expect(dropdown).toContainText("No models available");
-    await expect(dropdown).not.toContainText("Open Settings > Models");
-
-    await window
-      .getByTestId("model-onboarding-notice")
-      .getByRole("button", { name: "Open Settings > Models" })
-      .click();
-    await expect(window.getByTestId("settings-surface")).toBeVisible();
-    await expect(window.locator(".view-header__title")).toHaveText("Models");
+    await expect(dropdown).toContainText("GPT-5");
+    await window.keyboard.press("Escape");
+    await expect(window.getByRole("button", { name: "Start thread" })).toBeEnabled();
   } finally {
     await harness.close();
   }
@@ -295,13 +286,10 @@ test("settings do not show stale enabled-model pills when no providers are conne
     await window.getByRole("button", { name: "Models", exact: true }).click();
     await expect(window.locator(".view-header__title")).toHaveText("Models");
 
-    const enabledModelsSection = window.locator(".settings-section", {
-      has: window.locator(".settings-section__title", { hasText: "Enabled models" }),
-    });
+    const enabledModelsSection = window.getByTestId("settings-model-list");
     await expect(enabledModelsSection).toContainText("No connected models available yet.");
     await expect(enabledModelsSection).not.toContainText("openai/gpt-5");
     await expect(enabledModelsSection).not.toContainText("openai/gpt-4o");
-    await expect(enabledModelsSection.locator(".settings-section__title")).toContainText("0 of 0");
   } finally {
     await harness.close();
   }

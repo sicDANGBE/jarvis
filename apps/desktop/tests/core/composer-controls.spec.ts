@@ -148,21 +148,12 @@ test("supports keyboard shortcuts, slash menus, and topbar controls through the 
 
     await composer.fill("/model");
     await expect(optionsMenu).toBeVisible();
-    await expect(optionsMenu).toContainText("No models available");
-    await expect(optionsMenu).toContainText("Open Settings > Models to enable models.");
+    // Patterns that match nothing count as unset (issue #64).
+    await expect(optionsMenu).toContainText("GPT-5");
     await composer.fill("continue");
     await expect(optionsMenu).toHaveCount(0);
-
-    const onboardingNotice = window.getByTestId("model-onboarding-notice");
-    await expect(onboardingNotice).toContainText("No models available");
-    await expect(onboardingNotice).toContainText("Settings > Models");
-    await expect(window.getByTestId("send")).toBeDisabled();
-
-    await onboardingNotice.getByRole("button", { name: "Open Settings > Models" }).click();
-    await expect(window.getByTestId("settings-surface")).toBeVisible();
-    await expect(window.locator(".view-header__title")).toHaveText("Models");
-    await window.getByRole("button", { name: "Back to app", exact: true }).click();
-    await expect(window.getByTestId("send")).toBeDisabled();
+    await expect(window.getByTestId("model-onboarding-notice")).toHaveCount(0);
+    await expect(window.getByTestId("send")).toBeEnabled();
 
     const appRegions = await window.evaluate(() => {
       const topbar = document.querySelector<HTMLElement>("[data-testid='topbar']");

@@ -114,7 +114,7 @@ export function SidebarAccount({
         <span className="sidebar-account__name" data-testid="sidebar-account-name">
           {name}
         </span>
-        {user?.plan || user?.isAdmin ? (
+        {user?.plan || (user?.isAdmin && user.source === "oidc") ? (
           <span className="sidebar-account__plan" data-testid="sidebar-account-plan">
             {user.plan ?? t("account.admin")}
           </span>

@@ -147,8 +147,7 @@ export const en = {
   "configForm.auth.title": "Authentication",
   "configForm.auth.description":
     "Identity providers (Keycloak, OIDC). With at least one, Jarvis asks users to sign in and reads their roles.",
-  "configForm.auth.none":
-    "No provider: no sign-in (in development, the user is simulated as an administrator).",
+  "configForm.auth.none": "No provider: no sign-in, the user of this computer administers Jarvis.",
   "configForm.auth.card": "Identity provider {n}",
   "configForm.auth.label": "Name shown",
   "configForm.auth.id": "Identifier",
@@ -1400,6 +1399,60 @@ export const en = {
   "app.topbar.toggleSidePanel": "Toggle side panel",
   "app.topbar.hideSidePanel": "Hide side panel",
   "app.topbar.showSidePanel": "Show side panel",
+  "network.allowHost": "Allow {host}",
+  "network.choice.title": "Jarvis stays on your local network",
+  "network.choice.body":
+    "It does not reach the Internet. If your model is hosted online, allow it now, or later for each site. Every access is always shown to you.",
+  "network.choice.intranet": "Stay on the local network",
+  "network.choice.internet": "Allow the Internet",
+  "settings.nav.network": "Network",
+  "settings.section.network.description": "What Jarvis can reach. Every access is shown to you.",
+  "settings.network.hosts.title": "Allowed sites",
+  "settings.network.hosts.description": "Reachable even while Internet access is off.",
+  "settings.network.hosts.add": "Allow",
+  "settings.network.hosts.remove": "Remove {host}",
+  "settings.network.hosts.label": "Site to allow",
+  "settings.network.hosts.empty": "No site yet.",
+  "onboarding.noModels": "No models available",
+  "onboarding.pickSentence": "Pick a model.",
+  "onboarding.pick": "Pick a model",
+  "onboarding.openModelsHint": "Open Settings > Models to enable models.",
+  "onboarding.openProvidersHint":
+    "Open Settings > Providers to connect a provider and make models available.",
+  "onboarding.allDisabled":
+    "All available models are currently disabled. Open Settings > Models to enable models.",
+  "onboarding.connectFirst":
+    "Connect a provider in Settings > Providers before choosing a model or setting a default.",
+  "onboarding.openModels": "Open Settings > Models",
+  "onboarding.openProviders": "Open Settings > Providers",
+  "onboarding.selectedUnavailable": "Selected model unavailable",
+  "onboarding.selectedGoneDefault":
+    "The model selected for this thread is no longer available. Choose another model, then open Settings > Models to update the default.",
+  "onboarding.selectedGone":
+    "The model selected for this thread is no longer available. Choose another model, then open Settings > Models to choose the app default.",
+  "onboarding.noDefault": "No default model set",
+  "onboarding.setDefault": "Set a default model in Settings > Models.",
+  "onboarding.defaultUnavailable": "Default model unavailable",
+  "onboarding.defaultGone":
+    "Your saved default ({model}) is no longer available. Open Settings > Models to update it.",
+  "onboarding.defaultGoneChoose":
+    "Your saved default ({model}) is no longer available. Choose a model for this thread, then open Settings > Models to update it.",
+  "models.shown": "{enabled} shown of {total}",
+  "models.shown.all": "All shown ({total})",
+  "models.allShownHint":
+    "This provider offers many models. Choose the ones you want to see in your threads.",
+  "models.choose": "Choose the models shown",
+  "models.showAll": "Show all",
+  "models.searchIn": "Add a model from {provider}",
+  "models.moreResults": "{count} more results: refine your search.",
+  "models.noResult": "No other model matches.",
+  "models.staleChoice":
+    "The models you had chosen no longer exist. Jarvis offers every model of your providers meanwhile.",
+  "models.addProvider": "Add a provider",
+  "models.pickerMore":
+    "{count} more models: search by name, or choose the ones to show in Settings > Models.",
+  "models.context": "{size} context",
+  "ui.remove": "Remove",
 } as const;
 
 export type MessageKey = keyof typeof en;

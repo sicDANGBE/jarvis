@@ -30,6 +30,7 @@ import {
 } from "../../conversation/composer-attachments";
 import { buildModelOptions, parseTreeComposerCommand } from "../../conversation/composer-commands";
 import type { PiDesktopApi } from "../../../../contracts/ipc";
+import { useTranslation } from "../../../i18n";
 import { deriveModelOnboardingState } from "../../settings/model-onboarding";
 import { getEffectiveModelRuntime } from "../../settings/model-settings";
 import type { SettingsSection } from "../../settings/settings-view";
@@ -50,6 +51,7 @@ interface UseNewThreadControllerParams {
 }
 
 export function useNewThreadController(params: UseNewThreadControllerParams) {
+  const { t } = useTranslation();
   const {
     api,
     snapshot,
@@ -102,10 +104,14 @@ export function useNewThreadController(params: UseNewThreadControllerParams) {
   const setExtensionFlag = useCallback((name: string, value: boolean | string) => {
     setExtensionFlagEdits((current) => ({ ...current, [name]: value }));
   }, []);
-  const modelOnboarding = deriveModelOnboardingState(runtime, {
-    provider: resolvedProvider,
-    modelId: resolvedModelId,
-  });
+  const modelOnboarding = deriveModelOnboardingState(
+    runtime,
+    {
+      provider: resolvedProvider,
+      modelId: resolvedModelId,
+    },
+    t,
+  );
 
   const focusComposer = useCallback(() => {
     window.requestAnimationFrame(() => {

@@ -159,16 +159,18 @@ async function openSettingsSection(window: Page, section: "General" | "Models"):
 }
 
 async function setEnabledModel(window: Page, pattern: string, enabled: boolean): Promise<void> {
-  const [, modelId = pattern] = pattern.split("/");
-  const searchInput = window.getByLabel("Search models");
-  await searchInput.fill(modelId);
-  const toggle = window.getByRole("switch", { name: `Enable ${pattern}`, exact: true });
-  await expect(toggle).toBeVisible();
-  if ((await toggle.isChecked()) !== enabled) {
-    await toggle.click();
-  }
-  await expect(toggle).toHaveJSProperty("checked", enabled);
-  await searchInput.fill("");
+  const [providerId = "", modelId = pattern] = pattern.split("/");
+  const card = window.getByTestId("settings-model-list").locator(`[data-provider="${providerId}"]`);
+  const toggle = card.getByRole("switch", { name: `Enable ${pattern}`, exact: true });
+  // Models that are not shown are added through the provider's search.
+  const search = card.getByRole("searchbox");
+  if (enabled && (await toggle.count()) === 0) await search.fill(modelId);
+  if (!enabled && (await toggle.count()) === 0) return;
+  if ((await toggle.isChecked()) !== enabled) await toggle.click();
+  await expect(
+    card.getByRole("switch", { name: `Enable ${pattern}`, exact: true, checked: true }),
+  ).toHaveCount(enabled ? 1 : 0);
+  if ((await search.count()) > 0) await search.fill("");
 }
 
 async function setEnabledModels(

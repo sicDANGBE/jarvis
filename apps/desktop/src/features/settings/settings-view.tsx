@@ -22,6 +22,7 @@ import { SettingsNotificationsSection } from "./settings-notifications-section";
 import { SettingsProvidersSection } from "./settings-providers-section";
 import { type SettingsSection, settingsSectionDefinition } from "./settings-sections";
 import { SettingsShortcutsSection } from "./settings-shortcuts-section";
+import { SettingsNetworkSection } from "./settings-network-section";
 import { SettingsApplicationSection } from "./settings-application-section";
 import { SettingsActivitySection } from "./settings-activity-section";
 import { SettingsVaultSection } from "./settings-vault-section";
@@ -169,6 +170,8 @@ export function SettingsView({
           {section === "shortcuts" ? <SettingsShortcutsSection platform={platform} /> : null}
 
           {section === "application" ? <SettingsApplicationSection runtime={runtime} /> : null}
+
+          {section === "network" ? <SettingsNetworkSection /> : null}
 
           {section === "vault" ? <SettingsVaultSection /> : null}
 

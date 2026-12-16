@@ -13,6 +13,7 @@
  */
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 
+import { isHostPattern } from "./egress-guard";
 import type { ManagedSettingSource, ManagedSettingView } from "../../contracts/managed-settings";
 
 type SettingValue = boolean | string | readonly string[];
@@ -26,6 +27,8 @@ interface SettingDefinition {
 export const SETTING_DEFINITIONS = {
   /** Accès à Internet (D16). L'intranet reste joignable dans tous les cas. */
   "network.internet": { type: "boolean", jarvisDefault: false },
+  /** Hôtes Internet autorisés un par un par l'utilisateur (issue #63). */
+  "network.hosts": { type: "string-list", jarvisDefault: [] },
   /** Envoi des traces des requêtes Internet au serveur de traces (D16). */
   "traces.internet.upload": { type: "boolean", jarvisDefault: false },
   /** Programme de la suite bureautique (issue #30) ; vide : détection sur le poste. */
@@ -50,6 +53,7 @@ export function isSettingKey(key: string): key is SettingKey {
 const DEFINITIONS: Readonly<Record<SettingKey, SettingDefinition>> = SETTING_DEFINITIONS;
 
 export function isValidSettingValue(key: SettingKey, value: unknown): value is SettingValue {
+  if (key === "network.hosts") return Array.isArray(value) && value.every(isHostPattern);
   switch (DEFINITIONS[key].type) {
     case "boolean":
       return typeof value === "boolean";
@@ -136,6 +140,11 @@ export class ManagedSettings {
   getString(key: SettingKey): string {
     const value = this.get(key).value;
     return typeof value === "string" ? value : "";
+  }
+
+  getList(key: SettingKey): readonly string[] {
+    const value = this.get(key).value;
+    return Array.isArray(value) ? (value as readonly string[]) : [];
   }
 
   list(): readonly ManagedSettingView[] {

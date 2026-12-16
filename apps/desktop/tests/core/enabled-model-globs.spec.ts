@@ -37,9 +37,7 @@ test("models enabled by an enabledModels glob show in the picker and stay locked
     await window.keyboard.press(desktopShortcut(","));
     await expect(window.getByTestId("settings-surface")).toBeVisible();
     await window.getByRole("button", { name: "Models", exact: true }).click();
-    const enabledModels = window.locator(".settings-section", {
-      has: window.locator(".settings-section__title", { hasText: "Enabled models" }),
-    });
+    const enabledModels = window.getByTestId("settings-model-list");
     const modelSwitch = (pattern: string) =>
       enabledModels.getByRole("switch", { name: `Enable ${pattern}`, exact: true });
 
@@ -47,11 +45,11 @@ test("models enabled by an enabledModels glob show in the picker and stay locked
     await expect(modelSwitch("openai/gpt-4o-mini")).toBeDisabled();
     await expect(modelSwitch("openai/gpt-5")).toBeChecked();
     await expect(modelSwitch("openai/gpt-5")).toBeEnabled();
-    await expect(modelSwitch("openai/gpt-4-turbo")).not.toBeChecked();
+    await expect(modelSwitch("openai/gpt-4-turbo")).toHaveCount(0);
 
     // Turning off a listed model keeps the user's glob in settings.json.
     await modelSwitch("openai/gpt-5").click();
-    await expect(modelSwitch("openai/gpt-5")).not.toBeChecked();
+    await expect(modelSwitch("openai/gpt-5")).toHaveCount(0);
     await expect(modelSwitch("openai/gpt-4o-mini")).toBeChecked();
     const settings = JSON.parse(await readFile(join(agentDir, "settings.json"), "utf8")) as {
       enabledModels?: unknown;

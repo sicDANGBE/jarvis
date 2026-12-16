@@ -1,4 +1,5 @@
 import { builtinToolAvailable, currentAppFeatures, useAppFeatures } from "./app-features";
+import { useTranslation } from "../i18n";
 import { NetworkNotices } from "../features/network/network-notices";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
@@ -107,6 +108,7 @@ import { useTranscriptAnnotations } from "../features/conversation/annotations/u
 import { SidebarDrawerBackdrop, useNarrowSidebarDrawer } from "../features/threads/sidebar-drawer";
 
 export default function App() {
+  const { t } = useTranslation();
   const desktop = useDesktopAppState();
   const workbenchWidth = useWorkbenchWidth();
   const snapshot = desktop.snapshot;
@@ -217,10 +219,14 @@ export default function App() {
     (selectedDefaultEnabled ? selectedModelRuntime?.settings.defaultModelId : undefined);
   const resolvedSessionThinkingLevel =
     selectedSession?.config?.thinkingLevel ?? selectedModelRuntime?.settings.defaultThinkingLevel;
-  const selectedSessionModelOnboarding = deriveModelOnboardingState(selectedModelRuntime, {
-    provider: resolvedSessionProvider,
-    modelId: resolvedSessionModelId,
-  });
+  const selectedSessionModelOnboarding = deriveModelOnboardingState(
+    selectedModelRuntime,
+    {
+      provider: resolvedSessionProvider,
+      modelId: resolvedSessionModelId,
+    },
+    t,
+  );
   const queuedComposerMessages = snapshot?.queuedComposerMessages ?? [];
   const editingQueuedMessageId = snapshot?.editingQueuedMessageId;
   const runningLabel = useRunningLabel(

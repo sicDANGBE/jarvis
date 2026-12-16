@@ -3,7 +3,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
 import {
   buildModelOptions,
-  MODEL_OPTIONS_EMPTY_TITLE,
   THINKING_OPTIONS,
   type ComposerModelOption,
   thinkingOptionCopy,
@@ -47,7 +46,7 @@ export function ModelSelector({
   showEmptyModelControl = false,
   unselectedModelLabel,
   emptyModelLabel,
-  emptyModelTitle = MODEL_OPTIONS_EMPTY_TITLE,
+  emptyModelTitle,
   onSetModel,
   onSetThinking,
 }: ModelSelectorProps) {
@@ -58,8 +57,8 @@ export function ModelSelector({
 
   const modelOptions = useMemo(() => buildModelOptions(runtime), [runtime]);
   const filteredModels = useMemo(() => {
-    if (!modelFilter) return modelOptions;
-    const q = modelFilter.toLowerCase();
+    if (!modelFilter.trim()) return modelOptions;
+    const q = modelFilter.trim().toLowerCase();
     return modelOptions.filter(
       (opt) =>
         opt.label.toLowerCase().includes(q) ||
@@ -68,7 +67,13 @@ export function ModelSelector({
     );
   }, [modelOptions, modelFilter]);
 
-  const groupedModels = useMemo(() => groupByProvider(filteredModels), [filteredModels]);
+  // A gateway can announce thousands of models (issue #65): the menu stays short, search does the rest.
+  const shownModels = useMemo(
+    () => limitOptions(filteredModels, provider, modelId),
+    [filteredModels, provider, modelId],
+  );
+  const hiddenCount = filteredModels.length - shownModels.length;
+  const groupedModels = useMemo(() => groupByProvider(shownModels), [shownModels]);
   const hasAvailableModelOptions = modelOptions.length > 0;
   const selectedModel = runtime?.models.find(
     (model) => model.providerId === provider && model.modelId === modelId,
@@ -170,10 +175,17 @@ export function ModelSelector({
                   })}
                 </div>
               ))}
+              {hiddenCount > 0 ? (
+                <div className="model-selector__empty">
+                  {t("models.pickerMore", { count: hiddenCount })}
+                </div>
+              ) : null}
               {groupedModels.length === 0 ? (
                 <>
                   <div className="model-selector__group-title">
-                    {noMatchingModels ? t("conversation.model.noMatch") : emptyModelTitle}
+                    {noMatchingModels
+                      ? t("conversation.model.noMatch")
+                      : (emptyModelTitle ?? t("onboarding.noModels"))}
                   </div>
                   {noMatchingModels ? (
                     <div className="model-selector__empty">
@@ -238,6 +250,22 @@ export function ModelSelector({
       ) : null}
     </span>
   );
+}
+
+const MAX_SHOWN = 40;
+
+/** The first options, with the model in use always among them. */
+function limitOptions(
+  options: readonly ComposerModelOption[],
+  provider: string | undefined,
+  modelId: string | undefined,
+): readonly ComposerModelOption[] {
+  if (options.length <= MAX_SHOWN) return options;
+  const active = options.find(
+    (option) => option.providerId === provider && option.modelId === modelId,
+  );
+  const first = options.slice(0, MAX_SHOWN);
+  return !active || first.includes(active) ? first : [active, ...first.slice(0, MAX_SHOWN - 1)];
 }
 
 interface ModelGroup {

@@ -1,3 +1,4 @@
+import { isHostPattern } from "../../electron/jarvis/egress-guard";
 import { expect, test } from "@playwright/test";
 
 import {
@@ -5,7 +6,8 @@ import {
   loadLocalDevConfig,
   networkPolicyFromConfig,
   parseLocalDevConfig,
-  simulatedDevUser,
+  jarvisMode,
+  localUser,
 } from "../../electron/jarvis/local-config";
 import { DEFAULT_NETWORK_POLICY } from "../../electron/jarvis/network-gateway";
 import { jarvisSystemInstructions } from "../../electron/jarvis/system-prompt";
@@ -58,12 +60,14 @@ test.describe("configuration locale de développement", () => {
       mode: "intranet",
       hosts: [],
     });
-    expect(simulatedDevUser("Romeo")).toEqual({
-      id: "dev-admin",
+    expect(localUser("Romeo")).toEqual({
+      id: "local",
       displayName: "Romeo",
       isAdmin: true,
-      source: "simulated",
+      source: "local",
     });
+    expect(jarvisMode(undefined)).toBe("local");
+    expect(jarvisMode(parseLocalDevConfig({}))).toBe("local");
     expect(jarvisSystemInstructions()).toHaveLength(2);
     expect(jarvisSystemInstructions()[0]).toContain("Réponds en français");
     expect(jarvisSystemInstructions()[1]).toContain("{{secret:nom}}");
@@ -73,4 +77,22 @@ test.describe("configuration locale de développement", () => {
       "Consigne agence",
     ]);
   });
+});
+
+// Issue #63: sites allowed by the user add to the local network, never past the agency's cut.
+test("les sites autorisés par l'utilisateur s'ajoutent à l'intranet, sauf coupure de l'agence", () => {
+  expect(networkPolicyFromConfig(undefined, false, ["api.exemple.fr"])).toEqual({
+    mode: "intranet",
+    hosts: ["api.exemple.fr"],
+  });
+  const cut = parseLocalDevConfig({ egress: { mode: "deny-all", hosts: [] } });
+  expect(networkPolicyFromConfig(cut, true, ["api.exemple.fr"])).toEqual({
+    mode: "deny-all",
+    hosts: [],
+  });
+  for (const bad of ["*", "http://a.fr", "a.fr/x", "", "*.", "a b.fr"]) {
+    expect(isHostPattern(bad)).toBe(false);
+  }
+  expect(isHostPattern("*.exemple.fr")).toBe(true);
+  expect(isHostPattern("10.0.0.4:8080")).toBe(true);
 });

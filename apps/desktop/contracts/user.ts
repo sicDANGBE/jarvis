@@ -4,8 +4,8 @@ export interface DesktopUser {
   readonly isAdmin: boolean;
   /** Plan or usage quota to recall next to the name, when the configuration provides one. */
   readonly plan?: string;
-  /** Where the identity comes from: simulated in development, or an OIDC provider (issue #16). */
-  readonly source?: "simulated" | "oidc";
+  /** Where the identity comes from: this computer (issue #62), or an OIDC provider (issue #16). */
+  readonly source?: "local" | "oidc";
   readonly username?: string;
   readonly email?: string;
   /** Roles read from the identity token. */

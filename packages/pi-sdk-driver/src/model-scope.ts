@@ -21,6 +21,11 @@ export async function resolveModelScopes(
   }
   // pi's resolver reads availability itself; run it in sequence so both passes see the same set.
   const enabled = await resolvedKeys(patterns, modelRuntime);
+  // Patterns left over from a removed provider or a renamed model match nothing: they would turn
+  // every model off and block the composer (issue #64). They count as unset until one matches.
+  if (enabled.size === 0) {
+    return () => "all";
+  }
   const ownEntries = new Set(
     modelRuntime.getAvailableSnapshot().map((model) => keyOf(model.provider, model.id)),
   );

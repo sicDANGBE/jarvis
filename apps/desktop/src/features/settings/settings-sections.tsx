@@ -4,6 +4,7 @@ import {
   BellIcon,
   ClockIcon,
   ExtensionIcon,
+  GlobeIcon,
   KeyboardIcon,
   LockIcon,
   ModelIcon,
@@ -77,6 +78,15 @@ export const SETTINGS_SECTIONS = [
       "jarvis-config.json",
     ],
     descriptionKey: "settings.section.application.description",
+    needsWorkspace: false,
+  },
+  {
+    id: "network",
+    titleKey: "settings.nav.network",
+    groupKey: "settings.group.app",
+    icon: <GlobeIcon />,
+    keywords: ["internet", "network", "réseau", "proxy", "hosts", "sites", "intranet"],
+    descriptionKey: "settings.section.network.description",
     needsWorkspace: false,
   },
   {

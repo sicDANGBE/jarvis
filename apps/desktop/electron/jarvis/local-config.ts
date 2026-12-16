@@ -3,8 +3,10 @@
  *
  * Une version de développement (non packagée, ou version de pré-release comme `1.0.6-nightly.3`)
  * lit `<userData>/jarvis-config.json` : même schéma que le bundle du serveur de l'agence, sans
- * signature, avec des dates facultatives. L'utilisateur est simulé, avec `isAdmin: true` : cela
- * préfigure les rôles qui viendront de l'authentification.
+ * signature, avec des dates facultatives.
+ *
+ * Mode local (issue #62, décision D21) : sans fournisseur d'identité configuré, la personne qui
+ * utilise le poste en règle tout, version stable comprise.
  *
  * Une version de production (version stable `X.Y.Z` packagée) ignore ce fichier : un utilisateur
  * ne peut pas contourner la politique de l'agence en déposant un fichier.
@@ -23,8 +25,8 @@ export interface JarvisUser {
   readonly id: string;
   readonly displayName: string;
   readonly isAdmin: boolean;
-  /** D'où vient l'identité : simulée en développement, authentifiée plus tard. */
-  readonly source: "simulated";
+  /** Utilisateur du poste, sans connexion (mode local). */
+  readonly source: "local";
 }
 
 export type LocalConfigResult =
@@ -38,20 +40,27 @@ export function isDevelopmentBuild(packaged: boolean, version: string): boolean 
   return !packaged || version.includes("-");
 }
 
-export function simulatedDevUser(name: string = safeUserName(), isAdmin = true): JarvisUser {
+/** `managed` : l'agence fournit l'identité et les rôles. `local` : tout se règle sur le poste. */
+export type JarvisMode = "local" | "managed";
+
+export function jarvisMode(config: ManagedConfigBundle | undefined): JarvisMode {
+  return config?.auth ? "managed" : "local";
+}
+
+export function localUser(name: string = safeUserName(), isAdmin = true): JarvisUser {
   return {
-    id: isAdmin ? "dev-admin" : "dev-user",
+    id: isAdmin ? "local" : "local-user",
     displayName: name,
     isAdmin,
-    source: "simulated",
+    source: "local",
   };
 }
 
 function safeUserName(): string {
   try {
-    return userInfo().username || "Développeur";
+    return userInfo().username || "Utilisateur";
   } catch {
-    return "Développeur";
+    return "Utilisateur";
   }
 }
 
@@ -93,14 +102,18 @@ export function loadLocalDevConfig(options: {
 
 /**
  * Politique réseau effective : celle de la configuration (intranet seul sans configuration), ouverte
- * à Internet quand le réglage `network.internet` est actif (D16), sauf si l'agence a tout coupé.
+ * à Internet quand le réglage `network.internet` est actif (D16), ou aux seuls hôtes que l'utilisateur
+ * a autorisés (`network.hosts`, issue #63), sauf si l'agence a tout coupé.
  */
 export function networkPolicyFromConfig(
   config: ManagedConfigBundle | undefined,
   internetEnabled = false,
+  userHosts: readonly string[] = [],
 ): NetworkPolicy {
   const base = baseNetworkPolicy(config);
-  return internetEnabled && base.mode !== "deny-all" ? { mode: "open", hosts: [] } : base;
+  if (base.mode === "deny-all" || base.mode === "open") return base;
+  if (internetEnabled) return { mode: "open", hosts: [] };
+  return { mode: base.mode, hosts: [...base.hosts, ...userHosts] };
 }
 
 function baseNetworkPolicy(config: ManagedConfigBundle | undefined): NetworkPolicy {

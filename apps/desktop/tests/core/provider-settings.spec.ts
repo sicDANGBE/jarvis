@@ -62,15 +62,10 @@ test("settings lets the user save an API key for a built-in provider", async () 
     await expect(connectedProviders.getByRole("button", { name: "Manage" })).toBeVisible();
 
     await window.getByRole("button", { name: "Models", exact: true }).click();
-    const enabledModels = window.locator(".settings-section", {
-      has: window.locator(".settings-section__title", { hasText: "Enabled models" }),
-    });
-    await expect(
-      enabledModels.getByRole("switch", { name: "Enable openai/gpt-5", exact: true }),
-    ).toBeChecked();
-    await expect(
-      enabledModels.getByRole("switch", { name: "Enable openai/gpt-4o", exact: true }),
-    ).toBeChecked();
+    const enabledModels = window.getByTestId("settings-model-list");
+    // A new provider's models are all available, and only its card shows.
+    await expect(enabledModels.locator(".provider-card")).toHaveCount(1);
+    await expect(enabledModels.locator('[data-provider="openai"]')).toContainText("All shown");
   } finally {
     await harness.close();
   }
@@ -227,9 +222,7 @@ test("opening the first workspace from the empty state hydrates provider and mod
     await window.getByRole("button", { name: "Models", exact: true }).click();
     await expect(window.locator(".view-header__title")).toHaveText("Models");
 
-    const enabledModels = window.locator(".settings-section", {
-      has: window.locator(".settings-section__title", { hasText: "Enabled models" }),
-    });
+    const enabledModels = window.getByTestId("settings-model-list");
     await expect(
       enabledModels.getByRole("switch", { name: "Enable openai/gpt-5", exact: true }),
     ).toBeChecked();
@@ -261,15 +254,10 @@ test("providers flags the default model's provider when it is not connected", as
     await expect(window.getByTestId("settings-surface")).toBeVisible();
     await window.getByRole("button", { name: "Models", exact: true }).click();
     await expect(window.locator(".view-header__title")).toHaveText("Models");
-    const unconnected = window.getByTestId("settings-unconnected-model-list");
-    await expect(unconnected).toHaveCount(0);
-    await window.getByLabel("Search models").fill("gpt-4o");
-    await expect(
-      unconnected.locator(".model-row", { hasText: "openai/gpt-4o" }).first(),
-    ).toBeVisible();
-    await expect(unconnected.getByRole("switch")).toHaveCount(0);
+    // Models of providers that are not set up never show (issue #65).
+    await expect(window.getByTestId("settings-model-list")).not.toContainText("gpt-4o");
 
-    await window.getByRole("button", { name: "Connect a provider" }).click();
+    await window.getByRole("button", { name: "Add a provider" }).click();
     await expect(window.locator(".view-header__title")).toHaveText("Providers");
     const available = window.getByTestId("settings-available-providers");
     await expect(available.locator(".settings-row")).toHaveCount(8);

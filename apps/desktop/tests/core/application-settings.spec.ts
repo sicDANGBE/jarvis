@@ -25,10 +25,8 @@ test("controls the harness and edits the configuration from the application", as
     const window = await harness.firstWindow();
     await window.keyboard.press(desktopShortcut(","));
     const surface = window.getByTestId("settings-surface");
-    await surface.getByRole("button", { name: "Application", exact: true }).click();
-    await expect(surface).toContainText("Configuration in effect");
-
-    // A setting the user may change is saved; a locked one cannot be changed.
+    // The network has its own page (issue #63); its choices are saved like any setting.
+    await surface.getByRole("button", { name: "Network", exact: true }).click();
     const internet = surface.getByRole("switch", { name: "Internet access", exact: true });
     await expect(internet).not.toBeChecked();
     await internet.click();
@@ -36,6 +34,9 @@ test("controls the harness and edits the configuration from the application", as
     await expect
       .poll(async () => readFile(join(userDataDir, "jarvis-settings.json"), "utf8"))
       .toContain('"network.internet": true');
+    await surface.getByRole("button", { name: "Application", exact: true }).click();
+    await expect(surface).toContainText("Configuration in effect");
+    // A setting locked by the agency cannot be changed.
     const upload = surface.getByRole("switch", { name: "Send Internet traces", exact: true });
     await expect(upload).toBeChecked();
     await expect(upload).toBeDisabled();

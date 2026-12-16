@@ -50,6 +50,19 @@ function ruleMatches(rule: HostRule, host: string, port: string): boolean {
 }
 
 /** Returns a test for "does host:port match one of these patterns" (same syntax as the allowlist). */
+/** Un hôte saisi par l'utilisateur : nom exact, ou `*.domaine`, jamais un joker seul. */
+export function isHostPattern(value: unknown): value is string {
+  if (typeof value !== "string" || !/^(\*\.)?[a-z0-9-]+(\.[a-z0-9-]+)*(:\d+)?$/i.test(value)) {
+    return false;
+  }
+  try {
+    createHostMatcher([value]);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export function createHostMatcher(
   patterns: readonly string[],
 ): (host: string, port: string) => boolean {

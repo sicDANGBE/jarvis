@@ -147,6 +147,8 @@ export class NetworkGateway {
   private readonly events: NetworkActivityEvent[] = [];
   private nextId = 1;
   private nodeInstalled = false;
+  /** Connexions Node ouvertes : fermées dès que la politique ne les autorise plus. */
+  private readonly openSockets = new Map<net.Socket, NetworkTarget>();
 
   constructor(
     policy: NetworkPolicy = DEFAULT_NETWORK_POLICY,
@@ -158,6 +160,18 @@ export class NetworkGateway {
 
   setPolicy(policy: NetworkPolicy): void {
     this.policy = policy;
+    for (const [socket, target] of [...this.openSockets]) {
+      const decision = this.decide(target);
+      if (!decision.allowed) socket.destroy(blockedError(target.host, decision));
+    }
+  }
+
+  /** Une connexion gardée ouverte (keep-alive) ne doit pas survivre à un retrait d'autorisation. */
+  private trackSocket(socket: net.Socket, target: NetworkTarget): void {
+    if (!this.openSockets.has(socket)) {
+      socket.once("close", () => this.openSockets.delete(socket));
+    }
+    this.openSockets.set(socket, target);
   }
 
   getPolicy(): NetworkPolicy {
@@ -238,9 +252,11 @@ export class NetworkGateway {
           process.nextTick(() => socket.destroy(blockedError(host, decision)));
           return this;
         }
+        gateway.trackSocket(this, { host, port, addresses: [host] });
         return originalConnect.apply(this, args);
       }
 
+      const socket = this;
       const baseLookup: LookupFunction =
         options.lookup ?? (dns.lookup as unknown as LookupFunction);
       const guardedLookup: LookupFunction = (hostname, lookupOptions, callback) => {
@@ -251,6 +267,7 @@ export class NetworkGateway {
             : [address];
           const decision = gateway.check("node", { host, port, addresses });
           if (!decision.allowed) return callback(blockedError(host, decision), address, family);
+          gateway.trackSocket(socket, { host, port, addresses });
           callback(null, address, family);
         });
       };

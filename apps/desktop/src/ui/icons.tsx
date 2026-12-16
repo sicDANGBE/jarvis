@@ -681,6 +681,17 @@ export function SearchIcon() {
   );
 }
 
+export function GlobeIcon() {
+  return (
+    <Icon>
+      <g stroke="currentColor" strokeWidth="1.35">
+        <circle cx="10" cy="10" r="6.4" />
+        <path d="M3.6 10h12.8M10 3.6c2.4 2 2.4 10.8 0 12.8M10 3.6c-2.4 2-2.4 10.8 0 12.8" />
+      </g>
+    </Icon>
+  );
+}
+
 export function SunIcon() {
   return (
     <Icon>

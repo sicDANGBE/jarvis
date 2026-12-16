@@ -26,7 +26,7 @@ export function useAuthState(): AuthState | undefined {
 
 /**
  * Keeps Jarvis locked until the user signs in, when the configuration declares identity providers.
- * Without providers (development builds simulate an administrator), the app opens directly.
+ * Without providers (local mode: the user of this computer administers Jarvis), the app opens directly.
  */
 export function AuthGate({ children }: { readonly children: ReactNode }) {
   const state = useAuthState();

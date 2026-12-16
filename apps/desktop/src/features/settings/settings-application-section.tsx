@@ -16,10 +16,6 @@ const SETTING_COPY: Record<
   string,
   { readonly title: MessageKey; readonly description: MessageKey }
 > = {
-  "network.internet": {
-    title: "application.setting.internet.title",
-    description: "application.setting.internet.description",
-  },
   "traces.internet.upload": {
     title: "application.setting.tracesUpload.title",
     description: "application.setting.tracesUpload.description",
@@ -128,6 +124,12 @@ export function SettingsApplicationSection({
   };
 
   const auth = useAuthState();
+  // The network has its own page; sending traces needs an agency's server (issue #62).
+  const visibleSettings = settings.filter(
+    (setting) =>
+      !setting.key.startsWith("network.") &&
+      (setting.key !== "traces.internet.upload" || setting.source === "agency"),
+  );
   const oidcUser = auth?.user?.source === "oidc" ? auth.user : undefined;
   const dirty = config !== undefined && text !== config.text;
   // The form edits the parsed text; while the advanced editor holds invalid JSON, it waits.
@@ -166,7 +168,7 @@ export function SettingsApplicationSection({
         title={t("application.settings.title")}
         description={t("application.settings.description")}
       >
-        {settings.map((setting) => {
+        {visibleSettings.map((setting) => {
           const copy = SETTING_COPY[setting.key];
           const title = copy ? t(copy.title) : setting.key;
           const source = setting.locked

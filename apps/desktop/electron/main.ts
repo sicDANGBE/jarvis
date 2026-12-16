@@ -46,7 +46,8 @@ import { VaultService } from "./jarvis/vault-service";
 import {
   loadLocalDevConfig,
   networkPolicyFromConfig,
-  simulatedDevUser,
+  jarvisMode,
+  localUser,
 } from "./jarvis/local-config";
 import { CONFIG_SCHEMA_FILE, installConfigSchema } from "./jarvis/config-schema";
 import { SecretGrants } from "./jarvis/secret-grants";
@@ -213,7 +214,10 @@ const networkGateway = new NetworkGateway(DEFAULT_NETWORK_POLICY, broadcastNetwo
 networkGateway.installNodeGuard();
 app.on("session-created", (session) => {
   networkGateway.installChromiumGuard(session);
-  // Chromium downloads spellcheck dictionaries from Google: keep it off.
+  // Chromium downloads spellcheck dictionaries from Google, outside webRequest: turning the
+  // checker off comes too late for the first one, so the languages and the address go too.
+  session.setSpellCheckerDictionaryDownloadURL("http://127.0.0.1:9/");
+  session.setSpellCheckerLanguages([]);
   session.setSpellCheckerEnabled(false);
 });
 
@@ -624,6 +628,7 @@ function createWindow(): BrowserWindow {
       contextIsolation: true,
       nodeIntegration: false,
       sandbox: true,
+      spellcheck: false,
       // Keep hidden test windows responsive so Playwright exercises the same UI flows.
       backgroundThrottling: !backgroundTestMode,
       additionalArguments: [
@@ -1195,13 +1200,14 @@ const localConfig = loadLocalDevConfig({
   version: app.getVersion(),
 });
 const agencyConfig = localConfig.status === "loaded" ? localConfig.config : undefined;
-// Development builds without identity providers simulate an administrator (decision D1). With
-// `auth.providers` in the configuration, the user signs in through OIDC (issue #16).
+// Local mode (issue #62): without identity providers, whoever uses this computer sets everything,
+// in stable versions too. In managed mode (`auth.providers` in the configuration), the user signs
+// in through OIDC (issue #16) and the roles come from there.
 // Tests of an ordinary user's session (issue #32) set JARVIS_TEST_USER_ROLE=user (unpackaged only).
-const simulatedUser: DesktopUser | undefined =
-  localConfig.status === "production"
-    ? undefined
-    : simulatedDevUser(undefined, app.isPackaged || process.env.JARVIS_TEST_USER_ROLE !== "user");
+const deviceUser: DesktopUser | undefined =
+  jarvisMode(agencyConfig) === "local"
+    ? localUser(undefined, app.isPackaged || process.env.JARVIS_TEST_USER_ROLE !== "user")
+    : undefined;
 /** The system keyring's cipher, or undefined without one (or before the app is ready). */
 function keyringCipher(): SecretCipher | undefined {
   try {
@@ -1240,15 +1246,15 @@ const authSession = agencyConfig?.auth
     })
   : undefined;
 function currentUser(): DesktopUser | undefined {
-  return authSession ? authSession.currentUser() : simulatedUser;
+  return authSession ? authSession.currentUser() : deviceUser;
 }
 const authCapability = {
   state: (): AuthState =>
     authSession?.state() ?? {
       required: false,
       providers: [],
-      status: simulatedUser ? "signed-in" : "signed-out",
-      ...(simulatedUser ? { user: simulatedUser } : {}),
+      status: deviceUser ? "signed-in" : "signed-out",
+      ...(deviceUser ? { user: deviceUser } : {}),
     },
   signIn: (providerId: string) =>
     authSession ? authSession.signIn(providerId) : Promise.reject(new Error("Aucun fournisseur")),
@@ -1261,12 +1267,12 @@ const managedSettings = new ManagedSettings(
   agencyConfig?.settings ?? {},
   path.join(configuredUserDataDir, "jarvis-settings.json"),
   (key) => {
-    if (key === "network.internet" || key === "traces.internet.upload") applyNetworkPolicy();
+    if (key.startsWith("network.") || key === "traces.internet.upload") applyNetworkPolicy();
     auditLog.record({
       type: "setting-changed",
       target: key,
       decidedBy: "user",
-      detail: String(managedSettings.getBoolean(key)),
+      detail: String(managedSettings.get(key).value),
     });
   },
 );
@@ -1305,11 +1311,18 @@ function applyNetworkPolicy(): void {
   }
   inTraceFault = fault;
   networkGateway.setPolicy(
-    networkPolicyFromConfig(agencyConfig, managedSettings.getBoolean("network.internet") && !fault),
+    networkPolicyFromConfig(
+      agencyConfig,
+      managedSettings.getBoolean("network.internet") && !fault,
+      fault ? [] : managedSettings.getList("network.hosts"),
+    ),
   );
 }
 recordInternetTrace = (event) => {
-  if (!managedSettings.getBoolean("network.internet")) return;
+  const internetReachable =
+    managedSettings.getBoolean("network.internet") ||
+    managedSettings.getList("network.hosts").length > 0;
+  if (!internetReachable) return;
   try {
     internetTraces.record(event);
   } catch (error) {

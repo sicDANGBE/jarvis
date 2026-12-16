@@ -19,6 +19,7 @@ import {
   type ComposerSlashOption,
 } from "../composer-commands";
 import type { PiDesktopApi } from "../../../../contracts/ipc";
+import { useTranslation } from "../../../i18n";
 import { deriveModelOnboardingState } from "../../settings/model-onboarding";
 import type { SettingsSection } from "../../settings/settings-view";
 
@@ -131,6 +132,7 @@ export function useSlashMenu(params: UseSlashMenuParams): SlashMenuState {
     onSelectLoginProvider,
     onSelectLogoutProvider,
   } = params;
+  const { t } = useTranslation();
 
   const [slashIndex, setSlashIndex] = useState(0);
   const [slashOptionIndex, setSlashOptionIndex] = useState(0);
@@ -175,10 +177,14 @@ export function useSlashMenu(params: UseSlashMenuParams): SlashMenuState {
   const modelSlashEmptyState =
     activeSlashOptionCommand?.kind === "model" && slashOptions.length === 0
       ? (() => {
-          const state = deriveModelOnboardingState(selectedModelRuntime, {
-            provider: undefined,
-            modelId: undefined,
-          });
+          const state = deriveModelOnboardingState(
+            selectedModelRuntime,
+            {
+              provider: undefined,
+              modelId: undefined,
+            },
+            t,
+          );
           return {
             title: state.emptyModelTitle,
             description: state.emptyModelDescription,

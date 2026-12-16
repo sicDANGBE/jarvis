@@ -1,4 +1,5 @@
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
+import type { Translate } from "../../i18n";
 import { buildModelOptions } from "../conversation/composer-commands";
 
 export type ModelOnboardingSettingsSection = "models" | "providers";
@@ -27,6 +28,7 @@ interface ModelSelectionInput {
 export function deriveModelOnboardingState(
   runtime: RuntimeSnapshot | undefined,
   currentSelection: ModelSelectionInput,
+  t: Translate,
 ): ModelOnboardingState {
   const selectableModels = buildModelOptions(runtime);
   const selectableSet = new Set(
@@ -48,26 +50,24 @@ export function deriveModelOnboardingState(
     return {
       hasSelectableModels: false,
       requiresModelSelection: true,
-      unselectedModelLabel: "No models available",
-      emptyModelTitle: "No models available",
+      unselectedModelLabel: t("onboarding.noModels"),
+      emptyModelTitle: t("onboarding.noModels"),
       emptyModelDescription:
         connectedProviderCount > 0
-          ? "Open Settings > Models to enable models."
-          : "Open Settings > Providers to connect a provider and make models available.",
+          ? t("onboarding.openModelsHint")
+          : t("onboarding.openProvidersHint"),
       notice:
         connectedProviderCount > 0
           ? {
-              title: "No models available",
-              description:
-                "All available models are currently disabled. Open Settings > Models to enable models.",
-              actionLabel: "Open Settings > Models",
+              title: t("onboarding.noModels"),
+              description: t("onboarding.allDisabled"),
+              actionLabel: t("onboarding.openModels"),
               actionSection: "models",
             }
           : {
-              title: "No models available",
-              description:
-                "Connect a provider in Settings > Providers before choosing a model or setting a default.",
-              actionLabel: "Open Settings > Providers",
+              title: t("onboarding.noModels"),
+              description: t("onboarding.connectFirst"),
+              actionLabel: t("onboarding.openProviders"),
               actionSection: "providers",
             },
     };
@@ -77,15 +77,15 @@ export function deriveModelOnboardingState(
     return {
       hasSelectableModels: true,
       requiresModelSelection: true,
-      unselectedModelLabel: "Pick a model",
-      emptyModelTitle: "No models available",
-      emptyModelDescription: "Pick a model.",
+      unselectedModelLabel: t("onboarding.pick"),
+      emptyModelTitle: t("onboarding.noModels"),
+      emptyModelDescription: t("onboarding.pickSentence"),
       notice: {
-        title: "Selected model unavailable",
+        title: t("onboarding.selectedUnavailable"),
         description: hasDefaultModel
-          ? "The model selected for this thread is no longer available. Choose another model, then open Settings > Models to update the default."
-          : "The model selected for this thread is no longer available. Choose another model, then open Settings > Models to choose the app default.",
-        actionLabel: "Open Settings > Models",
+          ? t("onboarding.selectedGoneDefault")
+          : t("onboarding.selectedGone"),
+        actionLabel: t("onboarding.openModels"),
         actionSection: "models",
       },
     };
@@ -95,15 +95,15 @@ export function deriveModelOnboardingState(
     return {
       hasSelectableModels: true,
       requiresModelSelection: !currentSelectionUsable,
-      unselectedModelLabel: "Pick a model",
-      emptyModelTitle: "No default model set",
-      emptyModelDescription: "Pick a model.",
+      unselectedModelLabel: t("onboarding.pick"),
+      emptyModelTitle: t("onboarding.noDefault"),
+      emptyModelDescription: t("onboarding.pickSentence"),
       notice: currentSelectionUsable
         ? undefined
         : {
-            title: "No default model set",
-            description: "Set a default model in Settings > Models.",
-            actionLabel: "Open Settings > Models",
+            title: t("onboarding.noDefault"),
+            description: t("onboarding.setDefault"),
+            actionLabel: t("onboarding.openModels"),
             actionSection: "models",
           },
     };
@@ -114,15 +114,15 @@ export function deriveModelOnboardingState(
     return {
       hasSelectableModels: true,
       requiresModelSelection: !currentSelectionUsable,
-      unselectedModelLabel: "Pick a model",
-      emptyModelTitle: "Default model unavailable",
-      emptyModelDescription: "Pick a model.",
+      unselectedModelLabel: t("onboarding.pick"),
+      emptyModelTitle: t("onboarding.defaultUnavailable"),
+      emptyModelDescription: t("onboarding.pickSentence"),
       notice: {
-        title: "Default model unavailable",
+        title: t("onboarding.defaultUnavailable"),
         description: currentSelectionUsable
-          ? `Your saved default (${defaultLabel}) is no longer available. Open Settings > Models to update it.`
-          : `Your saved default (${defaultLabel}) is no longer available. Choose a model for this thread, then open Settings > Models to update it.`,
-        actionLabel: "Open Settings > Models",
+          ? t("onboarding.defaultGone", { model: defaultLabel })
+          : t("onboarding.defaultGoneChoose", { model: defaultLabel }),
+        actionLabel: t("onboarding.openModels"),
         actionSection: "models",
       },
     };
@@ -131,9 +131,9 @@ export function deriveModelOnboardingState(
   return {
     hasSelectableModels: true,
     requiresModelSelection: false,
-    unselectedModelLabel: "Pick a model",
-    emptyModelTitle: "No models available",
-    emptyModelDescription: "Pick a model.",
+    unselectedModelLabel: t("onboarding.pick"),
+    emptyModelTitle: t("onboarding.noModels"),
+    emptyModelDescription: t("onboarding.pickSentence"),
   };
 }
 

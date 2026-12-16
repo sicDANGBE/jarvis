@@ -153,7 +153,7 @@ export const fr: Partial<Messages> = {
   "configForm.auth.description":
     "Fournisseurs d'identité (Keycloak, OIDC). Avec au moins un fournisseur, Jarvis demande la connexion et lit les rôles.",
   "configForm.auth.none":
-    "Aucun fournisseur : pas de connexion (en développement, l'utilisateur est simulé, administrateur).",
+    "Aucun fournisseur : pas de connexion, l'utilisateur du poste administre Jarvis.",
   "configForm.auth.card": "Fournisseur d'identité {n}",
   "configForm.auth.label": "Nom affiché",
   "configForm.auth.id": "Identifiant",
@@ -1456,4 +1456,58 @@ export const fr: Partial<Messages> = {
   "app.topbar.toggleSidePanel": "Afficher ou masquer le panneau latéral",
   "app.topbar.hideSidePanel": "Masquer le panneau latéral",
   "app.topbar.showSidePanel": "Afficher le panneau latéral",
+  "network.allowHost": "Autoriser {host}",
+  "network.choice.title": "Jarvis reste sur votre réseau local",
+  "network.choice.body":
+    "Il n'accède pas à Internet. Si votre modèle est hébergé en ligne, vous pouvez l'autoriser maintenant, ou plus tard pour chaque site. Chaque accès vous est toujours signalé.",
+  "network.choice.intranet": "Rester sur le réseau local",
+  "network.choice.internet": "Autoriser Internet",
+  "settings.nav.network": "Réseau",
+  "settings.section.network.description":
+    "Ce que Jarvis peut joindre. Chaque accès vous est signalé.",
+  "settings.network.hosts.title": "Sites autorisés",
+  "settings.network.hosts.description": "Joignables même quand l'accès à Internet est coupé.",
+  "settings.network.hosts.add": "Autoriser",
+  "settings.network.hosts.remove": "Retirer {host}",
+  "settings.network.hosts.label": "Site à autoriser",
+  "settings.network.hosts.empty": "Aucun site pour le moment.",
+  "onboarding.noModels": "Aucun modèle disponible",
+  "onboarding.pickSentence": "Choisissez un modèle.",
+  "onboarding.pick": "Choisir un modèle",
+  "onboarding.openModelsHint": "Ouvrez Réglages > Modèles pour en activer.",
+  "onboarding.openProvidersHint": "Ouvrez Réglages > Fournisseurs pour connecter un fournisseur.",
+  "onboarding.allDisabled":
+    "Aucun modèle de vos fournisseurs n'est proposé. Choisissez-les dans Réglages > Modèles.",
+  "onboarding.connectFirst":
+    "Connectez un fournisseur dans Réglages > Fournisseurs pour commencer.",
+  "onboarding.openModels": "Ouvrir les modèles",
+  "onboarding.openProviders": "Ouvrir les fournisseurs",
+  "onboarding.selectedUnavailable": "Modèle indisponible",
+  "onboarding.selectedGoneDefault":
+    "Le modèle de cette discussion n'est plus disponible. Choisissez-en un autre, puis mettez à jour le modèle par défaut dans Réglages > Modèles.",
+  "onboarding.selectedGone":
+    "Le modèle de cette discussion n'est plus disponible. Choisissez-en un autre, puis un modèle par défaut dans Réglages > Modèles.",
+  "onboarding.noDefault": "Aucun modèle par défaut",
+  "onboarding.setDefault": "Choisissez un modèle par défaut dans Réglages > Modèles.",
+  "onboarding.defaultUnavailable": "Modèle par défaut indisponible",
+  "onboarding.defaultGone":
+    "Votre modèle par défaut ({model}) n'est plus disponible. Changez-le dans Réglages > Modèles.",
+  "onboarding.defaultGoneChoose":
+    "Votre modèle par défaut ({model}) n'est plus disponible. Choisissez un modèle pour cette discussion, puis changez le modèle par défaut dans Réglages > Modèles.",
+  "models.shown": "{enabled} affichés sur {total}",
+  "models.shown.all": "Tous affichés ({total})",
+  "models.allShownHint":
+    "Ce fournisseur propose beaucoup de modèles. Choisissez ceux que vous voulez voir dans vos discussions.",
+  "models.choose": "Choisir les modèles affichés",
+  "models.showAll": "Tout afficher",
+  "models.searchIn": "Ajouter un modèle de {provider}",
+  "models.moreResults": "{count} autres résultats : précisez la recherche.",
+  "models.noResult": "Aucun autre modèle ne correspond.",
+  "models.staleChoice":
+    "Les modèles que vous aviez choisis n'existent plus. Jarvis propose tous ceux de vos fournisseurs en attendant.",
+  "models.addProvider": "Ajouter un fournisseur",
+  "models.pickerMore":
+    "{count} autres modèles : cherchez par nom, ou choisissez ceux à afficher dans Réglages > Modèles.",
+  "models.context": "{size} de contexte",
+  "ui.remove": "Retirer",
 };
