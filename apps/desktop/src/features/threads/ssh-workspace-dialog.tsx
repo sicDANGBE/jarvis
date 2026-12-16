@@ -8,6 +8,11 @@ import { useTranslation } from "../../i18n";
 /** An example absolute path, not copy: it reads the same in every language. */
 const REMOTE_PATH_EXAMPLE = "/root/project";
 
+function failureText(failure: unknown): string {
+  const text = failure instanceof Error ? failure.message : String(failure);
+  return text.replace(/^Error invoking remote method '[^']+': (Error: )?/, "");
+}
+
 export function SshWorkspaceDialog({
   onConnect,
   onClose,
@@ -35,7 +40,7 @@ export function SshWorkspaceDialog({
         if (active) setHosts(values);
       })
       .catch((failure: unknown) => {
-        if (active) setError(String(failure));
+        if (active) setError(failureText(failure));
       })
       .finally(() => {
         if (active) setLoadingHosts(false);
@@ -55,8 +60,7 @@ export function SshWorkspaceDialog({
       setListing(result);
       setPath(result.path);
     } catch (failure) {
-      if (request === generation.current)
-        setError(failure instanceof Error ? failure.message : String(failure));
+      if (request === generation.current) setError(failureText(failure));
     } finally {
       if (request === generation.current) setBrowsing(false);
     }
@@ -70,7 +74,7 @@ export function SshWorkspaceDialog({
       await onConnect(sshWorkspaceUri(host.trim(), path.trim()));
       onClose();
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : String(failure));
+      setError(failureText(failure));
     } finally {
       setBusy(false);
     }

@@ -22,6 +22,8 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         "Réglages › Paquets : activez les fonctions dont vous avez besoin, ajoutez les vôtres.",
         "Seuls les modèles de vos fournisseurs apparaissent, et vous choisissez lesquels.",
         "Réglages › Réseau : Internet en entier, ou site par site.",
+        "Réglages › Application : ouvrez d'autres dossiers aux commandes de l'agent, en lecture ou en écriture.",
+        "Un démarrage sur cinquante environ pouvait s'arrêter aussitôt : corrigé.",
         "Utilisation par jour, modèle et projet, avec une alerte au seuil de votre choix.",
       ],
       en: [
@@ -31,6 +33,8 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         "Settings › Packages: turn on the functions you need, add your own.",
         "Only your providers' models show, and you choose which ones.",
         "Settings › Network: the whole Internet, or one site at a time.",
+        "Settings › Application: open more folders to the agent's commands, to read or to write.",
+        "About one start in fifty could stop at once: fixed.",
         "Usage per day, model and project, with an alert at the threshold you choose.",
       ],
     },

@@ -2,7 +2,7 @@ import { useState, type FormEvent } from "react";
 import { useTranslation } from "../../i18n";
 import { SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
-import { allowedHosts, useManagedSettings } from "./use-managed-settings";
+import { stringList, useManagedSettings } from "./use-managed-settings";
 
 /** Settings › Network (issue #63): Internet as a whole, or site by site. */
 export function SettingsNetworkSection() {
@@ -12,7 +12,7 @@ export function SettingsNetworkSection() {
   const [error, setError] = useState<string | undefined>();
   const internet = find("network.internet");
   const hostsSetting = find("network.hosts");
-  const hosts = allowedHosts(hostsSetting);
+  const hosts = stringList(hostsSetting);
 
   const apply = (key: string, value: unknown): void => {
     setError(undefined);

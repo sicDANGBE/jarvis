@@ -1684,4 +1684,36 @@ export const fr: Partial<Messages> = {
   "packages.firstLaunch.action": "Voir les paquets",
   "packages.firstLaunch.dismiss": "Plus tard",
   "appearance.accent.named": "Accent : {name}",
+  "extensions.builtin.jarvis-office.title": "Suite bureautique",
+  "extensions.builtin.jarvis-office.description":
+    "Crée et convertit des documents avec LibreOffice",
+  "extensions.builtin.jarvis-drawio.title": "Diagrammes (draw.io)",
+  "extensions.builtin.jarvis-drawio.description":
+    "Ouvre les diagrammes de l'agent dans l'éditeur et les exporte",
+  "extensions.builtin.jarvis-browser.title": "Navigateur intégré",
+  "extensions.builtin.jarvis-browser.description":
+    "Ouvre, lit et utilise des pages web dans le navigateur de Jarvis",
+  "extensions.builtin.jarvis-thread-orchestration.title": "Travail entre discussions",
+  "extensions.builtin.jarvis-thread-orchestration.description":
+    "Démarre, lit et contacte d'autres discussions de Jarvis",
+  "extensions.builtin.jarvis-scheduled-tasks.title": "Tâches planifiées",
+  "extensions.builtin.jarvis-scheduled-tasks.description":
+    "Crée et modifie les tâches planifiées de Jarvis",
+  "extensions.builtin.codemode.title": "Mode code",
+  "extensions.builtin.codemode.description":
+    "Le modèle écrit des scripts qui appellent des outils, y compris MCP",
+  "extensions.builtin.mcp.title": "Serveurs MCP",
+  "extensions.builtin.mcp.description": "Connecte les serveurs de mcp.json et ajoute /mcp",
+  "extensions.builtin.tool-search.title": "Recherche d'outils",
+  "extensions.builtin.tool-search.description":
+    "Le modèle trouve et charge les outils à la demande",
+  "sandboxFolders.title": "Dossiers accessibles à l'agent",
+  "sandboxFolders.description":
+    "En plus du dossier de la discussion, pour ses commandes et les serveurs MCP.",
+  "sandboxFolders.empty": "Aucun autre dossier.",
+  "sandboxFolders.add": "Ajouter un dossier…",
+  "sandboxFolders.access": "Accès à {path}",
+  "sandboxFolders.read": "Lecture seule",
+  "sandboxFolders.write": "Lecture et écriture",
+  "sandboxFolders.remove": "Retirer {path}",
 };

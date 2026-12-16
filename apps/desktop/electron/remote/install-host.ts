@@ -2,6 +2,7 @@ import { spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseSshWorkspace } from "@jarvis/session-driver";
+import { describeSshFailure, NODE_MISSING, PI_MISSING } from "./ssh-errors";
 
 export async function installRemoteHost(workspaceUri: string): Promise<void> {
   const remote = parseSshWorkspace(workspaceUri);
@@ -14,11 +15,11 @@ export async function installRemoteHost(workspaceUri: string): Promise<void> {
     'mkdir -p "$root/bin" "$root/app"',
     "node=$(command -v node || true)",
     'if [ -z "$node" ] && [ -x "$HOME/.local/share/pi-node/current/bin/node" ]; then node="$HOME/.local/share/pi-node/current/bin/node"; fi',
-    'test -n "$node" || { echo "Node.js 22.19+ is required on the SSH host" >&2; exit 1; }',
+    `test -n "$node" || { echo ${NODE_MISSING} >&2; exit 1; }`,
     'sdk=""',
     'if [ -f "$HOME/.pi/agent/install/current-version" ]; then version=$(cat "$HOME/.pi/agent/install/current-version"); sdk="$HOME/.pi/agent/install/releases/$version/node_modules"; fi',
     'if [ -z "$sdk" ]; then sdk=$(PATH="$(dirname "$node"):$PATH" npm root -g 2>/dev/null || true); fi',
-    'test -f "$sdk/@earendil-works/pi-coding-agent/package.json" || { echo "Install the Pi npm SDK on the SSH host first" >&2; exit 1; }',
+    `test -f "$sdk/@earendil-works/pi-coding-agent/package.json" || { echo ${PI_MISSING} >&2; exit 1; }`,
     'if [ -e "$root/app/node_modules" ] && [ ! -L "$root/app/node_modules" ]; then echo "Refusing to replace existing node_modules directory" >&2; exit 1; fi',
     'ln -sfn "$sdk" "$root/app/node_modules"',
     'cat > "$root/app/host.mjs.incoming"',
@@ -39,15 +40,15 @@ export async function installRemoteHost(workspaceUri: string): Promise<void> {
     });
     const timeout = setTimeout(() => {
       child.kill();
-      reject(new Error("Remote host installation timed out"));
+      reject(new Error(describeSshFailure(remote.host, { killed: true }, output)));
     }, 60000);
     child.on("error", (error) => {
       clearTimeout(timeout);
-      reject(error);
+      reject(new Error(describeSshFailure(remote.host, error, output)));
     });
     child.on("close", (code) => {
       clearTimeout(timeout);
-      code === 0 ? resolve() : reject(new Error(output || `SSH installer exited ${String(code)}`));
+      code === 0 ? resolve() : reject(new Error(describeSshFailure(remote.host, { code }, output)));
     });
     child.stdin.end(bundle);
   });

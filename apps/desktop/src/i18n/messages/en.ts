@@ -1623,6 +1623,36 @@ export const en = {
   "packages.firstLaunch.action": "See the packages",
   "packages.firstLaunch.dismiss": "Later",
   "appearance.accent.named": "Accent: {name}",
+  "extensions.builtin.jarvis-office.title": "Office suite",
+  "extensions.builtin.jarvis-office.description": "Creates and converts documents with LibreOffice",
+  "extensions.builtin.jarvis-drawio.title": "Diagrams (draw.io)",
+  "extensions.builtin.jarvis-drawio.description":
+    "Opens the agent's diagrams in the editor and exports them",
+  "extensions.builtin.jarvis-browser.title": "Built-in browser",
+  "extensions.builtin.jarvis-browser.description":
+    "Opens, reads and acts on web pages in Jarvis's browser",
+  "extensions.builtin.jarvis-thread-orchestration.title": "Thread orchestration",
+  "extensions.builtin.jarvis-thread-orchestration.description":
+    "Starts, reads and messages other Jarvis threads",
+  "extensions.builtin.jarvis-scheduled-tasks.title": "Scheduled tasks",
+  "extensions.builtin.jarvis-scheduled-tasks.description":
+    "Creates and updates Jarvis scheduled tasks",
+  "extensions.builtin.codemode.title": "Code mode",
+  "extensions.builtin.codemode.description":
+    "Lets the model run scripts that call tools, including MCP tools",
+  "extensions.builtin.mcp.title": "MCP servers",
+  "extensions.builtin.mcp.description": "Connects the MCP servers in mcp.json and adds /mcp",
+  "extensions.builtin.tool-search.title": "Tool search",
+  "extensions.builtin.tool-search.description": "Lets the model find and load tools on demand",
+  "sandboxFolders.title": "Folders the agent can reach",
+  "sandboxFolders.description":
+    "Besides the thread's folder, for its commands and the MCP servers.",
+  "sandboxFolders.empty": "No other folder.",
+  "sandboxFolders.add": "Add a folder…",
+  "sandboxFolders.access": "Access to {path}",
+  "sandboxFolders.read": "Read only",
+  "sandboxFolders.write": "Read and write",
+  "sandboxFolders.remove": "Remove {path}",
 } as const;
 
 export type MessageKey = keyof typeof en;

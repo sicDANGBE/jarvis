@@ -322,8 +322,9 @@ export function deriveThemeTokens(
     "--button-primary-ink": options.accentButtons ? accentInk : s,
     "--button-primary-hover-bg": primaryHover,
     "--button-primary-hover-border": primaryHover,
-    "--button-primary-disabled-bg": lineStrong,
-    "--button-primary-disabled-border": lineStrong,
+    // Never the strong line: in high contrast it is as dark as the ink on it.
+    "--button-primary-disabled-bg": surfaceMuted,
+    "--button-primary-disabled-border": line,
     "--button-primary-disabled-ink": mutedSoft,
     "--code-inline-bg": light ? tint(0.05, 0) : alpha(ink, 0.08),
     // Dark code blocks darken whatever is behind them, glass included.

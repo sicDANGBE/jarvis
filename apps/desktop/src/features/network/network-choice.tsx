@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n";
-import { allowedHosts, useManagedSettings } from "../settings/use-managed-settings";
+import { stringList, useManagedSettings } from "../settings/use-managed-settings";
 
 /**
  * First launch (issue #63): says that Jarvis stays on the local network and offers to allow the
@@ -10,7 +10,7 @@ export function NetworkChoice() {
   const { find, change } = useManagedSettings();
   const internet = find("network.internet");
   if (!internet || internet.locked || internet.source !== "jarvis") return null;
-  if (allowedHosts(find("network.hosts")).length > 0) return null;
+  if (stringList(find("network.hosts")).length > 0) return null;
   const choose = (value: boolean) => {
     change("network.internet", value).catch((error: unknown) =>
       console.error("[renderer] network choice failed", error),

@@ -8,6 +8,7 @@ import { AppConfigForm } from "./app-config-form";
 import { parseConfigText, serializeConfig } from "./app-config-model";
 import { SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
+import { SettingsSandboxFolders } from "./settings-sandbox-folders";
 import { SettingsToolsGroups } from "./settings-tools-group";
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
 
@@ -128,6 +129,7 @@ export function SettingsApplicationSection({
   const visibleSettings = settings.filter(
     (setting) =>
       !setting.key.startsWith("network.") &&
+      !setting.key.startsWith("sandbox.") &&
       (setting.key !== "traces.internet.upload" || setting.source === "agency"),
   );
   const oidcUser = auth?.user?.source === "oidc" ? auth.user : undefined;
@@ -220,6 +222,8 @@ export function SettingsApplicationSection({
           );
         })}
       </SettingsGroup>
+
+      <SettingsSandboxFolders />
 
       {/* Remounted when the office suite changes, so its row shows the program now used. */}
       <SettingsToolsGroups key={String(officePath ?? "")} runtime={runtime} />

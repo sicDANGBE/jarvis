@@ -54,11 +54,16 @@ test("bash runs in the command sandbox", async () => {
     `curl -s -m 10 http://${intranetHost}:${intranetPort}/`,
   ];
   const outputs: string[] = [];
+  const notes: string[] = [];
   let step = 0;
   const server = await startScriptedOpenAiServer((request) => {
     if (!request.toolNames.includes("bash")) return { text: "Sandbox thread" };
     const last = request.messages.at(-1);
-    if (last?.role === "tool") outputs.push(last.content.trim());
+    if (last?.role === "tool") {
+      const [output = "", note] = last.content.split("[Jarvis]");
+      outputs.push(output.trim().replaceAll("\n", " "));
+      if (note) notes.push(note);
+    }
     if (step < commands.length) return { tool: "bash", args: { command: commands[step++]! } };
     return { text: `Sorties : ${outputs.join(" | ")}` };
   });
@@ -134,6 +139,32 @@ test("bash runs in the command sandbox", async () => {
     const surface = window.getByTestId("settings-surface");
     await surface.getByRole("button", { name: "Application", exact: true }).click();
     await expect(surface.getByTestId("sandbox-state")).toHaveText("Standard (Landlock)");
+
+    // The user opens a folder to the agent; one that holds credentials is refused.
+    const pick = (path: string) =>
+      harness.electronApp.evaluate(({ dialog }, chosen) => {
+        dialog.showOpenDialog = () => Promise.resolve({ canceled: false, filePaths: [chosen] });
+      }, path);
+    const folders = surface.getByTestId("sandbox-folders");
+    await pick(homedir());
+    await folders.getByRole("button", { name: "Add a folder…" }).click();
+    await expect(folders.getByRole("alert")).toContainText("private data");
+    await pick(vaultDir);
+    await folders.getByRole("button", { name: "Add a folder…" }).click();
+    await expect(folders.getByRole("combobox")).toHaveValue("read");
+    await expect(folders.getByRole("alert")).toHaveCount(0);
+    commands.push(
+      `cat ${join(vaultDir, "coffre.dat")} && echo ouvert-$((1+2))`,
+      `echo x > ${join(vaultDir, "essai")} || echo lecture-$((2+3))`,
+    );
+    await window.getByRole("button", { name: "Back to app" }).click();
+    await window.getByTestId("composer").fill("Et maintenant ?");
+    await window.getByTestId("composer").press("Enter");
+    const second = transcript.getByText(/^Sorties :/).last();
+    await expect(second).toContainText("ouvert-3", { timeout: 60_000 });
+    await expect(second).toContainText("lecture-5");
+    // The agent is told whose refusal it is.
+    expect(notes.at(-1)).toContain("Folders the agent can reach");
   } finally {
     await harness.close();
     await server.close();

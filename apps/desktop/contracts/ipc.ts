@@ -201,6 +201,7 @@ export const desktopIpc = {
   setUiLocale: "jarvis:set-ui-locale",
   getAppFeatures: "jarvis:get-app-features",
   getDesktopTools: "jarvis:get-desktop-tools",
+  chooseSandboxFolder: "jarvis:choose-sandbox-folder",
   chooseOfficeProgram: "jarvis:choose-office-program",
   getSandboxStatus: "jarvis:get-sandbox-status",
   getProviderBudgets: "jarvis:get-provider-budgets",
@@ -893,6 +894,8 @@ export interface PiDesktopApi {
   /** Desktop programs the agent can drive, found on this computer (issue #43). */
   getDesktopTools(): Promise<readonly DesktopToolStatus[]>;
   /** Lets the user pick their office suite's program (issue #30); null when cancelled. */
+  /** A folder to open to the agent's commands; null when cancelled. */
+  chooseSandboxFolder(): Promise<string | null>;
   chooseOfficeProgram(): Promise<string | null>;
   /** The command sandbox's layer (issue #55). */
   getSandboxStatus(): Promise<SandboxStatus>;

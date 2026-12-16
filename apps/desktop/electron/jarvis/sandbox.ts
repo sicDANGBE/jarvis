@@ -11,9 +11,9 @@
  * - Réseau : seulement le proxy de Jarvis (`HTTPS_PROXY`), qui applique la passerelle.
  * - Les variables dont le nom évoque un secret ne sont pas transmises (fait par le lanceur).
  */
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
-import { dirname, isAbsolute, join } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import type { SandboxStatus } from "../../contracts/app-config";
 
@@ -67,6 +67,50 @@ const HOME_TOOLS = [
   ".gitconfig",
   ".config/git",
 ];
+
+/** Dossiers d'identifiants : jamais ouverts à l'agent, ni eux ni un dossier qui les contient. */
+const PRIVATE_FOLDERS = [
+  ".ssh",
+  ".gnupg",
+  ".config",
+  ".local/share/keyrings",
+  ".local/share/kwalletd",
+  ".pki",
+  ".mozilla",
+  ".thunderbird",
+  ".password-store",
+  ".aws",
+  ".azure",
+  ".kube",
+  ".docker",
+  ".pi",
+  "snap",
+  ".var",
+];
+
+/** Vrai si ouvrir `path` à l'agent lui donnerait des identifiants (liens symboliques suivis). */
+export function exposesPrivateFolder(
+  path: string,
+  options: { readonly home?: string; readonly userData?: string } = {},
+): boolean {
+  const real = (target: string) => {
+    try {
+      return realpathSync(target);
+    } catch {
+      return resolve(target);
+    }
+  };
+  const within = (inner: string, outer: string) => {
+    const way = relative(outer, inner);
+    return way === "" || (way !== ".." && !way.startsWith(`..${sep}`) && !isAbsolute(way));
+  };
+  const home = options.home ?? homedir();
+  const folder = real(path);
+  return [...PRIVATE_FOLDERS.map((name) => join(home, name)), options.userData]
+    .filter((entry) => entry !== undefined)
+    .map(real)
+    .some((secret) => within(folder, secret) || within(secret, folder));
+}
 
 export function sandboxPolicy(options: {
   readonly config: SandboxConfig;

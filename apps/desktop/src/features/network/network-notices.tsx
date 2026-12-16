@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 
 import type { NetworkActivityEvent } from "../../../contracts/network";
 import { useTranslation } from "../../i18n";
-import { allowedHosts, useManagedSettings } from "../settings/use-managed-settings";
+import { stringList, useManagedSettings } from "../settings/use-managed-settings";
 
 const ALLOWED_VISIBLE_MS = 6_000;
 const BLOCKED_VISIBLE_MS = 12_000;
@@ -21,7 +21,7 @@ export function NetworkNotices() {
   const { t } = useTranslation();
   const { find, change } = useManagedSettings();
   const hostsSetting = find("network.hosts");
-  const hosts = allowedHosts(hostsSetting);
+  const hosts = stringList(hostsSetting);
   const [notices, setNotices] = useState<readonly NetworkNotice[]>([]);
 
   useEffect(() => {

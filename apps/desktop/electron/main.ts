@@ -61,6 +61,7 @@ import { AuditLog, DEFAULT_AUDIT_CONFIG, toolTarget } from "./jarvis/audit-log";
 import { ApprovalModes } from "./jarvis/approval-modes";
 import { createApprovalsExtension } from "./jarvis/approvals-extension";
 import {
+  exposesPrivateFolder,
   findSandboxLauncher,
   mcpLaunchPaths,
   sandboxArgv,
@@ -1461,6 +1462,19 @@ function auditSessionEvent(event: SessionDriverEvent): void {
 // the proxy below. Required in the packaged app unless the agency says otherwise; preferred in
 // development (an unpackaged build may set JARVIS_SANDBOX_MODE).
 function sandboxConfig(): SandboxConfig {
+  const base = sandboxBaseConfig();
+  // The folders the user opened in Settings; checked again here, where they are used.
+  const opened = (key: "sandbox.readPaths" | "sandbox.writePaths") =>
+    managedSettings
+      .getList(key)
+      .filter((entry) => !exposesPrivateFolder(entry, { userData: configuredUserDataDir }));
+  return {
+    ...base,
+    readPaths: [...base.readPaths, ...opened("sandbox.readPaths")],
+    writePaths: [...base.writePaths, ...opened("sandbox.writePaths")],
+  };
+}
+function sandboxBaseConfig(): SandboxConfig {
   const configured = agencyConfig?.sandbox;
   if (configured) return configured;
   const testMode = process.env.JARVIS_SANDBOX_MODE;
@@ -1571,7 +1585,7 @@ const sandboxExtension = createSandboxExtension({
   launcher: () => sandboxLauncher,
   available: sandboxReady,
   proxyPort: () => sandboxProxy.port || undefined,
-  labels: () => ({ unavailable: mainT("sandbox.unavailable") }),
+  labels: () => ({ unavailable: mainT("sandbox.unavailable"), refused: mainT("sandbox.refused") }),
   onRefused: (refusal) =>
     auditLog.record({
       type: "sandbox-denied",
@@ -2299,6 +2313,18 @@ app
                 : { id: "office", state: "missing" }
               : tool,
           );
+        },
+        chooseSandboxFolder: async (window) => {
+          const result = await dialog.showOpenDialog(window, {
+            title: mainT("sandbox.chooseFolder"),
+            properties: ["openDirectory"],
+          });
+          const chosen = result.canceled ? undefined : result.filePaths[0];
+          if (!chosen) return null;
+          if (exposesPrivateFolder(chosen, { userData: configuredUserDataDir })) {
+            throw new Error(mainT("sandbox.privateFolder", { path: chosen }));
+          }
+          return chosen;
         },
         chooseOfficeProgram: async (window) => {
           const result = await dialog.showOpenDialog(window, {

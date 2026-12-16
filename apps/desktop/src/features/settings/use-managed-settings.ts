@@ -33,7 +33,7 @@ export function useManagedSettings() {
   return { settings, find, change };
 }
 
-/** The sites the user allowed one by one (`network.hosts`). */
-export function allowedHosts(setting: ManagedSettingView | undefined): readonly string[] {
+/** The value of a list setting, such as the sites allowed one by one (`network.hosts`). */
+export function stringList(setting: ManagedSettingView | undefined): readonly string[] {
   return Array.isArray(setting?.value) ? (setting.value as readonly string[]) : [];
 }

@@ -5,6 +5,7 @@ import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { glob } from "glob";
 import type { SshDirectoryListing } from "../../contracts/ssh";
+import { describeSshFailure, NODE_MISSING } from "./ssh-errors";
 
 const execFileAsync = promisify(execFile);
 const aliasPattern = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/;
@@ -68,12 +69,14 @@ export async function browseSshDirectory(
     console.log(JSON.stringify({path:dir,home,parent:dir==='/'?null:p.dirname(dir),directories:names.slice(0,500),truncated:names.length>500}));`;
   const program = Buffer.from(code).toString("base64");
   const encodedPath = Buffer.from(directory).toString("base64");
-  const command = `node=$(command -v node || true); if [ -z "$node" ]; then node="$HOME/.local/share/pi-node/current/bin/node"; fi; exec "$node" -e 'eval(Buffer.from("${program}","base64").toString())' '${encodedPath}'`;
+  const command = `node=$(command -v node || true); if [ -z "$node" ]; then node="$HOME/.local/share/pi-node/current/bin/node"; fi; [ -x "$node" ] || { echo ${NODE_MISSING} >&2; exit 127; }; exec "$node" -e 'eval(Buffer.from("${program}","base64").toString())' '${encodedPath}'`;
   const { stdout } = await execFileAsync(
     "ssh",
     ["-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=12", host, command],
     { windowsHide: true, timeout: 20000, maxBuffer: 1024 * 1024 },
-  );
+  ).catch((error: unknown) => {
+    throw new Error(describeSshFailure(host, error));
+  });
   const value: unknown = JSON.parse(stdout.trim());
   const data = value as SshDirectoryListing;
   if (

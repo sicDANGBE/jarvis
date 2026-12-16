@@ -243,6 +243,7 @@ export interface DesktopIpcCapabilities {
   readonly appFeatures: () => AppFeatures;
   readonly desktopTools: () => Promise<readonly DesktopToolStatus[]>;
   /** Asks the user for their office suite's program (issue #30); null when cancelled. */
+  readonly chooseSandboxFolder: (window: BrowserWindow) => Promise<string | null>;
   readonly chooseOfficeProgram: (window: BrowserWindow) => Promise<string | null>;
   readonly sandboxStatus: () => SandboxStatus;
   /** The embedded draw.io editor (issue #29). */
@@ -599,6 +600,9 @@ export function registerDesktopIpc({
     windows.windowForSender(event.sender);
     return capabilities.sandboxStatus();
   });
+  ipcMain.handle(desktopIpc.chooseSandboxFolder, (event) =>
+    capabilities.chooseSandboxFolder(windows.windowForSender(event.sender)),
+  );
   ipcMain.handle(desktopIpc.chooseOfficeProgram, (event) => {
     const window = windows.windowForSender(event.sender);
     return capabilities.chooseOfficeProgram(window);

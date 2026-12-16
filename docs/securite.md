@@ -350,6 +350,12 @@ embarqué dans l'AppImage. Il ne demande aucun privilège ni aucune installation
   avec un message clair et une entrée au journal d'audit, si le poste ne peut pas l'isoler ;
   `preferred` (défaut en développement) avertit puis exécute sans isolement ; `off` désactive.
   `sandbox.readPaths` et `sandbox.writePaths` ajoutent des dossiers.
+- **Dossiers ouverts par l'utilisateur** : Réglages › Application › « Dossiers accessibles à
+  l'agent » en ajoute un par un, en lecture seule par défaut (réglages administrés du même nom).
+  Un dossier d'identifiants (`~/.ssh`, `~/.gnupg`, `~/.config`, trousseaux, profils de navigateur…)
+  ou un dossier qui en contient un, comme `$HOME`, est refusé au choix puis de nouveau à l'usage.
+- Quand une commande échoue faute de droits, un texte ajouté à sa sortie dit à l'agent que le
+  refus peut venir du bac à sable et où l'utilisateur peut ouvrir un dossier.
 - Paramètres › Application affiche la couche active : « Standard (Landlock) », « Sans réseau
   (noyau ancien) » ou indisponible.
 

@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
-import { existsSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { request } from "node:http";
 import { join } from "node:path";
 
@@ -7,6 +8,7 @@ import { expect, test } from "@playwright/test";
 
 import { DEFAULT_NETWORK_POLICY, NetworkGateway } from "../../electron/jarvis/network-gateway";
 import {
+  exposesPrivateFolder,
   mcpLaunchPaths,
   sandboxArgv,
   sandboxPolicy,
@@ -128,6 +130,20 @@ test("the proxy lets an intranet host through, and tells the user too", async ()
   } finally {
     proxy.stop();
   }
+});
+
+test("a folder that holds credentials is never opened to the agent", () => {
+  const home = mkdtempSync(join(tmpdir(), "jarvis-home-"));
+  for (const name of [".ssh", "projets/api", ".config/Jarvis"])
+    mkdirSync(join(home, name), { recursive: true });
+  symlinkSync(join(home, ".ssh"), join(home, "projets", "cles"));
+  const exposes = (path: string) =>
+    exposesPrivateFolder(path, { home, userData: join(home, ".config", "Jarvis") });
+  expect(exposes(join(home, "projets", "api"))).toBe(false);
+  expect(exposes("/srv/outils")).toBe(false);
+  for (const path of ["/", home, join(home, ".ssh"), join(home, ".config", "Jarvis", "agent")])
+    expect(exposes(path), path).toBe(true);
+  expect(exposes(join(home, "projets", "cles"))).toBe(true);
 });
 
 const launcher = join(__dirname, "../../../../native/jarvis-sandbox/target/release/jarvis-sandbox");

@@ -158,6 +158,14 @@
           "$ref": "#/$defs/stringListSetting",
           "description": "Dossiers de paquets proposés en plus de ceux livrés avec Jarvis (chemins absolus, par exemple un partage monté). Défaut de Jarvis : vide."
         },
+        "sandbox.readPaths": {
+          "$ref": "#/$defs/stringListSetting",
+          "description": "Dossiers que les commandes de l'agent lisent, en plus de celui de la discussion (chemins absolus). Défaut de Jarvis : vide. Les dossiers qui contiennent des identifiants sont ignorés."
+        },
+        "sandbox.writePaths": {
+          "$ref": "#/$defs/stringListSetting",
+          "description": "Dossiers que les commandes de l'agent lisent et modifient (chemins absolus). Défaut de Jarvis : vide. Les dossiers qui contiennent des identifiants sont ignorés."
+        },
         "traces.internet.upload": {
           "$ref": "#/$defs/booleanSetting",
           "description": "Envoi des traces Internet au serveur de traces (traces.url). Défaut de Jarvis : false. Sans envoi réussi depuis 48 h, Internet est coupé."

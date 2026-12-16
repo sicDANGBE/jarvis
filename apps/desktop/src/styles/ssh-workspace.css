@@ -22,6 +22,7 @@
   font-size: calc(20px * var(--ui-scale));
 }
 .ssh-workspace-dialog p {
+  overflow-wrap: anywhere;
   font-size: calc(13px * var(--ui-scale));
   line-height: 1.55;
   opacity: 0.75;

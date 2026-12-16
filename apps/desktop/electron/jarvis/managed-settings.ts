@@ -32,6 +32,10 @@ export const SETTING_DEFINITIONS = {
   "network.hosts": { type: "string-list", jarvisDefault: [] },
   /** Dossiers de paquets proposés en plus de ceux livrés avec Jarvis (issue #74). */
   "packages.catalogs": { type: "string-list", jarvisDefault: [] },
+  /** Dossiers que les commandes de l'agent lisent, en plus de celui de la discussion (#55). */
+  "sandbox.readPaths": { type: "string-list", jarvisDefault: [] },
+  /** Dossiers que les commandes de l'agent lisent et modifient. */
+  "sandbox.writePaths": { type: "string-list", jarvisDefault: [] },
   /** Envoi des traces des requêtes Internet au serveur de traces (D16). */
   "traces.internet.upload": { type: "boolean", jarvisDefault: false },
   /** Programme de la suite bureautique (issue #30) ; vide : détection sur le poste. */
@@ -57,7 +61,7 @@ const DEFINITIONS: Readonly<Record<SettingKey, SettingDefinition>> = SETTING_DEF
 
 export function isValidSettingValue(key: SettingKey, value: unknown): value is SettingValue {
   if (key === "network.hosts") return Array.isArray(value) && value.every(isHostPattern);
-  if (key === "packages.catalogs") {
+  if (key === "packages.catalogs" || key.startsWith("sandbox.")) {
     return Array.isArray(value) && value.every((entry) => isAbsolute(String(entry)));
   }
   switch (DEFINITIONS[key].type) {

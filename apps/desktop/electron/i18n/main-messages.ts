@@ -176,6 +176,22 @@ const en = {
   "office.unavailable":
     "No office suite is available: install LibreOffice, or choose your suite's program in Settings › Application.",
   "office.failed": "The office suite could not convert {path}.",
+  "sandbox.refused":
+    "[Jarvis] Commands run in a sandbox: only the thread's folder, the temporary folder and the folders the user opened are reachable. If another folder is needed, tell the user to add it in Settings › Application › Folders the agent can reach.",
+  "sandbox.chooseFolder": "Choose a folder the agent can reach",
+  "sandbox.privateFolder":
+    "{path} holds or contains private data (keys, passwords, browser profiles). Choose a more specific folder.",
+  "ssh.nodeMissing":
+    "Node.js is missing on {host}. The connection works, but Jarvis needs Node.js 22.19 or later and Pi on the remote computer.",
+  "ssh.piMissing":
+    "Pi is missing on {host}. Install it there: npm install -g @earendil-works/pi-coding-agent",
+  "ssh.denied": "{host} refuses the connection. Check your SSH key, and that ssh-agent has it.",
+  "ssh.hostKey":
+    "The identity of {host} is not known or has changed. Connect once from a terminal to check it.",
+  "ssh.unreachable": "{host} is unreachable. Check its address and your network.",
+  "ssh.missing": "The ssh program is missing on this computer.",
+  "ssh.folder": "This folder does not exist or cannot be read on {host}.",
+  "ssh.failed": "{host} answered with an error: {detail}",
   "office.choose": "Choose your office suite's program (soffice)",
   "office.notExecutable": "{path} is not a program that can be run.",
   "tool.label.drawioExport": "Export diagram",
@@ -406,6 +422,23 @@ const fr: Record<MainMessageKey, string> = {
   "office.unavailable":
     "Aucune suite bureautique n'est disponible : installez LibreOffice, ou choisissez le programme de votre suite dans Paramètres › Application.",
   "office.failed": "La suite bureautique n'a pas pu convertir {path}.",
+  "sandbox.refused":
+    "[Jarvis] Les commandes tournent dans un bac à sable : seuls le dossier de la discussion, le dossier temporaire et les dossiers ouverts par l'utilisateur sont accessibles. S'il faut un autre dossier, dis à l'utilisateur de l'ajouter dans Réglages › Application › Dossiers accessibles à l'agent.",
+  "sandbox.chooseFolder": "Choisissez un dossier accessible à l'agent",
+  "sandbox.privateFolder":
+    "{path} contient des données privées (clés, mots de passe, profils de navigateur). Choisissez un dossier plus précis.",
+  "ssh.nodeMissing":
+    "Node.js est absent de {host}. La connexion fonctionne, mais Jarvis a besoin de Node.js 22.19 ou plus récent et de Pi sur la machine distante.",
+  "ssh.piMissing":
+    "Pi est absent de {host}. Installez-le sur cette machine : npm install -g @earendil-works/pi-coding-agent",
+  "ssh.denied":
+    "{host} refuse la connexion. Vérifiez votre clé SSH, et qu'elle est chargée dans ssh-agent.",
+  "ssh.hostKey":
+    "L'identité de {host} est inconnue ou a changé. Connectez-vous une fois depuis un terminal pour la vérifier.",
+  "ssh.unreachable": "{host} est injoignable. Vérifiez son adresse et votre réseau.",
+  "ssh.missing": "Le programme ssh est absent de ce poste.",
+  "ssh.folder": "Ce dossier n'existe pas ou n'est pas lisible sur {host}.",
+  "ssh.failed": "{host} a répondu par une erreur : {detail}",
   "office.choose": "Choisissez le programme de votre suite bureautique (soffice)",
   "office.notExecutable": "{path} n'est pas un programme exécutable.",
   "tool.label.drawioExport": "Exporter le diagramme",

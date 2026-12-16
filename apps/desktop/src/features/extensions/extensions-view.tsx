@@ -7,6 +7,7 @@ import { useTranslation, type Translate } from "../../i18n";
 import { ExtensionIcon } from "../../ui/icons";
 import { SettingsGroup, SettingsRow } from "../settings/settings-utils";
 import {
+  extensionCopy,
   extensionGroupLabel,
   isPiAddonExtension,
   isJarvisBuiltinExtension,
@@ -91,6 +92,7 @@ function ExtensionDetail({
   readonly selected: RuntimeExtensionRecord;
 }) {
   const { t } = useTranslation();
+  const copy = extensionCopy(selected, t);
   const hasFolder = isFolderExtension(selected);
   const compatibilityRecords = commandCompatibility
     .filter((record) => record.extensionPath === selected.path)
@@ -112,7 +114,7 @@ function ExtensionDetail({
       enabled={selected.enabled}
       icon={<ExtensionIcon />}
       subtitle={selected.sourceInfo.source}
-      title={selected.displayName}
+      title={copy.title}
       onBack={() => onSelect(undefined)}
       onToggle={
         onToggleExtension && isToggleableExtension(selected)
@@ -120,9 +122,7 @@ function ExtensionDetail({
           : undefined
       }
     >
-      {selected.description ? (
-        <p className="resource-detail__description">{selected.description}</p>
-      ) : null}
+      {copy.description ? <p className="resource-detail__description">{copy.description}</p> : null}
       <SettingsGroup>
         <SettingsRow
           title={t("extensions.source")}
@@ -174,7 +174,7 @@ function groupExtensions(
       .filter((extension) => extensionGroupLabel(extension) === label)
       .map((extension) => ({
         id: extension.path,
-        title: extension.displayName,
+        title: extensionCopy(extension, t).title,
         description: describeExtension(extension, t),
         enabled: extension.enabled,
         onToggle:
@@ -187,7 +187,8 @@ function groupExtensions(
 
 /** One line for the list: the extension's own description, else what it contributes. */
 function describeExtension(extension: RuntimeExtensionRecord, t: Translate): string {
-  if (extension.description) return extension.description;
+  const { description } = extensionCopy(extension, t);
+  if (description) return description;
   const counts = [
     [extension.tools.length, "extensions.count.tools"],
     [extension.commands.length, "extensions.count.commands"],
