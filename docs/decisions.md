@@ -27,8 +27,13 @@ dans le code et ce qui reste à préciser. L'état actuel du code est décrit da
 | [D18](#d18--voix-et-reconnaissance-de-texte)                    | Voix et reconnaissance de texte                     | 2026-11-27 |
 | [D19](#d19--identité-visuelle-et-menu-utilisateur)              | Identité visuelle et menu utilisateur               | 2026-11-27 |
 | [D20](#d20--messagerie-et-agenda)                               | Messagerie et agenda                                | 2026-11-27 |
+| [D21](#d21--mode-local-par-défaut)                              | Mode local par défaut                               | 2026-12-16 |
+| [D22](#d22--paquets)                                            | Paquets                                             | 2026-12-16 |
+| [D23](#d23--identité-sobre-et-réglable)                         | Identité sobre et réglable                          | 2026-12-16 |
 
 ## D1 — Source de la configuration
+
+> **Reporté en partie le 2026-12-16** par [D21](#d21--mode-local-par-défaut) : le serveur de configuration viendra plus tard ; en attendant, Jarvis fonctionne sans lui.
 
 **Décision.** La configuration de Jarvis (prompt système, sorties réseau autorisées, modèles,
 paquets, savoirs, options) a deux sources :
@@ -114,6 +119,8 @@ demande de l'utilisateur le justifie (par exemple quand l'agent veut ouvrir un t
 liste des outils concernés (terminal, revue, worktrees, outil `bash` de Pi, SSH).
 
 ## D4 — Configuration propre à Jarvis et initialisation
+
+> **Reporté en partie le 2026-12-16** par [D21](#d21--mode-local-par-défaut) : le dossier propre à Jarvis reste ; l'initialisation depuis un serveur est reportée.
 
 **Décision.** Jarvis est **isolé dans sa propre configuration** : il ne partage plus
 `~/.pi/agent` avec Pi lancé en terminal. Cette configuration doit pouvoir être fournie par le
@@ -393,6 +400,8 @@ un administrateur), la valeur par défaut quand la traçabilité est activée.
 
 ## D13 — Administration et catalogue d'outils
 
+> **Complété le 2026-12-16** par [D21](#d21--mode-local-par-défaut) (sans serveur, l'utilisateur du poste administre son Jarvis) et [D22](#d22--paquets) (paquets).
+
 **Décision.**
 
 - Le serveur **valide la liste des outils** disponibles et peut en **proposer** d'autres.
@@ -461,6 +470,8 @@ locale de développement aussi.
 **À préciser.** La liste des réglages de la première version.
 
 ## D16 — Accès Internet et traces des requêtes
+
+> **Complété le 2026-12-16** par [D21](#d21--mode-local-par-défaut) : sans agence, l'utilisateur autorise lui-même Internet, en entier ou site par site.
 
 **Décision.**
 
@@ -547,6 +558,8 @@ signalé par la passerelle réseau.
 
 ## D19 — Identité visuelle et menu utilisateur
 
+> **Remplacé en partie le 2026-12-16** par [D23](#d23--identité-sobre-et-réglable) pour les couleurs, la typographie et la mise en page ; le menu utilisateur reste.
+
 **Décision.**
 
 - Visuel **plus rond, plus chaleureux, moins austère**, sur le modèle de Gemini : angles arrondis,
@@ -611,3 +624,54 @@ dossiers, messages, événements, contacts) : l'interface et les outils de l'age
 que du modèle commun.
 
 **À préciser.** L'ordre de prise en charge au-delà d'IMAP/SMTP/CalDAV.
+
+## D21 — Mode local par défaut
+
+**Décision.** Jarvis fonctionne **sans aucun serveur de l'agence**. Le mode se déduit de la
+configuration : sans fournisseur d'identité (`auth`), Jarvis est en **mode local** ; avec, il est en
+**mode administré**. Le code du mode administré est conservé pour plus tard, inactif.
+
+**Conséquences**
+
+- En mode local, l'utilisateur est celui de la session du poste. Il **administre son Jarvis** :
+  toutes les pages de réglages lui sont ouvertes, et aucun rôle n'est affiché.
+- **Réseau** : l'intranet reste le défaut. Au premier lancement, Jarvis le dit et propose d'autoriser
+  Internet ; l'utilisateur peut aussi autoriser un site à la fois, depuis l'avertissement ou depuis
+  Réglages > Réseau. Chaque accès reste signalé. Une agence peut toujours imposer ses choix.
+- **Fournisseurs** : seuls ceux qui sont configurés apparaissent, avec les modèles que l'utilisateur
+  a choisi d'afficher.
+- L'AppImage est **autonome** : elle s'installe et démarre sans Internet, sans Node.js ni Pi sur le
+  poste. Les polices, l'éditeur de diagrammes et l'agent y sont embarqués.
+- Sont **reportés** : l'initialisation depuis un serveur (#6), les profils distribués par l'agence
+  (#33) et la partie serveur de #34 et #35.
+
+## D22 — Paquets
+
+**Décision.** Le socle reste minimal ; le reste s'ajoute **à la carte, par paquets**, dans l'esprit
+de Node-RED. Pi ne charge que ce que l'utilisateur a installé et activé.
+
+**Conséquences**
+
+- Le format est celui de **Pi** (clé `pi` de `package.json` : extensions, compétences, prompts,
+  thèmes), complété par une clé `jarvis` facultative pour ce que l'écran affiche : nom, description,
+  catégorie, accès demandés. Un paquet Pi ordinaire reste installable.
+- Un paquet vient d'un **dossier ou d'une archive du poste** (sans réseau), d'un dépôt Git ou de npm.
+  Les accès réseau passent par la passerelle et sont signalés.
+- Avant l'installation, l'écran montre ce que le paquet contient et ce qu'il demande. Un paquet
+  exécute du code avec les droits de l'utilisateur : Jarvis le dit, il ne promet pas d'isolation.
+- Une **bibliothèque de paquets** sera fournie plus tard ; c'est un fichier d'index, local ou
+  servi par l'intranet.
+
+## D23 — Identité sobre et réglable
+
+**Décision.** L'interface est sobre, avec un soin visible dans la typographie et les détails. Les
+réglages d'apparence appartiennent à l'utilisateur.
+
+**Conséquences**
+
+- Identité par défaut **Sapin** : neutres très légèrement teintés, un seul accent vert, police Geist
+  embarquée, une seule barre de titre, sessions sur une ligne, conversation en colonne.
+- Sont réglables : couleur d'accent, teinte du fond, thème clair ou sombre, tailles de l'interface,
+  des discussions et du code, polices, densité, largeur, niveau de détail, animations.
+- Des **préréglages** appliquent un ensemble cohérent ; un préréglage s'exporte et s'importe.
+- Le contraste du texte et de l'accent est corrigé automatiquement pour rester lisible.

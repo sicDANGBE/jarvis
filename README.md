@@ -1,7 +1,7 @@
 # Jarvis
 
-Assistant IA de bureau pour les collaborateurs de l'agence, basé sur l'agent
-[Pi](https://pi.dev). Une fenêtre de conversation simple, sans terminal, avec l'historique des
+Assistant IA de bureau basé sur l'agent [Pi](https://pi.dev). Il fonctionne seul sur le poste, sans
+serveur : vous choisissez vos fournisseurs de modèles et ce que Jarvis peut joindre. Une fenêtre de conversation simple, sans terminal, avec l'historique des
 échanges, des paramètres accessibles et des capacités métier (documents, mail, diagrammes,
 tâches planifiées).
 
@@ -35,17 +35,17 @@ sudo apparmor_parser -r /etc/apparmor.d/jarvis
 
 ## Fonctionnalités
 
-| Domaine                                                                                 | État        |
-| --------------------------------------------------------------------------------------- | ----------- |
-| Conversations en cours et passées, paramètres, fournisseurs de modèles                  | ✅          |
-| Espaces de travail distants via SSH                                                     | ✅          |
-| Tâches planifiées (application ouverte)                                                 | ✅          |
-| Passerelle réseau : intranet par défaut, chaque accès réseau signalé                    | ✅          |
-| Configuration et prompt système centralisés et signés                                   | 🧱 socle    |
-| Coffre de secrets (trousseau système)                                                   | 🧱 socle    |
-| Daemon utilisateur (tâches même application fermée), démarrage à l'ouverture de session | 🧱 socle    |
-| Connexion OIDC, carte à puce (PKCS#11)                                                  | 📐 spécifié |
-| Documents LibreOffice, mail, diagrammes, Jira, mémoire, plugins et savoirs              | 📐 spécifié |
+| Domaine                                                                                      | État        |
+| -------------------------------------------------------------------------------------------- | ----------- |
+| Conversations en cours et passées, paramètres, fournisseurs de modèles                       | ✅          |
+| Espaces de travail distants via SSH                                                          | ✅          |
+| Tâches planifiées (application ouverte)                                                      | ✅          |
+| Passerelle réseau : intranet par défaut, Internet autorisé par l'utilisateur, accès signalés | ✅          |
+| Configuration et prompt système centralisés et signés                                        | 🧱 socle    |
+| Coffre de secrets (trousseau système)                                                        | 🧱 socle    |
+| Daemon utilisateur (tâches même application fermée), démarrage à l'ouverture de session      | 🧱 socle    |
+| Connexion OIDC, carte à puce (PKCS#11)                                                       | 📐 spécifié |
+| Documents LibreOffice, mail, diagrammes, Jira, mémoire, plugins et savoirs                   | 📐 spécifié |
 
 La documentation complète (architecture, fonctionnalités, sécurité, exploitation, spécification,
 glossaire) est dans [`docs/`](docs/README.md).

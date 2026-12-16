@@ -29,8 +29,9 @@ rester.
   dépendance qui en envoie doit être désactivée ou retirée.
 - **Intranet par défaut.** Toute connexion réseau du process main et de Chromium passe par la
   passerelle réseau (`apps/desktop/electron/jarvis/network-gateway.ts`) : seuls les hôtes de
-  l'intranet (adresses privées, boucle locale) et ceux autorisés par la configuration de l'agence
-  sont joignables. Les accès Internet seront configurés plus tard, au cas par cas.
+  l'intranet (adresses privées, boucle locale) et ceux autorisés par l'utilisateur ou par la
+  configuration de l'agence sont joignables. L'utilisateur ouvre Internet en connaissance de cause,
+  en entier ou site par site (décision D21).
 - **L'utilisateur est averti à chaque tentative d'accès réseau** (autorisée ou bloquée). Ne jamais
   ajouter d'appel réseau silencieux ni de contournement de la passerelle.
 - Jamais de secret dans le dépôt, les journaux, les transcripts ou le contexte du modèle ; l'agent
@@ -88,8 +89,10 @@ apps/desktop/playwright.config.ts tests/core/<fichier>.spec.ts --trace off`.
   non-techniciens. C'est une application Electron au-dessus de l'agent Pi
   (`@earendil-works/pi-coding-agent`), distribuée en AppImage Linux **autonome** installée sans
   `sudo` ; les cibles macOS et Windows sont conservées.
-- Les modèles sont servis par une passerelle **LiteLLM** ; la configuration vient d'un fichier local
-  en développement (utilisateur simulé `isAdmin: true`) et d'un serveur de l'agence plus tard.
+- Jarvis fonctionne **sans serveur** (mode local, décision D21) : les fournisseurs de modèles sont
+  ceux que l'utilisateur configure. Une passerelle **LiteLLM** et la configuration d'une agence
+  (mode administré) restent possibles ; leur code est conservé, inactif par défaut.
+- L'AppImage est **autonome** : elle s'installe et démarre sans Internet ni Node.js ni Pi.
 
 ## Structure
 

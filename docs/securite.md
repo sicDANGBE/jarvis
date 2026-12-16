@@ -156,6 +156,14 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
 - L'accès à Internet est le réglage administré `network.internet` (issues #41, #42) : désactivé, seuls
   le poste et l'intranet sont joignables ; activé, la passerelle s'ouvre (sauf `deny-all`), chaque
   accès restant signalé.
+- En **mode local** (décision D21, issue #63), l'utilisateur décide : au premier lancement, la page
+  d'accueil propose de rester sur le réseau local ou d'autoriser Internet. `network.hosts` autorise
+  des sites un par un, depuis l'avertissement d'un accès bloqué ou depuis Réglages > Réseau. Les
+  deux réglages peuvent être imposés ou verrouillés par une agence ; `deny-all` l'emporte toujours.
+- Un retrait d'autorisation **ferme les connexions déjà ouvertes** du process main vers les hôtes qui
+  ne sont plus permis.
+- Le correcteur orthographique de Chromium, qui télécharge ses dictionnaires chez Google hors de la
+  passerelle, est désactivé. Le test `local-mode.spec.ts` vérifie qu'un démarrage ne contacte rien.
 - **Internet actif ⇒ chaque tentative vers une adresse Internet est tracée** dans
   `~/.config/Jarvis/traces/internet.jsonl` : date, origine, hôte, adresse, port, décision, raison ;
   **jamais le contenu**. Rétention **48 heures** (purge au démarrage et à chaque envoi).
@@ -575,7 +583,7 @@ user namespaces sont restreints. Son installation demande root, une fois par pos
 ## Sessions administrateur — ✅ (issue #32, décision D13)
 
 Le rôle vient de l'identité : rôle Keycloak (`auth.providers[].adminRole`, `jarvis-admin` par
-défaut) avec OIDC, administrateur simulé en développement sans fournisseur (D1). Sont réservés aux
+défaut) avec OIDC, l'utilisateur du poste en mode local, sans fournisseur d'identité (D21). Sont réservés aux
 administrateurs :
 
 | Option                                                              | Interface                                         | Process main (refus)                                                                           |
@@ -614,7 +622,7 @@ seulement).
   fournisseur ; une session expirée ou révoquée ramène à l'écran de connexion ;
 - l'interface ne reçoit que l'état de connexion et l'utilisateur (nom, rôles), jamais un jeton.
 
-Sans `auth`, une version de développement simule un administrateur (décision D1).
+Sans `auth`, Jarvis est en mode local : l'utilisateur du poste est son administrateur (décision D21).
 
 **Appels de l'agent vers l'agence (issue #18).** L'extension cachée `jarvis-request-auth`
 ([`request-auth.ts`](../apps/desktop/electron/jarvis/request-auth.ts)) ajoute, à chaque requête de
