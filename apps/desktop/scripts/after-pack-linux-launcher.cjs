@@ -23,6 +23,31 @@ for arg do
   [ "$arg" = "--jarvis-desktop-entry" ] || set -- "$@" "$arg"
 done
 
+# AppRun répète des dossiers dans XDG_DATA_DIRS, et en ajoute des vides et des relatifs. Avec cette
+# liste, environ 2 démarrages sur 100 plantaient (mémoire corrompue pendant la lecture des polices,
+# dans un thread de Pango). On ne garde que les dossiers absolus du poste, une fois chacun.
+data_dirs=""
+old_ifs=$IFS
+IFS=:
+set -f
+for dir in \${XDG_DATA_DIRS:-}; do
+  dir=\${dir%/}
+  case "$dir" in
+    "$HERE"/*) continue ;;
+    /*) ;;
+    *) continue ;;
+  esac
+  case ":$data_dirs:" in
+    *":$dir:"*) ;;
+    *) data_dirs="\${data_dirs:+$data_dirs:}$dir" ;;
+  esac
+done
+set +f
+IFS=$old_ifs
+export XDG_DATA_DIRS="\${data_dirs:-/usr/local/share:/usr/share}"
+# Dossier que l'AppImage ne contient pas.
+case "\${GSETTINGS_SCHEMA_DIR:-}" in "$HERE"/*) unset GSETTINGS_SCHEMA_DIR ;; esac
+
 sandbox_usable() {
   # 1. user namespaces disponibles -> sandbox namespaces de Chromium
   if [ "$(cat /proc/sys/kernel/apparmor_restrict_unprivileged_userns 2>/dev/null)" != "1" ] \\
