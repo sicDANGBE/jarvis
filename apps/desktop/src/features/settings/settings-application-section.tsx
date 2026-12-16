@@ -130,6 +130,7 @@ export function SettingsApplicationSection({
     (setting) =>
       !setting.key.startsWith("network.") &&
       !setting.key.startsWith("sandbox.") &&
+      setting.key !== "packages.catalogs" &&
       (setting.key !== "traces.internet.upload" || setting.source === "agency"),
   );
   const oidcUser = auth?.user?.source === "oidc" ? auth.user : undefined;

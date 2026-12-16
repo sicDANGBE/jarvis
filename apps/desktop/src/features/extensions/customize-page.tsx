@@ -1,4 +1,4 @@
-import { useTranslation } from "../../i18n";
+import { useTranslation, type Translate } from "../../i18n";
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type {
   RuntimeExtensionRecord,
@@ -10,7 +10,7 @@ import type {
   WorkspaceRecord,
 } from "../../../contracts/desktop-state";
 import { RefreshIcon, SearchIcon } from "../../ui/icons";
-import { extensionScopeLabel } from "./extension-display";
+import { extensionCopy, extensionScopeLabel } from "./extension-display";
 import { ExtensionsTab } from "./extensions-view";
 import { SkillsTab } from "./skills-view";
 
@@ -83,9 +83,9 @@ export function CustomizePage({
   const filteredExtensions = useMemo(
     () =>
       extensions.filter((extension) =>
-        matchesQuery(extensionSearchText(extension), normalizedQuery),
+        matchesQuery(extensionSearchText(extension, t), normalizedQuery),
       ),
-    [extensions, normalizedQuery],
+    [extensions, normalizedQuery, t],
   );
 
   const searchLabel =
@@ -257,8 +257,11 @@ function skillSearchText(skill: RuntimeSkillRecord): string {
   return [skill.name, skill.description, skill.source, skill.slashCommand].join(" ").toLowerCase();
 }
 
-function extensionSearchText(extension: RuntimeExtensionRecord): string {
+function extensionSearchText(extension: RuntimeExtensionRecord, t: Translate): string {
+  const copy = extensionCopy(extension, t);
   return [
+    copy.title,
+    copy.description ?? "",
     extension.displayName,
     extension.description ?? "",
     extension.path,
