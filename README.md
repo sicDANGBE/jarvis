@@ -21,6 +21,13 @@ commande `~/.local/bin/jarvis`. Relancez-le pour mettre à jour ; pour désinsta
 curl -fsSL https://raw.githubusercontent.com/sicDANGBE/jarvis/main/scripts/install.sh | sh -s -- --uninstall
 ```
 
+Sur un poste sans Internet, copiez l'AppImage, `SHA256SUMS.txt` (onglet **Releases**) et
+[`install.sh`](scripts/install.sh), puis lancez :
+
+```bash
+sh install.sh --file jarvis-<version>-x86_64.AppImage
+```
+
 Il n'est pas nécessaire d'installer Pi : l'application embarque l'agent. L'AppImage reste aussi
 téléchargeable directement depuis l'onglet **Releases**.
 

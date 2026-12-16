@@ -5,7 +5,11 @@
 #
 # Options (après « sh -s -- » quand le script est lu depuis curl) :
 #   --channel stable|nightly   canal à installer (défaut : dernière version stable, sinon nightly)
+#   --file <AppImage>          installe un fichier déjà téléchargé, sans aucun accès réseau
 #   --uninstall                retire Jarvis (les données de ~/.config/Jarvis sont conservées)
+#
+# Sans Internet : copiez sur le poste ce script et l'AppImage (et SHA256SUMS.txt, vérifié s'il est à
+# côté), puis : sh install.sh --file jarvis-<version>-x86_64.AppImage
 #
 # Le script télécharge l'AppImage de la release GitHub, vérifie son empreinte SHA-256, puis
 # l'extrait dans ~/.local/share/jarvis/app. L'extraction évite de dépendre de FUSE (libfuse2),
@@ -23,12 +27,15 @@ ICON_ROOT="$DATA_HOME/icons/hicolor"
 
 channel=""
 action="install"
+local_file=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --channel) channel="${2:-}"; shift 2 ;;
     --channel=*) channel="${1#--channel=}"; shift ;;
+    --file) local_file="${2:-}"; [ -n "$local_file" ] || { echo "jarvis : --file attend un fichier" >&2; exit 2; }; shift 2 ;;
+    --file=*) local_file="${1#--file=}"; shift ;;
     --uninstall) action="uninstall"; shift ;;
-    -h | --help) sed -n '2,13p' "$0" 2>/dev/null || true; exit 0 ;;
+    -h | --help) sed -n '2,18p' "$0" 2>/dev/null || true; exit 0 ;;
     *) echo "jarvis : option inconnue : $1" >&2; exit 2 ;;
   esac
 done
@@ -58,33 +65,40 @@ fi
 
 [ "$(uname -s)" = "Linux" ] || fail "ce script installe la version Linux uniquement."
 [ "$(uname -m)" = "x86_64" ] || fail "seule l'architecture x86_64 est publiée."
-for tool in curl sha256sum; do
+tools="sha256sum"
+[ -n "$local_file" ] || tools="curl sha256sum"
+for tool in $tools; do
   command -v "$tool" >/dev/null 2>&1 || fail "outil manquant : $tool"
 done
 
-# Récupère une release : la dernière stable, ou la pré-release « nightly ».
-release_json() {
-  curl -fsSL -H "Accept: application/vnd.github+json" "$1" 2>/dev/null
-}
-case "$channel" in
-  stable) json=$(release_json "$API/latest") || fail "aucune version stable publiée." ;;
-  nightly) json=$(release_json "$API/tags/nightly") || fail "aucune version nightly publiée." ;;
-  "")
-    json=$(release_json "$API/latest") || json=$(release_json "$API/tags/nightly") ||
-      fail "aucune release trouvée sur https://github.com/$REPO/releases"
-    ;;
-  *) fail "canal inconnu : $channel (stable ou nightly)" ;;
-esac
+if [ -n "$local_file" ]; then
+  [ -f "$local_file" ] || fail "fichier introuvable : $local_file"
+  appimage_name=$(basename "$local_file")
+else
+  # Récupère une release : la dernière stable, ou la pré-release « nightly ».
+  release_json() {
+    curl -fsSL -H "Accept: application/vnd.github+json" "$1" 2>/dev/null
+  }
+  case "$channel" in
+    stable) json=$(release_json "$API/latest") || fail "aucune version stable publiée." ;;
+    nightly) json=$(release_json "$API/tags/nightly") || fail "aucune version nightly publiée." ;;
+    "")
+      json=$(release_json "$API/latest") || json=$(release_json "$API/tags/nightly") ||
+        fail "aucune release trouvée sur https://github.com/$REPO/releases"
+      ;;
+    *) fail "canal inconnu : $channel (stable ou nightly)" ;;
+  esac
 
-asset_url() {
-  printf '%s\n' "$json" | tr ',' '\n' | sed -n 's/.*"browser_download_url" *: *"\([^"]*\)".*/\1/p' |
-    grep -E "$1" | head -n 1
-}
-appimage_url=$(asset_url '/jarvis-[^/]*-x86_64\.AppImage$')
-sums_url=$(asset_url '/SHA256SUMS\.txt$')
-[ -n "$appimage_url" ] || fail "aucune AppImage x86_64 dans cette release."
-[ -n "$sums_url" ] || fail "SHA256SUMS.txt absent de cette release."
-appimage_name=${appimage_url##*/}
+  asset_url() {
+    printf '%s\n' "$json" | tr ',' '\n' | sed -n 's/.*"browser_download_url" *: *"\([^"]*\)".*/\1/p' |
+      grep -E "$1" | head -n 1
+  }
+  appimage_url=$(asset_url '/jarvis-[^/]*-x86_64\.AppImage$')
+  sums_url=$(asset_url '/SHA256SUMS\.txt$')
+  [ -n "$appimage_url" ] || fail "aucune AppImage x86_64 dans cette release."
+  [ -n "$sums_url" ] || fail "SHA256SUMS.txt absent de cette release."
+  appimage_name=${appimage_url##*/}
+fi
 version=$(printf '%s' "$appimage_name" | sed 's/^jarvis-\(.*\)-x86_64\.AppImage$/\1/')
 
 if [ -f "$INSTALL_DIR/version" ] && [ "$(cat "$INSTALL_DIR/version")" = "$version" ] &&
@@ -97,15 +111,25 @@ mkdir -p "$INSTALL_DIR"
 work=$(mktemp -d "$INSTALL_DIR/.install.XXXXXX")
 trap 'rm -rf "$work"' EXIT INT TERM
 
-say "téléchargement de $appimage_name…"
-curl -fL --progress-bar -o "$work/$appimage_name" "$appimage_url"
-curl -fsSL -o "$work/SHA256SUMS.txt" "$sums_url"
+if [ -n "$local_file" ]; then
+  cp "$local_file" "$work/$appimage_name"
+  sums="$(dirname "$local_file")/SHA256SUMS.txt"
+else
+  sums="$work/SHA256SUMS.txt"
+  say "téléchargement de $appimage_name…"
+  curl -fL --progress-bar -o "$work/$appimage_name" "$appimage_url"
+  curl -fsSL -o "$sums" "$sums_url"
+fi
 
-expected=$(grep -E "[ */]$appimage_name\$" "$work/SHA256SUMS.txt" | awk '{print $1}' | head -n 1)
-[ -n "$expected" ] || fail "empreinte de $appimage_name absente de SHA256SUMS.txt."
-actual=$(sha256sum "$work/$appimage_name" | awk '{print $1}')
-[ "$expected" = "$actual" ] || fail "empreinte SHA-256 incorrecte : téléchargement corrompu."
-say "empreinte SHA-256 vérifiée."
+if [ -f "$sums" ]; then
+  expected=$(grep -E "[ */]$appimage_name\$" "$sums" | awk '{print $1}' | head -n 1)
+  [ -n "$expected" ] || fail "empreinte de $appimage_name absente de SHA256SUMS.txt."
+  actual=$(sha256sum "$work/$appimage_name" | awk '{print $1}')
+  [ "$expected" = "$actual" ] || fail "empreinte SHA-256 incorrecte : fichier corrompu."
+  say "empreinte SHA-256 vérifiée."
+else
+  say "SHA256SUMS.txt absent : empreinte non vérifiée."
+fi
 
 chmod +x "$work/$appimage_name"
 (cd "$work" && "./$appimage_name" --appimage-extract >/dev/null) ||

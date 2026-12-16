@@ -12,6 +12,30 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: readonly ReleaseNote[] = [
   {
+    version: "1.1.0",
+    date: "2026-12-17",
+    items: {
+      fr: [
+        "Jarvis fonctionne seul, sans serveur ni Internet : vous administrez vos réglages.",
+        "Nouvelle interface, plus sobre : une seule barre de titre, sessions sur une ligne, actions de l'agent repliées.",
+        "Réglages › Apparence : couleur, polices, tailles, disposition, préréglages à exporter et importer.",
+        "Réglages › Paquets : activez les fonctions dont vous avez besoin, ajoutez les vôtres.",
+        "Seuls les modèles de vos fournisseurs apparaissent, et vous choisissez lesquels.",
+        "Réglages › Réseau : Internet en entier, ou site par site.",
+        "Utilisation par jour, modèle et projet, avec une alerte au seuil de votre choix.",
+      ],
+      en: [
+        "Jarvis runs on its own, without a server or the Internet: you administer its settings.",
+        "New, quieter interface: a single title bar, one-line threads, the agent's actions folded.",
+        "Settings › Appearance: colour, fonts, sizes, layout, presets to export and import.",
+        "Settings › Packages: turn on the functions you need, add your own.",
+        "Only your providers' models show, and you choose which ones.",
+        "Settings › Network: the whole Internet, or one site at a time.",
+        "Usage per day, model and project, with an alert at the threshold you choose.",
+      ],
+    },
+  },
+  {
     version: "1.0.6",
     date: "2026-11-29",
     items: {

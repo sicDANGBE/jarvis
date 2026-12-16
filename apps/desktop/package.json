@@ -1,7 +1,7 @@
 {
   "name": "@jarvis/desktop",
   "private": true,
-  "version": "1.0.6",
+  "version": "1.1.0",
   "author": "sicDANGBE",
   "license": "MIT",
   "description": "Jarvis — assistant IA de bureau",
