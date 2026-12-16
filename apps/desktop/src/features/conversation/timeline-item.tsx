@@ -8,6 +8,7 @@ import type {
   DisplayTimelineItem,
   TimelineActivity,
   TimelineToolCall,
+  TimelineToolGroup,
   TimelineSummary,
   TimelineTurnMarker,
   TimelineWorkingIndicator,
@@ -40,6 +41,7 @@ import {
   SparkIcon,
   TerminalIcon,
 } from "../../ui/icons";
+import { useActiveTheme } from "../../ui/active-theme";
 import { extensionToLanguage } from "../../ui/syntax-highlight";
 
 export function TimelineItem({
@@ -97,7 +99,16 @@ export function TimelineItem({
       return (
         <TimelineToolCallItem
           item={item}
-          expanded={expandedToolCallIds?.has(item.callId) ?? false}
+          toggled={expandedToolCallIds?.has(item.callId) ?? false}
+          onToggle={onToggleToolCall}
+          onViewFileInDiff={onViewFileInDiff}
+        />
+      );
+    case "tool-group":
+      return (
+        <TimelineToolGroupItem
+          item={item}
+          expandedToolCallIds={expandedToolCallIds}
           onToggle={onToggleToolCall}
           onViewFileInDiff={onViewFileInDiff}
         />
@@ -367,18 +378,84 @@ function TimelineActivityItem({ item }: { readonly item: TimelineActivity }) {
   );
 }
 
-function TimelineToolCallItem({
+/** What a group of calls did, in plain words: "3 commands, 2 files read, 1 file changed". */
+function toolGroupLabel(calls: readonly TimelineToolCall[], t: Translate): string {
+  const counts = { edited: 0, commands: 0, read: 0, other: 0 };
+  for (const { toolName } of calls) {
+    if (isWriteTool(toolName)) counts.edited += 1;
+    else if (COMMAND_TOOL.test(toolName)) counts.commands += 1;
+    else if (READ_TOOL.test(toolName)) counts.read += 1;
+    else counts.other += 1;
+  }
+  const part = (key: keyof typeof counts, one: MessageKey, many: MessageKey) =>
+    counts[key] === 0 ? [] : [t(counts[key] === 1 ? one : many, { count: counts[key] })];
+  return [
+    ...part("read", "conversation.group.read.one", "conversation.group.read.many"),
+    ...part("edited", "conversation.group.edited.one", "conversation.group.edited.many"),
+    ...part("commands", "conversation.group.commands.one", "conversation.group.commands.many"),
+    ...part("other", "conversation.group.other.one", "conversation.group.other.many"),
+  ].join(", ");
+}
+
+function TimelineToolGroupItem({
   item,
-  expanded,
+  expandedToolCallIds,
   onToggle,
   onViewFileInDiff,
 }: {
-  readonly item: TimelineToolCall;
-  readonly expanded: boolean;
+  readonly item: TimelineToolGroup;
+  readonly expandedToolCallIds?: ReadonlySet<string>;
   readonly onToggle?: (callId: string) => void;
   readonly onViewFileInDiff?: (path: string) => void;
 }) {
   const { t } = useTranslation();
+  const expanded = expandedToolCallIds?.has(item.id) ?? false;
+  return (
+    <section className="timeline-tool-group" data-testid="timeline-tool-group">
+      <button
+        aria-expanded={expanded}
+        className="timeline-tool-group__header"
+        type="button"
+        onClick={() => onToggle?.(item.id)}
+      >
+        <span
+          className={`timeline-tool__chevron ${expanded ? "timeline-tool__chevron--expanded" : ""}`}
+        >
+          <ChevronRightIcon />
+        </span>
+        <span>{toolGroupLabel(item.calls, t)}</span>
+      </button>
+      {expanded ? (
+        <div className="timeline-tool-group__calls">
+          {item.calls.map((call) => (
+            <TimelineToolCallItem
+              key={call.callId}
+              item={call}
+              toggled={expandedToolCallIds?.has(call.callId) ?? false}
+              onToggle={onToggle}
+              onViewFileInDiff={onViewFileInDiff}
+            />
+          ))}
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function TimelineToolCallItem({
+  item,
+  toggled,
+  onToggle,
+  onViewFileInDiff,
+}: {
+  readonly item: TimelineToolCall;
+  /** Opened by the user, or closed when the appearance settings show everything. */
+  readonly toggled: boolean;
+  readonly onToggle?: (callId: string) => void;
+  readonly onViewFileInDiff?: (path: string) => void;
+}) {
+  const { t } = useTranslation();
+  const expanded = toggled !== (useActiveTheme().appearance.detail === "all");
   const hasContent = item.input !== undefined || item.output !== undefined;
   // An extension's tool shows the label it registered instead of a guess from its name.
   const extensionLabel = useExtensionToolLabel(item.toolName);
@@ -509,6 +586,9 @@ function TimelineToolCallItem({
   );
 }
 
+const COMMAND_TOOL = /bash|shell|exec|terminal|command|run/i;
+const READ_TOOL = /read|view|cat|open|file|glob|grep|search|ls/i;
+
 function isWriteTool(toolName: string): boolean {
   return /write|edit|patch|apply/i.test(toolName);
 }
@@ -517,10 +597,10 @@ function toolGlyph(toolName: string) {
   if (isWriteTool(toolName)) {
     return <DiffIcon />;
   }
-  if (/bash|shell|exec|terminal|command|run/i.test(toolName)) {
+  if (COMMAND_TOOL.test(toolName)) {
     return <TerminalIcon />;
   }
-  if (/read|view|cat|open|file|glob|grep|search|ls/i.test(toolName)) {
+  if (READ_TOOL.test(toolName)) {
     return <FileIcon />;
   }
   return <SparkIcon />;

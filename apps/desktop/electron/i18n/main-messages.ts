@@ -7,6 +7,18 @@
  * `JARVIS_UI_LOCALE=en`. tests/unit/main-copy.spec.ts keeps new dialogs from bypassing this file.
  */
 const en = {
+  "packages.chooseFolder": "Choose the package folder",
+  "packages.chooseArchive": "Choose the package archive (.tgz)",
+  "session.modelSet": "Model set to {model}",
+  "session.thinkingSet": "Thinking set to {level}",
+  "session.leased":
+    "This session is currently open in {where} (pid {pid} on host {host}). {next} to continue here.",
+  "session.leased.cli": "the pi CLI",
+  "session.leased.app": "another pi instance",
+  "session.leased.close": "Close it there",
+  "session.leased.closeOrWait": "Close it there or wait a few minutes",
+  "startup.attachments": "Saved attachments could not be validated: {message}",
+  "startup.scheduled": "Scheduled tasks could not be loaded: {message}",
   "dialog.mcpLink.message": "Open this MCP sign-in link yourself",
   "dialog.mcpLink.detail": "{reason} Check the link before you open it:\n\n{url}",
   "dialog.mcpLink.browserFailed": "Jarvis could not open your browser.",
@@ -221,6 +233,18 @@ const en = {
 export type MainMessageKey = keyof typeof en;
 
 const fr: Record<MainMessageKey, string> = {
+  "packages.chooseFolder": "Choisir le dossier du paquet",
+  "packages.chooseArchive": "Choisir l'archive du paquet (.tgz)",
+  "session.modelSet": "Modèle choisi : {model}",
+  "session.thinkingSet": "Raisonnement : {level}",
+  "session.leased":
+    "Cette discussion est déjà ouverte dans {where} (processus {pid} sur {host}). {next} pour continuer ici.",
+  "session.leased.cli": "Pi en ligne de commande",
+  "session.leased.app": "une autre fenêtre de Pi ou de Jarvis",
+  "session.leased.close": "Fermez-la là-bas",
+  "session.leased.closeOrWait": "Fermez-la là-bas ou attendez quelques minutes",
+  "startup.attachments": "Les pièces jointes enregistrées n'ont pas pu être vérifiées : {message}",
+  "startup.scheduled": "Les tâches planifiées n'ont pas pu être chargées : {message}",
   "dialog.mcpLink.message": "Ouvrez vous-même ce lien de connexion MCP",
   "dialog.mcpLink.detail": "{reason} Vérifiez le lien avant de l'ouvrir :\n\n{url}",
   "dialog.mcpLink.browserFailed": "Jarvis n'a pas pu ouvrir votre navigateur.",

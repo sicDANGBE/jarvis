@@ -1,56 +1,61 @@
 /* =============================================================================
- * Window title bar — drawn only when main makes the window frameless (Linux).
- * It is its own row above every screen, so nothing on a screen sits under the
- * controls and the whole row is a drag area.
+ * Window buttons — drawn only when main makes the window frameless (Linux).
+ * They float over the right end of the first bar of every screen, so the window
+ * has a single title bar (issue #67). Each first bar keeps room for them and is
+ * the drag area.
  * ========================================================================== */
 
-/* Fixed overlays, including ones portaled to <body>, start below the bar. */
 :root:has(.window-frame) {
-  --window-titlebar-height: 32px;
+  --window-controls-width: 124px;
+  --titlebar-inset-top: 48px;
+}
+
+/* No traffic lights to clear: the sidebar button sits at the edge. */
+:root:has(.window-frame) .shell {
+  --titlebar-toggle-left: 12px;
 }
 
 .window-frame {
   height: 100%;
-  display: flex;
-  flex-direction: column;
 }
 
 .window-frame__content {
-  flex: 1 1 auto;
+  height: 100%;
   min-height: 0;
 }
 
 .window-titlebar {
-  -webkit-app-region: drag;
+  position: fixed;
+  top: 0;
+  right: 0;
   /* Above dialogs and drawers, like a native title bar. */
-  position: relative;
   z-index: 1000;
-  flex: none;
-  height: var(--window-titlebar-height);
+  height: 48px;
+  padding-right: 8px;
   display: flex;
-  justify-content: flex-end;
-  border-bottom: 1px solid var(--line);
-  background: var(--window);
+  align-items: center;
 }
 
 .window-titlebar__controls {
   display: flex;
+  gap: 2px;
 }
 
 .window-titlebar__control {
   -webkit-app-region: no-drag;
-  width: 44px;
-  height: 100%;
+  width: 36px;
+  height: 32px;
   display: grid;
   place-items: center;
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--muted-strong);
+  color: var(--muted);
   cursor: pointer;
 }
 
 .window-titlebar__control:hover {
-  background: var(--surface-overlay-muted);
+  background: var(--overlay-hover);
   color: var(--text-strong);
 }
 
@@ -62,4 +67,24 @@
 .window-titlebar__control--close:hover {
   background: #c42b1c;
   color: white;
+}
+
+/* The bar under the buttons: the conversation's, or the side panel's when it is open. */
+.main:not(.main--with-side-panel) > .topbar,
+.main--with-side-panel .workbench__tabbar {
+  padding-right: calc(var(--window-controls-width) + 12px);
+}
+
+/* Settings and other full screens have no bar of their own: an empty strip moves the window. */
+:root:has(.window-frame) .secondary-surface::before,
+:root:has(.window-frame) .sidebar::before {
+  content: "";
+  -webkit-app-region: drag;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 40px;
+}
+
+:root:has(.window-frame) .secondary-surface {
+  position: relative;
 }

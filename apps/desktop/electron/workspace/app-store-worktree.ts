@@ -13,7 +13,7 @@ import type {
 } from "../../contracts/desktop-state";
 import type { CreateWorktreeOptions } from "../platform/worktrees/worktree-manager";
 import type { WorkspaceOwnerHost } from "./app-store-workspace";
-import { NEW_THREAD_PLACEHOLDER_TITLE } from "../conversation/thread-title-constants";
+import { NEW_THREAD_PLACEHOLDER_TITLE } from "../../contracts/thread-title";
 
 /* ── Public methods ─────────────────────────────────────── */
 

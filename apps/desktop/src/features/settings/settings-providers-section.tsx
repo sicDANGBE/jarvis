@@ -37,6 +37,7 @@ export function SettingsProvidersSection({
   const { t } = useTranslation();
 
   const [providerQuery, setProviderQuery] = useState("");
+  const [adding, setAdding] = useState(false);
   const [showAllAvailable, setShowAllAvailable] = useState(false);
   const [apiKeyProviderId, setApiKeyProviderId] = useState<string | undefined>();
   const [apiKeyDraft, setApiKeyDraft] = useState("");
@@ -162,52 +163,65 @@ export function SettingsProvidersSection({
         {...(editRequest ? { editRequest } : {})}
       />
 
-      <section className="settings-section">
-        <div className="settings-section__header">
-          <h3 className="settings-section__title">
-            {t("ui.available")}{" "}
-            <span className="resource-list__count">{availableProviders.length}</span>
-          </h3>
-          <label className="resource-search">
-            <SearchIcon />
-            <input
-              aria-label={t("ui.searchProviders")}
-              placeholder={t("ui.searchProviders")}
-              spellCheck={false}
-              type="search"
-              value={providerQuery}
-              onChange={(event) => setProviderQuery(event.currentTarget.value)}
-            />
-          </label>
-        </div>
-        <p className="settings-section__description">
-          {t("ui.signInWithOAuthOrSaveAnAPIKeyToConnectA")}
-        </p>
-        <div className="settings-group" data-testid="settings-available-providers">
-          {shownAvailable.length > 0 ? (
-            shownAvailable.map((provider) => (
-              <ProviderRow key={provider.id} provider={provider} {...rowHandlers} />
-            ))
-          ) : (
-            <div className="settings-row">
-              <span className="settings-row__description">
-                {providerQuery.trim()
-                  ? t("ui.noProvidersMatchValue", { value: providerQuery.trim() })
-                  : t("ui.everyProviderIsConnected")}
-              </span>
-            </div>
-          )}
-        </div>
-        {hiddenAvailableCount > 0 ? (
+      {/* The catalogue stays folded once a provider works (issue #65). */}
+      {connectedProviders.length > 0 && !adding ? (
+        <div>
           <button
-            className="resource-list__more"
+            className="button button--secondary"
             type="button"
-            onClick={() => setShowAllAvailable(true)}
+            onClick={() => setAdding(true)}
           >
-            {t("ui.showValueMore2", { hiddenAvailableCount: hiddenAvailableCount })}
+            {t("models.addProvider")}
           </button>
-        ) : null}
-      </section>
+        </div>
+      ) : (
+        <section className="settings-section">
+          <div className="settings-section__header">
+            <h3 className="settings-section__title">
+              {t("ui.available")}{" "}
+              <span className="resource-list__count">{availableProviders.length}</span>
+            </h3>
+            <label className="resource-search">
+              <SearchIcon />
+              <input
+                aria-label={t("ui.searchProviders")}
+                placeholder={t("ui.searchProviders")}
+                spellCheck={false}
+                type="search"
+                value={providerQuery}
+                onChange={(event) => setProviderQuery(event.currentTarget.value)}
+              />
+            </label>
+          </div>
+          <p className="settings-section__description">
+            {t("ui.signInWithOAuthOrSaveAnAPIKeyToConnectA")}
+          </p>
+          <div className="settings-group" data-testid="settings-available-providers">
+            {shownAvailable.length > 0 ? (
+              shownAvailable.map((provider) => (
+                <ProviderRow key={provider.id} provider={provider} {...rowHandlers} />
+              ))
+            ) : (
+              <div className="settings-row">
+                <span className="settings-row__description">
+                  {providerQuery.trim()
+                    ? t("ui.noProvidersMatchValue", { value: providerQuery.trim() })
+                    : t("ui.everyProviderIsConnected")}
+                </span>
+              </div>
+            )}
+          </div>
+          {hiddenAvailableCount > 0 ? (
+            <button
+              className="resource-list__more"
+              type="button"
+              onClick={() => setShowAllAvailable(true)}
+            >
+              {t("ui.showValueMore2", { hiddenAvailableCount: hiddenAvailableCount })}
+            </button>
+          ) : null}
+        </section>
+      )}
 
       {apiKeyProvider ? (
         <ProviderApiKeyDialog

@@ -1,5 +1,6 @@
+import { PackagesHint } from "../packages/packages-page";
 import { NetworkChoice } from "../network/network-choice";
-import { useAppFeatures } from "../../app/app-features";
+import { packageAvailable, useAppFeatures } from "../../app/app-features";
 import { useTranslation } from "../../i18n";
 import {
   useEffect,
@@ -66,6 +67,7 @@ interface NewThreadViewProps {
   readonly onSetThinking: (level: string) => void;
   readonly extensionFlags: ExtensionFlagValues;
   readonly onSetExtensionFlag: (name: string, value: boolean | string) => void;
+  readonly onOpenPackages: () => void;
   readonly onOpenModelSettings: (section: ModelOnboardingSettingsSection) => void;
   readonly onComposerKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => void;
   readonly onComposerPaste: (event: ClipboardEvent<HTMLDivElement>) => void;
@@ -121,6 +123,7 @@ export function NewThreadView({
   extensionFlags,
   onSetExtensionFlag,
   onOpenModelSettings,
+  onOpenPackages,
   onComposerKeyDown,
   onComposerPaste,
   onComposerDrop,
@@ -170,7 +173,6 @@ export function NewThreadView({
           <div className="new-thread__logo" data-testid="new-thread-logo">
             <JarvisLogoMark />
           </div>
-          <div className="new-thread__eyebrow">{t("nav.newThread")}</div>
           <h1 className="new-thread__title">{t("newThread.title")}</h1>
           <label className="new-thread__workspace-picker">
             <span className="sr-only">{t("threads.newThread.workspace")}</span>
@@ -189,6 +191,7 @@ export function NewThreadView({
         </div>
 
         <NetworkChoice />
+        <PackagesHint onOpen={onOpenPackages} />
 
         <div className="new-thread__composer composer">
           <div className="conversation conversation--composer">
@@ -297,34 +300,38 @@ function NewThreadComposerFooter({
   onSubmit,
 }: NewThreadComposerFooterProps) {
   const { t } = useTranslation();
-  const features = useAppFeatures();
+  const worktrees = packageAvailable("worktrees", useAppFeatures());
   const remote = runtime ? parseSshWorkspace(runtime.workspace.workspaceId) : undefined;
   return (
     <>
       <div className="composer__footer">
         <div className="composer__footer-row">
           <div className="composer__hint new-thread__hint">
-            <div className="new-thread__environment-group">
-              <button
-                className={`new-thread__environment ${environment === "local" ? "new-thread__environment--active" : ""}`}
-                type="button"
-                onClick={() => onSelectEnvironment("local")}
-              >
-                <span>{remote ? remote.host : t("threads.newThread.local")}</span>
-              </button>
-              {features.developerMode ? (
-                <button
-                  className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
-                  disabled={Boolean(remote)}
-                  title={remote ? t("threads.newThread.remoteWorktreeUnavailable") : undefined}
-                  type="button"
-                  onClick={() => onSelectEnvironment("worktree")}
-                >
-                  <span>{t("threads.worktree")}</span>
-                </button>
-              ) : null}
-            </div>
-            <span className="new-thread__hint-separator">·</span>
+            {worktrees || remote ? (
+              <>
+                <div className="new-thread__environment-group">
+                  <button
+                    className={`new-thread__environment ${environment === "local" ? "new-thread__environment--active" : ""}`}
+                    type="button"
+                    onClick={() => onSelectEnvironment("local")}
+                  >
+                    <span>{remote ? remote.host : t("threads.newThread.local")}</span>
+                  </button>
+                  {worktrees ? (
+                    <button
+                      className={`new-thread__environment ${environment === "worktree" ? "new-thread__environment--active" : ""}`}
+                      disabled={Boolean(remote)}
+                      title={remote ? t("threads.newThread.remoteWorktreeUnavailable") : undefined}
+                      type="button"
+                      onClick={() => onSelectEnvironment("worktree")}
+                    >
+                      <span>{t("threads.worktree")}</span>
+                    </button>
+                  ) : null}
+                </div>
+                <span className="new-thread__hint-separator">·</span>
+              </>
+            ) : null}
             <ModelSelector
               runtime={runtime}
               provider={provider}

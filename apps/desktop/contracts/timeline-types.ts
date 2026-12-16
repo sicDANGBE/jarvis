@@ -82,6 +82,17 @@ export interface TimelineTurnChanges {
 }
 
 /**
+ * A derived, view-only line gathering consecutive finished tool calls, so a reply reads as prose
+ * with its work folded away (issue #68). Failed calls and results made of images stay apart.
+ */
+export interface TimelineToolGroup {
+  readonly kind: "tool-group";
+  readonly id: string;
+  readonly createdAt: string;
+  readonly calls: readonly TimelineToolCall[];
+}
+
+/**
  * A derived, view-only "Working" line kept at the bottom of the turn that is still running, so
  * it stays under the latest tool row or reply text. `startedAt` is when the run began.
  */
@@ -92,6 +103,10 @@ export interface TimelineWorkingIndicator {
 }
 
 export type DisplayTimelineItem =
-  TimelineTranscriptItem | TimelineTurnMarker | TimelineTurnChanges | TimelineWorkingIndicator;
+  | TimelineTranscriptItem
+  | TimelineToolGroup
+  | TimelineTurnMarker
+  | TimelineTurnChanges
+  | TimelineWorkingIndicator;
 
 export type { SessionTurnStats } from "@jarvis/session-driver";

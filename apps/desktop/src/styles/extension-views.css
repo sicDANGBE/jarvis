@@ -15,7 +15,7 @@
   gap: 8px;
   padding: 10px 14px;
   border-bottom: 1px solid var(--line);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   font-weight: var(--font-medium);
 }
 
@@ -28,7 +28,7 @@
   flex: none;
   padding: 16px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -36,7 +36,7 @@
 .extension-view-panel__status h3 {
   margin: 0 0 8px;
   color: var(--text-strong);
-  font-size: 14px;
+  font-size: calc(14px * var(--ui-scale));
 }
 
 .extension-view-panel__body {
@@ -65,6 +65,6 @@
 .workbench__extension-heading {
   margin: 16px 0 4px;
   color: var(--muted);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
   font-weight: var(--font-medium);
 }

@@ -8,6 +8,20 @@
       "./index.ts"
     ]
   },
+  "jarvis": {
+    "title": {
+      "fr": "Contexte et consommation",
+      "en": "Context and consumption"
+    },
+    "description": {
+      "fr": "Ce qui remplit le contexte de chaque discussion du dossier, et une carte sous chaque réponse avec sa durée et ses jetons.",
+      "en": "What fills the context of each thread of the folder, and a card under each reply with its time and tokens."
+    },
+    "category": "tracking",
+    "access": {
+      "files": "read"
+    }
+  },
   "scripts": {
     "build": "node build.mjs",
     "build:check": "node build.mjs --check",

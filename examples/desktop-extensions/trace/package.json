@@ -8,6 +8,20 @@
       "./index.ts"
     ]
   },
+  "jarvis": {
+    "title": {
+      "fr": "Trace des réponses",
+      "en": "Reply trace"
+    },
+    "description": {
+      "fr": "Chaque réponse en cascade : appels au modèle, outils, compactages et contexte envoyé.",
+      "en": "Each reply as a waterfall: model calls, tools, compactions and the context sent."
+    },
+    "category": "tracking",
+    "access": {
+      "files": "read"
+    }
+  },
   "scripts": {
     "build": "node build.mjs",
     "build:check": "node build.mjs --check",

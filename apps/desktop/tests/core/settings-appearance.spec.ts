@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import {
+  contrastRatio,
   themePresets,
   themeTokensFor,
   windowBackgroundFor,
@@ -252,8 +253,7 @@ async function expectSameDesign(window: Page): Promise<void> {
     [".main", "background-color", "var(--main)"],
     [".sidebar", "background-color", "var(--sidebar)"],
     [".topbar", "background-color", "var(--main)"],
-    [".sidebar__new", "background-color", "var(--surface)"],
-    [".session-row--active", "background-color", "var(--surface)"],
+    [".session-row--active", "background-color", "var(--overlay-active)"],
     [".composer__surface", "background-color", "var(--surface)"],
     [".message__content pre", "background-color", "var(--code-block-bg)"],
   ];
@@ -267,3 +267,74 @@ async function expectSameDesign(window: Page): Promise<void> {
 async function selectThemePreset(window: Page, name: string): Promise<void> {
   await window.getByLabel("Color preset").selectOption({ label: name });
 }
+
+// Issues #69 and #70: every setting shows at once, is kept, and a preset travels as a file.
+test("appearance settings and presets apply, persist, and move between computers", async () => {
+  test.setTimeout(90_000);
+  const userDataDir = await makeUserDataDir();
+  const workspacePath = await makeWorkspace("appearance-settings");
+  const options = { initialWorkspaces: [workspacePath], testMode: "background" } as const;
+  const settings = async (window: Page) => (await getDesktopState(window)).appearance.settings;
+  let harness = await launchDesktop(userDataDir, options);
+  try {
+    const window = await harness.firstWindow();
+    await openAppearance(window);
+    const preset = (name: string) => window.getByRole("button", { name, exact: true });
+    await expect(preset("Fir")).toHaveAttribute("aria-pressed", "true");
+
+    await preset("Reading").click();
+    await expect(preset("Reading")).toHaveAttribute("aria-pressed", "true");
+    await expect.poll(() => rootCssVariable(window, "--chat-size")).toBe("19px");
+    await expect.poll(() => rootCssVariable(window, "--conversation-width")).toBe("640px");
+    const family = await window.evaluate(async () => {
+      await document.fonts.ready;
+      return [...document.fonts].filter((font) => font.status === "loaded").map((f) => f.family);
+    });
+    // The font ships with Jarvis: nothing is fetched and nothing falls back.
+    expect(family.join()).toContain("Atkinson Hyperlegible Next Variable");
+
+    // A pale accent is darkened until it reads on the background.
+    await window.getByLabel("Custom colour").fill("#f2d16b");
+    await expect.poll(async () => (await settings(window)).accent).toBe("#f2d16b");
+    const contrast = contrastRatio(
+      await rootCssVariable(window, "--accent"),
+      await rootCssVariable(window, "--main"),
+    );
+    expect(contrast).toBeGreaterThanOrEqual(4.5);
+    await expect(window.getByTestId("settings-surface")).toContainText("Shade adjusted");
+
+    await window.getByLabel("Code size", { exact: true }).fill("17");
+    await expect.poll(() => rootCssVariable(window, "--code-size")).toBe("17px");
+    await window.getByRole("button", { name: "Save as a preset" }).click();
+    await window.getByLabel("Preset name").fill("Salle de réunion");
+    await window.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(preset("Salle de réunion")).toHaveAttribute("aria-pressed", "true");
+
+    const file = join(userDataDir, "preset.json");
+    await harness.electronApp.evaluate(({ session }, path) => {
+      // Stands in for the system's save dialog.
+      session.defaultSession.once("will-download", (_event, item) => item.setSavePath(path));
+    }, file);
+    await window.getByRole("button", { name: "Export" }).click();
+    await expect.poll(() => readFile(file, "utf8").catch(() => "")).toContain("Salle de réunion");
+    await preset("Fir").click();
+    await expect.poll(async () => (await settings(window)).codeSize).toBe(13);
+    await window.getByTestId("appearance-import").setInputFiles(file);
+    await expect.poll(async () => (await settings(window)).codeSize).toBe(17);
+    await window
+      .getByTestId("appearance-import")
+      .setInputFiles({ name: "x.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+    await expect(window.getByRole("alert")).toContainText("not a Jarvis appearance preset");
+  } finally {
+    await harness.close();
+  }
+
+  harness = await launchDesktop(userDataDir, options);
+  try {
+    const window = await harness.firstWindow();
+    await expect.poll(() => rootCssVariable(window, "--code-size")).toBe("17px");
+    expect((await getDesktopState(window)).appearance.saved.length).toBeGreaterThanOrEqual(1);
+  } finally {
+    await harness.close();
+  }
+});

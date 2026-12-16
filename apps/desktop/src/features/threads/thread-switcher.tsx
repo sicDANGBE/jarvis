@@ -1,3 +1,4 @@
+import { displayThreadTitle } from "../../../contracts/thread-title";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "../../i18n";
 import type { ThreadSwitcherState } from "./hooks/use-thread-switcher";
@@ -40,7 +41,9 @@ export function ThreadSwitcher({ state, onChoose }: ThreadSwitcherProps) {
                 onChoose(index);
               }}
             >
-              <span className="thread-switcher__item-title">{entry.session.title}</span>
+              <span className="thread-switcher__item-title">
+                {displayThreadTitle(entry.session.title, t("nav.newThread"))}
+              </span>
               <span className="thread-switcher__item-context">{entry.contextLabel}</span>
             </li>
           ))}

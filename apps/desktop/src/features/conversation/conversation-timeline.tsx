@@ -27,6 +27,7 @@ import { sameRowContent, type TimelineRow } from "./timeline-layout";
 import type { OpenTurnChange } from "./turn-changes-card";
 import type { WorkspaceFileLine } from "./workspace-file-line";
 import { SparkIcon } from "../../ui/icons";
+import { useActiveTheme } from "../../ui/active-theme";
 import { useTranslation } from "../../i18n";
 
 interface ThreadSearchModel {
@@ -114,8 +115,11 @@ export function ConversationTimeline({
     [],
   );
   useLayoutEffect(() => {
+    // A group is named after its first call, so it lives as long as that call.
     const available = new Set(
-      transcript.filter((item) => item.kind === "tool").map((item) => item.callId),
+      transcript.flatMap((item) =>
+        item.kind === "tool" ? [item.callId, `tool-group:${item.id}`] : [],
+      ),
     );
     setExpandedToolCallIds((current) => {
       if ([...current].every((id) => available.has(id))) return current;
@@ -128,6 +132,9 @@ export function ConversationTimeline({
     for (const item of transcript) if (item.kind === "message") indices.set(item.id, index++);
     return indices;
   }, [transcript]);
+  const { timestamps } = useActiveTheme().appearance;
+  const layout = viewport.layout;
+  const times = useMemo(() => stepTimes(layout), [layout]);
   return (
     <ExtensionToolLabelsContext.Provider value={extensionToolLabels}>
       <div className="timeline-surface" ref={surfaceRef}>
@@ -167,7 +174,7 @@ export function ConversationTimeline({
               </div>
             ) : (
               <div
-                className="timeline timeline--virtualized"
+                className={`timeline timeline--virtualized${timestamps ? " timeline--timestamps" : ""}`}
                 data-testid="transcript"
                 style={{ height: viewport.totalHeight }}
               >
@@ -175,6 +182,7 @@ export function ConversationTimeline({
                   <MeasuredTimelineItem
                     key={item.id}
                     item={item}
+                    time={timestamps ? times.get(item.id) : undefined}
                     offset={top - rowBottom(rows[index - 1])}
                     height={height}
                     className="timeline__virtual-row"
@@ -294,7 +302,23 @@ function TranscriptEmptyState() {
   );
 }
 
+/** The time beside each step; a minute already written above is not repeated. */
+function stepTimes(rows: readonly TimelineRow[]): ReadonlyMap<string, string> {
+  const times = new Map<string, string>();
+  let previous = "";
+  for (const { item } of rows) {
+    if (!("createdAt" in item)) continue;
+    const date = new Date(item.createdAt);
+    if (Number.isNaN(date.getTime())) continue;
+    const time = `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+    if (time !== previous) times.set(item.id, time);
+    previous = time;
+  }
+  return times;
+}
+
 interface MeasuredTimelineItemProps {
+  readonly time: string | undefined;
   readonly item: DisplayTimelineItem;
   readonly className?: string;
   /** Space above the row: its layout top less the previous row's bottom. */
@@ -318,6 +342,7 @@ interface MeasuredTimelineItemProps {
 
 function MeasuredTimelineItemBase({
   item,
+  time,
   className,
   offset,
   height,
@@ -365,6 +390,7 @@ function MeasuredTimelineItemBase({
     <div
       className={className}
       data-message-id={item.id}
+      data-time={time}
       data-source-message-id={item.kind === "message" ? item.sourceMessageId : undefined}
       style={{ marginTop: offset, height }}
     >
@@ -441,7 +467,7 @@ function isSameDisplayItem(a: DisplayTimelineItem, b: DisplayTimelineItem): bool
     // A card's id is its checkpoint, and a captured turn's files never change.
     return true;
   }
-  if ((a.kind === "card" || a.kind === "custom") && a.kind === b.kind) {
+  if ((a.kind === "card" || a.kind === "custom" || a.kind === "tool-group") && a.kind === b.kind) {
     return sameRowContent(a, b);
   }
   return false;
@@ -458,6 +484,7 @@ function areMeasuredTimelineItemPropsEqual(
   return (
     isSameDisplayItem(prev.item, next.item) &&
     prev.className === next.className &&
+    prev.time === next.time &&
     prev.offset === next.offset &&
     prev.height === next.height &&
     prev.generation === next.generation &&

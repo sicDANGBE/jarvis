@@ -1,3 +1,4 @@
+import { displayThreadTitle } from "../../../contracts/thread-title";
 import {
   useEffect,
   useMemo,
@@ -308,7 +309,7 @@ export function ScheduledTaskEditor({
               <option value="">{t("scheduled.editor.selectThread")}</option>
               {sessions.map((session) => (
                 <option key={session.id} value={session.id}>
-                  {session.title}
+                  {displayThreadTitle(session.title, t("nav.newThread"))}
                 </option>
               ))}
             </select>

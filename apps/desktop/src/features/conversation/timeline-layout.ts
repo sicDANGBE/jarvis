@@ -32,6 +32,8 @@ export function estimateRowHeight(item: DisplayTimelineItem, width: number): num
     }
     case "tool":
       return 52;
+    case "tool-group":
+      return 28;
     case "summary":
       return item.presentation === "divider" ? 44 : 38;
     case "activity":
@@ -69,6 +71,12 @@ export function sameRowContent(a: DisplayTimelineItem, b: DisplayTimelineItem): 
         a.detail === b.detail &&
         a.label === b.label &&
         a.metadata === b.metadata
+      );
+    case "tool-group":
+      return (
+        b.kind === a.kind &&
+        a.calls.length === b.calls.length &&
+        a.calls.every((call, index) => sameRowContent(call, b.calls[index]!))
       );
     case "summary":
       return b.kind === a.kind && a.label === b.label && a.presentation === b.presentation;

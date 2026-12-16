@@ -84,7 +84,7 @@ export function ModelSelector({
   const shouldRenderModelControl = hasModelControl || showEmptyModelControl;
   const modelBadgeLabel =
     provider && modelId
-      ? `${provider}:${modelId}`
+      ? (selectedModel?.label ?? modelId)
       : hasAvailableModelOptions
         ? (unselectedModelLabel ?? t("conversation.model.choose"))
         : (emptyModelLabel ?? t("conversation.model.choose"));
@@ -126,7 +126,11 @@ export function ModelSelector({
       {shouldRenderModelControl ? (
         <span className="model-selector__anchor">
           <button
+            aria-label={
+              provider && modelId ? `${modelBadgeLabel} (${provider}:${modelId})` : undefined
+            }
             className="model-selector__badge"
+            title={provider && modelId ? `${provider}:${modelId}` : undefined}
             type="button"
             disabled={disabled}
             onClick={() => setOpen(open === "model" ? "none" : "model")}

@@ -92,6 +92,8 @@ apps/desktop/playwright.config.ts tests/core/<fichier>.spec.ts --trace off`.
 - Jarvis fonctionne **sans serveur** (mode local, décision D21) : les fournisseurs de modèles sont
   ceux que l'utilisateur configure. Une passerelle **LiteLLM** et la configuration d'une agence
   (mode administré) restent possibles ; leur code est conservé, inactif par défaut.
+- Le socle reste minimal ; toute fonction de plus est un **paquet** (décision D22,
+  [docs/paquets.md](docs/paquets.md)).
 - L'AppImage est **autonome** : elle s'installe et démarre sans Internet ni Node.js ni Pi.
 
 ## Structure

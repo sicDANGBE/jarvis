@@ -440,6 +440,8 @@ function buildDesktopLaunchEnv(
     // Tool calls run without an approval card (issue #53) unless a test asks for another mode;
     // the floor rules still apply.
     JARVIS_APPROVAL_DEFAULT_MODE: "full",
+    // Every built-in package on, unlike a first installation (issue #75).
+    JARVIS_TEST_BUILTIN_PACKAGES: "all",
     ...(options.envOverrides ?? {}),
   };
   for (const [key, value] of Object.entries(options.envOverrides ?? {})) {
@@ -2255,4 +2257,20 @@ export async function rejectIpcInvokes(
   sentinel = HYDRATE_TEST_SENTINEL,
 ): Promise<void> {
   await installIpcInvokeControl(harness, channel, { mode: "reject", sentinel });
+}
+
+/** Settings > Skills and extensions, on its Extensions tab. */
+export async function openExtensions(window: Page): Promise<void> {
+  await window.getByRole("button", { name: "Skills", exact: true }).click();
+  await window.getByRole("tab", { name: /^Extensions/ }).click();
+  await expect(window.getByTestId("extensions-surface")).toBeVisible();
+}
+
+/** Opens the line that gathers a reply's finished tool calls, when there is one. */
+export async function expandToolGroups(window: Page): Promise<void> {
+  const closed = window
+    .getByTestId("timeline-tool-group")
+    .locator(':scope > button[aria-expanded="false"]');
+  await expect(closed.first()).toBeVisible();
+  while ((await closed.count()) > 0) await closed.first().click();
 }

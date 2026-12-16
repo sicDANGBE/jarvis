@@ -53,21 +53,52 @@ export interface ThemePreset {
   readonly variants: Readonly<Record<ResolvedTheme, ThemeVariant>>;
 }
 
+const jarvisStatus = {
+  light: ["#1f5a49", "#1f7a4d", "#b3372c", "#8a6410"],
+  dark: ["#83c5ad", "#6cc495", "#f0897d", "#dcb35c"],
+} as const;
+
+function jarvisSeed(variant: ResolvedTheme, surface: string, ink: string): ThemeSeed {
+  const [accent, added, removed, warning] = jarvisStatus[variant];
+  return seed(surface, ink, accent, added, removed, warning);
+}
+
+type JarvisTint = "neutral" | "warm" | "cool" | "contrast";
+
+const jarvisSeeds: Readonly<Record<JarvisTint, Readonly<Record<ResolvedTheme, ThemeSeed>>>> = {
+  neutral: {
+    light: jarvisSeed("light", "#fbfbfa", "#191c1a"),
+    dark: jarvisSeed("dark", "#161817", "#e9ecea"),
+  },
+  warm: {
+    light: jarvisSeed("light", "#fbf9f5", "#1f1b16"),
+    dark: jarvisSeed("dark", "#191714", "#efe9de"),
+  },
+  cool: {
+    light: jarvisSeed("light", "#f9fafc", "#161b24"),
+    dark: jarvisSeed("dark", "#14171c", "#e8ecf2"),
+  },
+  contrast: {
+    light: jarvisSeed("light", "#ffffff", "#000000"),
+    dark: jarvisSeed("dark", "#000000", "#ffffff"),
+  },
+};
+
 // Seed values come from each theme's own palette file (editor background and
 // foreground, focus/link colour, git decoration colours).
 export const themePresets: readonly ThemePreset[] = [
   {
-    // Jarvis's own palette (issue #50): warm off-white and soft charcoal, an indigo accent,
-    // inspired by Gemini's rounder and friendlier look. Default for new installations.
+    // Jarvis's own palette (decision D23, "Sapin"): neutrals with a hint of green, one accent.
+    // Default for new installations; `tintedSeed` gives its other background tints.
     id: "jarvis",
     name: "Jarvis",
     variants: {
       light: {
-        seed: seed("#fbfaf7", "#1f1e24", "#4a5bd4", "#1e8e3e", "#c5221f", "#b06000"),
+        seed: jarvisSeeds.neutral.light,
         syntaxTheme: "github-light-default",
       },
       dark: {
-        seed: seed("#1b1b1f", "#ebe9f2", "#aab6ff", "#6dd58c", "#f28b82", "#fdd663"),
+        seed: jarvisSeeds.neutral.dark,
         syntaxTheme: "github-dark-default",
       },
     },
@@ -193,7 +224,11 @@ export function themePreset(presetId: ThemePresetId): ThemePreset {
 /** Every colour token the CSS reads, derived from one seed. */
 export type ThemeTokens = Readonly<Record<`--${string}`, string>>;
 
-export function deriveThemeTokens(seedValue: ThemeSeed, variant: ResolvedTheme): ThemeTokens {
+export function deriveThemeTokens(
+  seedValue: ThemeSeed,
+  variant: ResolvedTheme,
+  options: ThemeOptions = {},
+): ThemeTokens {
   const light = variant === "light";
   const { surface: s, ink } = seedValue;
   // Status and accent colours also draw text and glyphs (diff letters, warnings),
@@ -211,7 +246,13 @@ export function deriveThemeTokens(seedValue: ThemeSeed, variant: ResolvedTheme):
   // Low-contrast palettes (Catppuccin Latte, Tokyo Day) fade less, so every
   // grey keeps `minContrast` against the sidebar, the darkest place text sits.
   const fade = (lightAmount: number, darkAmount: number, minContrast: number): string =>
-    fadeWithContrast(ink, s, pick(lightAmount, darkAmount), minContrast, sidebar);
+    fadeWithContrast(
+      ink,
+      s,
+      pick(lightAmount, darkAmount) * (options.highContrast ? 0.5 : 1),
+      minContrast,
+      sidebar,
+    );
   const tint = (lightAmount: number, darkAmount: number): string =>
     mix(s, ink, pick(lightAmount, darkAmount));
   const sidebar = light ? tint(0.04, 0) : mix(s, "#000000", 0.17);
@@ -220,11 +261,14 @@ export function deriveThemeTokens(seedValue: ThemeSeed, variant: ResolvedTheme):
   const main = s;
   const elevated = light ? mix(s, "#ffffff", 0.4) : tint(0, 0.025);
   const surfaceMuted = tint(0.04, 0.055);
-  const line = tint(0.12, 0.11);
-  const lineStrong = tint(0.19, 0.21);
+  const line = options.highContrast ? tint(0.45, 0.45) : tint(0.12, 0.11);
+  const lineStrong = options.highContrast ? tint(0.75, 0.75) : tint(0.19, 0.21);
   const text = fade(0.1, 0.13, 7);
   const muted = fade(0.35, 0.37, 4.5);
   const mutedSoft = fade(0.41, 0.42, 4);
+  const accentInk = readableOn(accent);
+  const primary = options.accentButtons ? accent : ink;
+  const primaryHover = options.accentButtons ? mix(accent, ink, 0.14) : text;
   const shadow = light ? ink : "#000000";
   const warningInk = mix(warning, ink, pick(0.3, 0.35));
 
@@ -261,6 +305,7 @@ export function deriveThemeTokens(seedValue: ThemeSeed, variant: ResolvedTheme):
     "--muted-path": mutedSoft,
     "--muted-settings": muted,
     "--accent": accent,
+    "--accent-ink": accentInk,
     "--error": removed,
     "--error-ink": mix(removed, ink, pick(0.35, 0.3)),
     "--success": added,
@@ -272,11 +317,11 @@ export function deriveThemeTokens(seedValue: ThemeSeed, variant: ResolvedTheme):
     "--surface-overlay-border": alpha(ink, 0.12),
     "--surface-overlay-muted": alpha(ink, pick(0.02, 0.025)),
     "--scrim": alpha(shadow, pick(0.22, 0.5)),
-    "--button-primary-bg": ink,
-    "--button-primary-border": ink,
-    "--button-primary-ink": s,
-    "--button-primary-hover-bg": text,
-    "--button-primary-hover-border": text,
+    "--button-primary-bg": primary,
+    "--button-primary-border": primary,
+    "--button-primary-ink": options.accentButtons ? accentInk : s,
+    "--button-primary-hover-bg": primaryHover,
+    "--button-primary-hover-border": primaryHover,
     "--button-primary-disabled-bg": lineStrong,
     "--button-primary-disabled-border": lineStrong,
     "--button-primary-disabled-ink": mutedSoft,
@@ -302,13 +347,70 @@ export function deriveThemeTokens(seedValue: ThemeSeed, variant: ResolvedTheme):
   };
 }
 
-export function themeTokensFor(presetId: ThemePresetId, variant: ResolvedTheme): ThemeTokens {
-  return deriveThemeTokens(themePreset(presetId).variants[variant].seed, variant);
+interface ThemeOptions {
+  /** Primary buttons take the accent (Jarvis) instead of the ink (the other palettes). */
+  readonly accentButtons?: boolean;
+  /** Plain lines and darker greys, for the contrasted tint. */
+  readonly highContrast?: boolean;
+}
+
+/** What the user's appearance settings change in a palette. */
+export interface ThemeAdjustments {
+  readonly accent?: string | null;
+  readonly tint?: JarvisTint;
+}
+
+/** Text and buttons need 4.5:1; the margin absorbs rounding. */
+const ACCENT_CONTRAST = 4.6;
+
+/**
+ * The user's accent, moved toward black or white until it reads on the palette's background:
+ * one colour chosen once works in light and in dark.
+ */
+export function fitAccent(accent: string, seedValue: ThemeSeed, variant: ResolvedTheme): string {
+  const pole = variant === "light" ? "#000000" : "#ffffff";
+  let amount = 0;
+  while (
+    amount < 1 &&
+    contrastRatio(mix(accent, pole, amount), seedValue.surface) < ACCENT_CONTRAST
+  ) {
+    amount = Math.min(1, amount + 0.04);
+  }
+  return mix(accent, pole, amount);
+}
+
+export function seedFor(
+  presetId: ThemePresetId,
+  variant: ResolvedTheme,
+  { accent, tint = "neutral" }: ThemeAdjustments = {},
+): ThemeSeed {
+  const preset = themePreset(presetId);
+  const base = preset.id === "jarvis" ? jarvisSeeds[tint][variant] : preset.variants[variant].seed;
+  return accent ? { ...base, accent: fitAccent(accent, base, variant) } : base;
+}
+
+export function themeTokensFor(
+  presetId: ThemePresetId,
+  variant: ResolvedTheme,
+  adjustments: ThemeAdjustments = {},
+): ThemeTokens {
+  return deriveThemeTokens(seedFor(presetId, variant, adjustments), variant, {
+    accentButtons: themePreset(presetId).id === "jarvis" || Boolean(adjustments.accent),
+    highContrast: themePreset(presetId).id === "jarvis" && adjustments.tint === "contrast",
+  });
 }
 
 /** The colour behind the whole window, for the native window background. */
-export function windowBackgroundFor(presetId: ThemePresetId, variant: ResolvedTheme): string {
-  return themeTokensFor(presetId, variant)["--window"]!;
+export function windowBackgroundFor(
+  presetId: ThemePresetId,
+  variant: ResolvedTheme,
+  adjustments: ThemeAdjustments = {},
+): string {
+  return themeTokensFor(presetId, variant, adjustments)["--window"]!;
+}
+
+function readableOn(color: string): string {
+  return contrastRatio("#ffffff", color) >= 4.5 ? "#ffffff" : "#000000";
 }
 
 /** Colours shown in the preset picker: sidebar, main, accent, ink. */

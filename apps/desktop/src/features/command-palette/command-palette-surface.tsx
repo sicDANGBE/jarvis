@@ -1,3 +1,4 @@
+import { displayThreadTitle } from "../../../contracts/thread-title";
 import { useDeferredValue, useEffect, useMemo, useState } from "react";
 import type { WorkspaceRecord, WorkspaceSessionTarget } from "../../../contracts/desktop-state";
 import type { PiDesktopApi } from "../../../contracts/ipc";
@@ -133,8 +134,8 @@ export function CommandPaletteSurface({
       currentThread.sessionId === target.sessionId;
     return {
       id: `chat:${target.workspaceId}:${target.sessionId}`,
-      title: thread.session.title,
-      detail: [thread.contextLabel, formatRelativeTime(sessionLastInteractedAt(thread.session))]
+      title: displayThreadTitle(thread.session.title, t("nav.newThread")),
+      detail: [thread.contextLabel, formatRelativeTime(sessionLastInteractedAt(thread.session), t)]
         .filter(Boolean)
         .join(" · "),
       icon: <ChatIcon />,

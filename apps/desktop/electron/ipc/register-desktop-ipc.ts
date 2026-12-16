@@ -1,3 +1,6 @@
+import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
+import { registerPackagesIpc, type PackageCapabilities } from "./register-packages-ipc";
+import { toAppearanceState } from "../../contracts/appearance";
 import type { VaultState } from "../../contracts/vault";
 import type {
   AppConfigCheck,
@@ -108,6 +111,9 @@ type StateOwner = Pick<
   | "setWorkspaceCollapsed"
   | "setThemeMode"
   | "setThemePresetId"
+  | "setAppearance"
+  | "setBuiltinPackageEnabled"
+  | "isBuiltinPackageEnabled"
 >;
 
 type WorkspaceOwner = Pick<
@@ -221,6 +227,7 @@ export interface DesktopIpcCapabilities {
     delete(name: string): Promise<VaultState>;
     revokeGrant(secret: string, scope: "session" | "project", target: string): Promise<VaultState>;
   };
+  readonly packages: PackageCapabilities;
   readonly managedSettings: {
     list(): readonly ManagedSettingView[];
     set(key: string, value: unknown): unknown;
@@ -437,6 +444,11 @@ export function registerDesktopIpc({
       return capabilities.vault.revokeGrant(secret, scope, target);
     },
   );
+  registerPackagesIpc(capabilities.packages, handleMainFrame, requireAdmin);
+  ipcMain.handle(desktopIpc.setBuiltinPackageEnabled, (event, id: unknown, enabled: unknown) => {
+    if (!isBuiltinPackageId(id)) throw new TypeError("Unknown built-in package");
+    return admin(event, () => owners.state.setBuiltinPackageEnabled(id, enabled === true));
+  });
   ipcMain.handle(desktopIpc.getManagedSettings, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.managedSettings.list();
@@ -638,6 +650,11 @@ export function registerDesktopIpc({
     const presetId = expectThemePresetId(rawPresetId);
     return run(event, () => owners.state.setThemePresetId(presetId));
   });
+  ipcMain.handle(desktopIpc.setAppearance, (event, rawAppearance: unknown) => {
+    // Any unknown or out-of-range value takes its default.
+    const appearance = toAppearanceState(rawAppearance);
+    return run(event, () => owners.state.setAppearance(appearance));
+  });
   ipcMain.handle(desktopIpc.openExternal, (event, rawUrl: unknown) => {
     windows.windowForSender(event.sender);
     return capabilities.openExternal(expectString(rawUrl, "url"));
@@ -735,7 +752,7 @@ export function registerDesktopIpc({
   );
   ipcMain.handle(desktopIpc.createWorktree, (event, rawInput: unknown) =>
     run(event, () => {
-      requireDeveloperMode(capabilities);
+      requireBuiltin(capabilities, owners.state, "worktrees");
       return owners.workspace.createWorktree(expectCreateWorktreeInput(rawInput));
     }),
   );
@@ -1074,7 +1091,7 @@ export function registerDesktopIpc({
     });
   });
 
-  registerTerminalIpc(windows, capabilities);
+  registerTerminalIpc(windows, capabilities, owners.state);
 
   ipcMain.handle(desktopIpc.getNotificationPermissionStatus, (event) => {
     windows.windowForSender(event.sender);
@@ -1094,7 +1111,7 @@ export function registerDesktopIpc({
   );
   ipcMain.handle(desktopIpc.startThread, (event, rawInput: unknown) => {
     const input = expectStartThreadInput(rawInput);
-    if (input.environment === "worktree") requireDeveloperMode(capabilities);
+    if (input.environment === "worktree") requireBuiltin(capabilities, owners.state, "worktrees");
     if (input.attachments?.length) {
       assertComposerAttachmentPixels(input.attachments);
     }
@@ -1103,7 +1120,7 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.forkThread, (event, rawInput: unknown) =>
     run(event, () => {
       const input = expectForkThreadInput(rawInput);
-      if (input.environment === "worktree") requireDeveloperMode(capabilities);
+      if (input.environment === "worktree") requireBuiltin(capabilities, owners.state, "worktrees");
       return owners.conversation.forkThread(input);
     }),
   );
@@ -1391,18 +1408,37 @@ export function registerDesktopIpc({
   });
 }
 
-/** The terminal and worktrees are developer tools (issue #4): refused without developer mode. */
+/**
+ * The terminal and worktrees are developer tools (issue #4), and built-in packages the user can
+ * switch off (issue #75): refused when either says no, whatever the renderer shows.
+ */
 function requireDeveloperMode(capabilities: DesktopIpcCapabilities): void {
   if (!capabilities.appFeatures().developerMode) {
     throw new Error("Réservé au mode développeur (configuration de l'agence).");
   }
 }
 
-function registerTerminalIpc(windows: WindowOwner, capabilities: DesktopIpcCapabilities): void {
+type BuiltinState = { isBuiltinPackageEnabled(id: BuiltinPackageId): boolean };
+
+function requireBuiltin(
+  capabilities: DesktopIpcCapabilities,
+  state: BuiltinState,
+  id: BuiltinPackageId,
+): void {
+  requireDeveloperMode(capabilities);
+  if (!state.isBuiltinPackageEnabled(id))
+    throw new Error("Ce paquet est désactivé (Réglages > Paquets).");
+}
+
+function registerTerminalIpc(
+  windows: WindowOwner,
+  capabilities: DesktopIpcCapabilities,
+  state: BuiltinState,
+): void {
   ipcMain.handle(
     desktopIpc.terminalEnsurePanel,
     (event, rawWorkspaceId: unknown, rawScopeId: unknown, rawSize: unknown) => {
-      requireDeveloperMode(capabilities);
+      requireBuiltin(capabilities, state, "terminal");
       return capabilities
         .terminal()
         .ensurePanel(
@@ -1416,7 +1452,7 @@ function registerTerminalIpc(windows: WindowOwner, capabilities: DesktopIpcCapab
   ipcMain.handle(
     desktopIpc.terminalCreateSession,
     (event, rawWorkspaceId: unknown, rawScopeId: unknown, rawSize: unknown) => {
-      requireDeveloperMode(capabilities);
+      requireBuiltin(capabilities, state, "terminal");
       return capabilities
         .terminal()
         .createSession(

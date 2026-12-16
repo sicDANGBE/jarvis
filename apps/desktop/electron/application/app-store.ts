@@ -1,3 +1,9 @@
+import {
+  builtinPackageExtensions,
+  builtinPackageIds,
+  type BuiltinPackageId,
+} from "../../contracts/features";
+import type { AppearanceState } from "../../contracts/appearance";
 import { mainT } from "../i18n/main-messages";
 import { JsonCatalogStore } from "@jarvis/catalogs/node";
 import { discoverLocalSessionWorkspaces } from "../workspace/local-session-discovery";
@@ -318,7 +324,9 @@ export class DesktopAppStore {
     const driverOptions: PiSdkDriverConfig = {
       catalogStorage: this.catalogStore,
       ...(options.driverOptions ?? {}),
-      isBuiltinExtensionEnabled: (name) => !this.disabledBuiltinExtensions.has(name),
+      isBuiltinExtensionEnabled: (name) =>
+        !this.disabledBuiltinExtensions.has(name) &&
+        !this.state.disabledPackages.some((id) => builtinPackageExtensions[id] === name),
       extensionFlagValuesForSession: (sessionRef) =>
         this.sessionState.extensionFlagsBySession.get(sessionKey(sessionRef)),
       ...(options.generateThreadTitleOverride
@@ -1620,6 +1628,18 @@ export class DesktopAppStore {
     return this.emit();
   }
 
+  async setAppearance(appearance: AppearanceState): Promise<DesktopAppState> {
+    await this.initialize();
+    this.state = {
+      ...this.state,
+      appearance,
+      lastError: undefined,
+      revision: this.state.revision + 1,
+    };
+    await this.persistUiState();
+    return this.emit();
+  }
+
   async setModelSettingsScopeMode(
     modelSettingsScopeMode: ModelSettingsScopeMode,
   ): Promise<DesktopAppState> {
@@ -1932,6 +1952,48 @@ export class DesktopAppStore {
     );
   }
 
+  /** Turns a package on or off, everywhere or in one folder (issue #74). */
+  async setPackageActive(
+    workspaceId: string,
+    path: string,
+    scope: "user" | "project",
+    active: boolean,
+  ): Promise<DesktopAppState> {
+    return this.withRuntimeUpdate(
+      workspaceId,
+      (ws) => this.driver.runtimeSupervisor.setPackageActive(ws, path, scope, active),
+      { reloadSessions: true, refreshAllWorkspaces: scope === "user" },
+    );
+  }
+
+  isBuiltinPackageEnabled(id: BuiltinPackageId): boolean {
+    return !this.state.disabledPackages.includes(id);
+  }
+
+  async setBuiltinPackageEnabled(id: BuiltinPackageId, enabled: boolean): Promise<DesktopAppState> {
+    await this.initialize();
+    if (this.isBuiltinPackageEnabled(id) === enabled) return this.getState();
+    const others = this.state.disabledPackages.filter((entry) => entry !== id);
+    const extension = builtinPackageExtensions[id];
+    if (extension && enabled) this.disabledBuiltinExtensions.delete(extension);
+    this.state = {
+      ...this.state,
+      disabledPackages: enabled ? others : [...others, id],
+      lastError: undefined,
+      revision: this.state.revision + 1,
+    };
+    await this.persistUiState();
+    const state = this.emit();
+    const workspaceId = this.state.workspaces[0]?.id;
+    if (!extension || !workspaceId) return state;
+    // The agent's tools come and go with the package, in open threads too.
+    return this.withRuntimeUpdate(
+      workspaceId,
+      (ws) => this.driver.runtimeSupervisor.refreshRuntime(ws),
+      { reloadSessions: true, refreshAllWorkspaces: true },
+    );
+  }
+
   /** Jarvis owns built-in extensions, so their switch is app-wide rather than in pi's settings. */
   private async setBuiltinExtensionEnabled(
     workspaceId: string,
@@ -2236,7 +2298,7 @@ export class DesktopAppStore {
       this.blockPersistence();
       startupDiagnostics.push({
         scope: "application",
-        message: `Saved attachments could not be validated: ${message}`,
+        message: mainT("startup.attachments", { message }),
       });
       this.state = {
         ...this.state,
@@ -2288,7 +2350,7 @@ export class DesktopAppStore {
       this.state = { ...this.state, scheduledTasks: [] };
       startupDiagnostics.push({
         scope: "application",
-        message: `Scheduled tasks could not be loaded: ${message}`,
+        message: mainT("startup.scheduled", { message }),
       });
     }
 
@@ -2400,6 +2462,10 @@ export class DesktopAppStore {
       workspaceOrder: persisted.workspaceOrder ?? [],
       themeMode: persisted.themeMode ?? this.state.themeMode,
       themePresetId: persisted.themePresetId ?? this.state.themePresetId,
+      appearance: persisted.appearance ?? this.state.appearance,
+      // A new installation starts with the core alone; an update takes nothing away (issue #75).
+      disabledPackages:
+        persisted.disabledPackages ?? (persisted.version === undefined ? newInstallPackages() : []),
       sidebarCollapsed: persisted.sidebarCollapsed ?? this.state.sidebarCollapsed,
       threadGrouping: persisted.threadGrouping ?? "time",
       projects: persisted.projects ?? [],
@@ -4264,6 +4330,8 @@ export class DesktopAppStore {
         : undefined,
       themeMode: this.state.themeMode,
       themePresetId: this.state.themePresetId,
+      appearance: this.state.appearance,
+      disabledPackages: this.state.disabledPackages,
       sidebarCollapsed: this.state.sidebarCollapsed || undefined,
       threadGrouping: this.state.threadGrouping,
       projects: this.state.projects.length > 0 ? this.state.projects : undefined,
@@ -5057,12 +5125,14 @@ function applyModelSettingsSnapshot(
 function describeStoreError(error: unknown): string {
   if (isSessionLeasedError(error)) {
     const { holder } = error;
-    const where = holder.surface === "pi-cli" ? "the pi CLI" : "another pi instance";
+    const where =
+      holder.surface === "pi-cli" ? mainT("session.leased.cli") : mainT("session.leased.app");
     // A holder on this machine keeps its lease while it runs; one elsewhere
     // may have crashed, and its lease then expires after a few minutes.
-    const next =
-      holder.hostname === hostname() ? "Close it there" : "Close it there or wait a few minutes";
-    return `This session is currently open in ${where} (pid ${holder.pid} on host ${holder.hostname}). ${next} to continue here.`;
+    const next = mainT(
+      holder.hostname === hostname() ? "session.leased.close" : "session.leased.closeOrWait",
+    );
+    return mainT("session.leased", { where, pid: holder.pid, host: holder.hostname, next });
   }
   return error instanceof Error ? error.message : String(error);
 }
@@ -5248,4 +5318,9 @@ function resolveSelectedSessionIdFromCatalog(
     return preferredSessionId;
   }
   return workspaceSessions[0]?.sessionRef.sessionId ?? "";
+}
+
+/** What a first installation leaves off. Tests in a source build may ask for everything. */
+function newInstallPackages(): readonly BuiltinPackageId[] {
+  return process.env.JARVIS_TEST_BUILTIN_PACKAGES === "all" ? [] : builtinPackageIds;
 }

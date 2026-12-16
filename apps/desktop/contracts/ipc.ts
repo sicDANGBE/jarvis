@@ -1,3 +1,6 @@
+import type { PackagePreview, PackageSource, PackagesState } from "./packages";
+import type { BuiltinPackageId } from "./features";
+import type { AppearanceState } from "./appearance";
 import type { VaultState } from "./vault";
 import type { AppConfigCheck, AppConfigState } from "./app-config";
 import type { AuthState } from "./auth";
@@ -183,6 +186,14 @@ export const desktopIpc = {
   deleteVaultSecret: "jarvis:delete-vault-secret",
   revokeSecretGrant: "jarvis:revoke-secret-grant",
   setManagedSetting: "jarvis:set-managed-setting",
+  getPackages: "jarvis:get-packages",
+  preparePackage: "jarvis:prepare-package",
+  choosePackage: "jarvis:choose-package",
+  installPackage: "jarvis:install-package",
+  discardPackage: "jarvis:discard-package",
+  removePackage: "jarvis:remove-package",
+  setPackageActive: "jarvis:set-package-active",
+  setBuiltinPackageEnabled: "jarvis:set-builtin-package-enabled",
   getAppConfig: "jarvis:get-app-config",
   checkAppConfig: "jarvis:check-app-config",
   saveAppConfig: "jarvis:save-app-config",
@@ -344,6 +355,7 @@ export const desktopIpc = {
   getResolvedTheme: "jarvis:get-resolved-theme",
   setThemeMode: "jarvis:set-theme-mode",
   setThemePresetId: "jarvis:set-theme-preset-id",
+  setAppearance: "jarvis:set-appearance",
   themeChanged: "jarvis:theme-changed",
   windowFocused: "jarvis:window-focused",
   ping: "app:ping",
@@ -851,6 +863,23 @@ export interface PiDesktopApi {
   revokeSecretGrant(secret: string, scope: string, target: string): Promise<VaultState>;
   /** Saves the user's choice; rejected when the agency locked the setting. */
   setManagedSetting(key: string, value: unknown): Promise<readonly ManagedSettingView[]>;
+  /** Installed packages, and those the catalogues offer (issues #72 to #74). */
+  getPackages(): Promise<PackagesState>;
+  /** Copies a package aside and describes it. Nothing of it runs before `installPackage`. */
+  preparePackage(source: PackageSource): Promise<PackagePreview>;
+  /** Same, after the user picks a folder or an archive; null when they cancel. */
+  choosePackage(kind: "folder" | "archive"): Promise<PackagePreview | null>;
+  /** The user's agreement: puts the package in place and turns it on, everywhere or in a folder. */
+  installPackage(token: string, workspaceId: string, everywhere: boolean): Promise<PackagesState>;
+  discardPackage(token: string): Promise<void>;
+  removePackage(path: string): Promise<PackagesState>;
+  setPackageActive(
+    path: string,
+    target: { readonly workspaceId: string; readonly everywhere: boolean },
+    active: boolean,
+  ): Promise<PackagesState>;
+  /** Turns one of Jarvis's own functions on or off (issue #75). */
+  setBuiltinPackageEnabled(id: BuiltinPackageId, enabled: boolean): Promise<DesktopAppState>;
   /** The local configuration file (issue #43); editable in development builds by an admin. */
   getAppConfig(): Promise<AppConfigState>;
   checkAppConfig(text: string): Promise<AppConfigCheck>;
@@ -1030,6 +1059,7 @@ export interface PiDesktopApi {
   setIntegratedTerminalShell(shell: string): Promise<DesktopAppState>;
   setEnableTransparency(enabled: boolean): Promise<DesktopAppState>;
   setThemePresetId(presetId: ThemePresetId): Promise<DesktopAppState>;
+  setAppearance(appearance: AppearanceState): Promise<DesktopAppState>;
   ensureTerminalPanel(
     workspaceId: string,
     terminalScopeId: string,

@@ -8,6 +8,7 @@ import {
   KeyboardIcon,
   LockIcon,
   ModelIcon,
+  PackageIcon,
   PlugIcon,
   SettingsIcon,
   SkillIcon,
@@ -143,12 +144,26 @@ export const SETTINGS_SECTIONS = [
     descriptionKey: "settings.section.mcp.description",
     needsWorkspace: true,
   },
+  {
+    id: "packages",
+    titleKey: "settings.nav.packages",
+    groupKey: "settings.group.customize",
+    icon: <PackageIcon />,
+    keywords: ["packages", "plugins", "modules", "terminal", "git", "browser", "draw.io", "ssh"],
+    descriptionKey: "settings.section.packages.description",
+    needsWorkspace: false,
+  },
 ] as const satisfies readonly SettingsSectionDefinition[];
 
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]["id"];
 
 /** Pages reserved for administrators (issue #32): the main process refuses their actions too. */
-export const ADMIN_SECTION_IDS: ReadonlySet<string> = new Set(["activity", "providers", "mcp"]);
+export const ADMIN_SECTION_IDS: ReadonlySet<string> = new Set([
+  "activity",
+  "providers",
+  "mcp",
+  "packages",
+]);
 
 /** Skills and extensions live in the settings nav but are their own app views. */
 export const CUSTOMIZE_SECTION_ID = "customize";

@@ -1,0 +1,94 @@
+/* Settings > Packages (issues #73 and #74). */
+.package-details {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+}
+
+.package-details dt {
+  margin-top: 8px;
+  color: var(--text-strong);
+  font-weight: 500;
+}
+
+.package-details dd {
+  margin: 0;
+  color: var(--muted-strong);
+  overflow-wrap: anywhere;
+}
+
+.package-details ul,
+.package-row__folders {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.package-details p {
+  margin: 0;
+}
+
+.package-dialog {
+  max-height: calc(100vh - 64px);
+  overflow-y: auto;
+}
+
+.package-dialog__meta {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  overflow-wrap: anywhere;
+}
+
+.package-dialog__warning {
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--warning) 12%, var(--surface));
+  color: var(--text);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+}
+
+.package-dialog__scope {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.package-row__details {
+  display: grid;
+  gap: 8px;
+  padding: 0 18px 16px;
+}
+
+.package-row__details p {
+  margin: 0;
+}
+
+.package-row__details h4 {
+  margin: 8px 0 0;
+  font-size: inherit;
+  font-weight: 500;
+}
+
+.package-row__folders li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.package-row__actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.package-sources {
+  justify-content: flex-start;
+  gap: 8px;
+}

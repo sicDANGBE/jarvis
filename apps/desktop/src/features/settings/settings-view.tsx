@@ -1,3 +1,6 @@
+import type { PackageFolder } from "../packages/package-install-dialog";
+import { PackagesPage } from "../packages/packages-page";
+import type { AppearanceState } from "../../../contracts/appearance";
 import type { ReactNode } from "react";
 import type {
   RuntimeSettingsSnapshot,
@@ -44,6 +47,10 @@ interface SettingsViewProps {
   readonly integratedTerminalShell: string;
   readonly themeMode: "system" | "light" | "dark";
   readonly themePresetId: ThemePresetId;
+  readonly appearance: AppearanceState;
+  /** The folders a package can be turned on in. */
+  readonly folders: readonly PackageFolder[];
+  readonly onSetAppearance: (appearance: AppearanceState) => void;
   readonly enableTransparency: boolean;
   readonly onSetModelSettingsScopeMode: (mode: ModelSettingsScopeMode) => void;
   readonly onSetDefaultModel: (provider: string, modelId: string) => void;
@@ -82,6 +89,9 @@ export function SettingsView({
   integratedTerminalShell,
   themeMode,
   themePresetId,
+  appearance,
+  folders,
+  onSetAppearance,
   enableTransparency,
   onSetModelSettingsScopeMode,
   onSetDefaultModel,
@@ -149,6 +159,8 @@ export function SettingsView({
             <SettingsAppearanceSection
               themeMode={themeMode}
               themePresetId={themePresetId}
+              appearance={appearance}
+              onSetAppearance={onSetAppearance}
               onSetThemeMode={onSetThemeMode}
               onSetThemePresetId={onSetThemePresetId}
               enableTransparency={enableTransparency}
@@ -172,6 +184,8 @@ export function SettingsView({
           {section === "application" ? <SettingsApplicationSection runtime={runtime} /> : null}
 
           {section === "network" ? <SettingsNetworkSection /> : null}
+
+          {section === "packages" ? <PackagesPage folders={folders} /> : null}
 
           {section === "vault" ? <SettingsVaultSection /> : null}
 

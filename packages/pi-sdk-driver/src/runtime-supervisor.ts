@@ -558,6 +558,22 @@ export class RuntimeSupervisor implements RuntimeResourceDriver {
     return this.buildSnapshot(context);
   }
 
+  async setPackageActive(
+    workspace: WorkspaceRef,
+    path: string,
+    scope: "user" | "project",
+    active: boolean,
+  ): Promise<RuntimeSnapshot> {
+    const context = await this.ensureContext(workspace);
+    await context.settingsManager.reload();
+    const options = { local: scope === "project" };
+    if (active) context.packageManager.addSourceToSettings(path, options);
+    else context.packageManager.removeSourceFromSettings(path, options);
+    await context.settingsManager.flush();
+    await this.reloadResources(context);
+    return this.buildSnapshot(context);
+  }
+
   /** The built-in's name when `path` is a Jarvis built-in extension, which Settings toggles app-wide. */
   builtinExtensionName(path: string): string | undefined {
     return findBuiltinExtension(this.builtinExtensions, path)?.name;

@@ -1,0 +1,32 @@
+{
+  "name": "jarvis-paquet-modele",
+  "version": "1.0.0",
+  "description": "Modèle de paquet Jarvis : une commande, un outil et une compétence.",
+  "type": "module",
+  "license": "MIT",
+  "pi": {
+    "extensions": [
+      "./index.ts"
+    ],
+    "skills": [
+      "./skills"
+    ]
+  },
+  "jarvis": {
+    "title": {
+      "fr": "Paquet modèle",
+      "en": "Template package"
+    },
+    "description": {
+      "fr": "Compte les mots d'un texte et propose une trame de note de réunion. À copier pour écrire le vôtre.",
+      "en": "Counts the words of a text and offers a meeting-note outline. Copy it to write your own."
+    },
+    "category": "documents",
+    "access": {
+      "files": "none",
+      "network": [],
+      "programs": [],
+      "secrets": []
+    }
+  }
+}

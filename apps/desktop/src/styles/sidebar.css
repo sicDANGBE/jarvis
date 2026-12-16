@@ -1,5 +1,5 @@
 .shell {
-  --sidebar-width: 236px;
+  --sidebar-width: 280px;
   --titlebar-toggle-left: 86px;
   --titlebar-toggle-size: 30px;
   --titlebar-toggle-main-gap: 16px;
@@ -63,15 +63,15 @@
 
 .sidebar__nav-item {
   width: 100%;
-  min-height: 30px;
-  padding: 6px 8px;
+  min-height: var(--row-height);
+  padding: 4px 8px;
   border-radius: var(--radius-md);
   display: flex;
   align-items: center;
   gap: 8px;
   color: var(--muted-strong);
-  font-size: 13px;
-  font-weight: var(--font-medium);
+  font-size: var(--text-base);
+  font-weight: var(--font-normal);
   border: 1px solid transparent;
 }
 
@@ -89,13 +89,13 @@
 .sidebar__new {
   -webkit-app-region: no-drag;
   width: 100%;
-  min-height: var(--sidebar-first-control-height);
-  padding: 7px 10px;
+  min-height: var(--row-height);
+  padding: 4px 8px;
   border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--line);
+  background: transparent;
+  border: 1px solid transparent;
   color: var(--text-strong);
-  font-size: 13px;
+  font-size: var(--text-base);
   font-weight: var(--font-medium);
   white-space: nowrap;
   display: flex;
@@ -122,7 +122,7 @@
   align-items: center;
   justify-content: space-between;
   color: var(--muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   font-weight: var(--font-medium);
   margin-bottom: 8px;
 }
@@ -193,7 +193,7 @@
   align-items: center;
   border-radius: var(--radius-md);
   color: var(--muted-soft);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   font-weight: 500;
   text-align: left;
 }
@@ -231,7 +231,6 @@
 .icon-button:hover:not(:disabled),
 .sidebar__settings:hover {
   background: var(--overlay-hover);
-  border-color: var(--border-heavy);
 }
 
 .workspace-list {
@@ -383,14 +382,14 @@
 }
 
 .workspace-row__name {
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   font-weight: var(--font-medium);
   color: var(--muted-strong);
 }
 
 .worktree-row__name {
-  font-size: 13px;
-  font-weight: 560;
+  font-size: calc(13px * var(--ui-scale));
+  font-weight: 500;
   color: var(--text-strong);
 }
 
@@ -400,14 +399,14 @@
   text-overflow: ellipsis;
   white-space: nowrap;
   color: var(--muted-soft);
-  font-size: 11px;
-  font-weight: 520;
+  font-size: calc(11px * var(--ui-scale));
+  font-weight: 500;
 }
 
 .workspace-row__time,
 .session-row__time {
   color: var(--muted-soft);
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
   font-weight: 500;
 }
 
@@ -443,7 +442,7 @@
   width: 28px;
   height: 28px;
   border-radius: var(--radius-lg);
-  font-size: 18px;
+  font-size: calc(18px * var(--ui-scale));
   line-height: 1;
   color: var(--muted-soft);
   background: transparent;
@@ -472,7 +471,7 @@
   padding: 9px 11px;
   border-radius: var(--radius-lg);
   text-align: left;
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   white-space: nowrap;
   color: var(--text-strong);
   background: transparent;
@@ -481,7 +480,7 @@
 .workspace-menu__shortcut {
   flex: none;
   color: var(--muted);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   letter-spacing: 0.5px;
 }
 
@@ -511,8 +510,8 @@
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text-strong);
-  font-size: 14px;
-  font-weight: 520;
+  font-size: calc(14px * var(--ui-scale));
+  font-weight: 500;
 }
 
 .workspace-rename__input:focus {
@@ -534,8 +533,8 @@
   border: 1px solid var(--line);
   background: var(--surface-muted);
   color: var(--muted-strong);
-  font-size: 12px;
-  font-weight: 560;
+  font-size: calc(12px * var(--ui-scale));
+  font-weight: 500;
 }
 
 .workspace-rename__button--primary {
@@ -569,8 +568,8 @@
   display: flex;
   align-items: center;
   color: var(--muted-subtle);
-  font-size: 11px;
-  font-weight: 620;
+  font-size: calc(11px * var(--ui-scale));
+  font-weight: 600;
 }
 
 .pinned-thread-group__head {
@@ -580,10 +579,8 @@
   align-items: center;
   gap: 7px;
   color: var(--muted-subtle);
-  font-size: 11px;
-  font-weight: 620;
-  text-transform: uppercase;
-  letter-spacing: var(--tracking-wide);
+  font-size: calc(11px * var(--ui-scale));
+  font-weight: 600;
 }
 
 .pinned-thread-group__head svg {
@@ -592,9 +589,9 @@
 }
 
 .session-row {
-  padding: 6px 8px;
+  padding: 2px 8px;
   border-radius: var(--radius-md);
-  min-height: 32px;
+  min-height: var(--row-height);
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 2px;
   position: relative;
@@ -621,8 +618,8 @@
 }
 
 .session-row--active {
-  background: var(--surface);
-  border-color: var(--line);
+  background: var(--overlay-active);
+  border-color: transparent;
   color: var(--text-strong);
 }
 
@@ -655,14 +652,12 @@
   display: block;
 }
 
+/* Full dot: the agent works. Ring: something new to read. */
 .session-row__status--running {
-  width: 11px;
-  height: 11px;
+  width: 8px;
+  height: 8px;
   border-radius: var(--radius-pill);
-  border: 2px solid var(--border-heavy);
-  border-top-color: var(--status-running);
-  border-right-color: var(--status-running);
-  animation: session-row-spin 900ms linear infinite;
+  background: var(--status-running);
 }
 
 .session-row__status--failed {
@@ -676,13 +671,15 @@
   width: 8px;
   height: 8px;
   border-radius: var(--radius-pill);
-  background: var(--accent);
+  border: 1.5px solid var(--accent);
 }
 
+/* One line per thread: the title, then its folder in a quieter tone. */
 .session-row__body {
   min-width: 0;
-  display: grid;
-  gap: 1px;
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 
 .session-tree__children {
@@ -710,6 +707,7 @@
 }
 
 .session-row__title-line {
+  flex: 0 1 auto;
   min-width: 0;
   display: flex;
   align-items: baseline;
@@ -717,17 +715,19 @@
 }
 
 .session-row__title {
-  font-size: 13px;
+  font-size: var(--text-base);
   font-weight: var(--font-normal);
   color: var(--text-strong);
   min-width: 0;
 }
 
+/* The line belongs to the title: the folder reads in the row's tooltip and to screen readers. */
 .session-row__context {
-  font-size: 11px;
-  color: var(--muted-soft);
+  position: absolute;
+  width: 1px;
+  height: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
@@ -786,16 +786,6 @@
   place-items: center;
   color: var(--muted-soft);
   transition: opacity var(--motion-base) var(--ease-out);
-}
-
-@keyframes session-row-spin {
-  from {
-    transform: rotate(0deg);
-  }
-
-  to {
-    transform: rotate(360deg);
-  }
 }
 
 .session-row__workspace-icon svg {
@@ -887,8 +877,8 @@
 }
 
 .session-row__shortcut {
-  font-size: 12px;
-  font-weight: 560;
+  font-size: calc(12px * var(--ui-scale));
+  font-weight: 500;
   color: var(--muted-strong);
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
@@ -919,10 +909,8 @@
   width: fit-content;
   border-radius: var(--radius-pill);
   color: var(--muted-soft);
-  font-size: 11px;
-  font-weight: 620;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-size: calc(11px * var(--ui-scale));
+  font-weight: 600;
 }
 
 .archived-thread-group__toggle:hover {
@@ -962,7 +950,7 @@
   align-items: center;
   gap: 10px;
   color: var(--muted-strong);
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   font-weight: var(--font-medium);
   padding: 8px;
   border-radius: var(--radius-md);
@@ -1081,9 +1069,9 @@
   width: 26px;
   height: 26px;
   border-radius: var(--radius-round);
-  background: #4338ca;
-  color: #ffffff;
-  font-size: 12px;
+  background: var(--overlay-active);
+  color: var(--text-strong);
+  font-size: calc(12px * var(--ui-scale));
   font-weight: 600;
 }
 
@@ -1138,10 +1126,8 @@
   gap: 8px;
   padding: 6px 8px 2px;
   color: var(--muted-soft);
-  font-size: 11.5px;
+  font-size: calc(11.5px * var(--ui-scale));
   font-weight: var(--font-medium);
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
 }
 
 .sidebar-project__name {
@@ -1169,7 +1155,7 @@
   background: transparent;
   color: var(--muted-soft);
   font: inherit;
-  font-size: 11px;
+  font-size: calc(11px * var(--ui-scale));
   text-transform: none;
   cursor: pointer;
 }
@@ -1213,7 +1199,7 @@
 .account-menu__heading {
   padding: 4px 10px;
   color: var(--muted-strong);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -1230,7 +1216,7 @@
   background: transparent;
   color: var(--text-strong);
   font: inherit;
-  font-size: 13px;
+  font-size: calc(13px * var(--ui-scale));
   text-align: left;
   cursor: pointer;
 }

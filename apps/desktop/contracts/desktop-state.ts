@@ -1,3 +1,5 @@
+import type { BuiltinPackageId } from "./features";
+import { DEFAULT_APPEARANCE_STATE, type AppearanceState } from "./appearance";
 import type {
   ExtensionFlagValues,
   HostUiRequest,
@@ -532,6 +534,9 @@ export interface DesktopAppState {
   readonly globalModelSettings: ModelSettingsSnapshot;
   readonly themeMode: ThemeMode;
   readonly themePresetId: ThemePresetId;
+  readonly appearance: AppearanceState;
+  /** Built-in packages switched off (issue #75). */
+  readonly disabledPackages: readonly BuiltinPackageId[];
   readonly sidebarCollapsed: boolean;
   readonly threadGrouping: ThreadGrouping;
   /** Projects and the workspaces they group (issue #19). */
@@ -593,6 +598,8 @@ export function createEmptyDesktopAppState(): DesktopAppState {
     },
     themeMode: "system",
     themePresetId: "jarvis",
+    appearance: DEFAULT_APPEARANCE_STATE,
+    disabledPackages: [],
     sidebarCollapsed: false,
     threadGrouping: "time",
     projects: [],

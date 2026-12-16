@@ -30,7 +30,7 @@ test("sums the replies of the local Pi sessions per period and model (issue #49)
   writeFileSync(
     join(folder, "a.jsonl"),
     [
-      JSON.stringify({ type: "session", id: "s" }),
+      JSON.stringify({ type: "session", id: "s", cwd: "/home/alice/projet" }),
       JSON.stringify({ type: "message", message: { role: "user", content: "x", timestamp: 1 } }),
       reply(now.getTime() - 60_000, "mistral", 100, 20, 0.01),
       reply(now.getTime() - 3 * day, "mistral", 200, 30, 0.02),
@@ -44,6 +44,13 @@ test("sums the replies of the local Pi sessions per period and model (issue #49)
   expect(report.last7Days).toMatchObject({ replies: 2, input: 300, output: 50 });
   expect(report.last30Days).toMatchObject({ replies: 3, input: 1300, output: 350 });
   expect(report.last7Days.costUsd).toBeCloseTo(0.03);
+  // Issue #77: per project and per day; a model without a price is counted apart, never as free.
+  expect(report.byProject).toEqual([{ project: "/home/alice/projet", ...report.last30Days }]);
+  expect(report.last30Days.unpriced).toBe(1);
+  expect(report.byDay).toHaveLength(30);
+  expect(report.byDay.at(-1)).toMatchObject({ day: "2026-11-29", input: 100, output: 20 });
+  const sum = report.byDay.reduce((total, day) => total + day.input, 0);
+  expect(sum).toBe(report.last30Days.input);
   expect(report.byModel.map((row) => row.model)).toEqual(["agence:qwen", "agence:mistral"]);
 });
 

@@ -1,0 +1,60 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Paquet Jarvis (package.json)",
+  "description": "Un paquet Pi, avec une clé « jarvis » facultative pour l'écran Paquets. Voir docs/paquets.md.",
+  "type": "object",
+  "required": ["name"],
+  "properties": {
+    "name": { "type": "string", "description": "Nom npm, en minuscules : l'identité du paquet." },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+" },
+    "pi": {
+      "type": "object",
+      "description": "Ce que Pi charge. Sans cette clé, Pi lit les dossiers extensions, skills, prompts et themes.",
+      "properties": {
+        "extensions": { "$ref": "#/definitions/textes" },
+        "skills": { "$ref": "#/definitions/textes" },
+        "prompts": { "$ref": "#/definitions/textes" },
+        "themes": { "$ref": "#/definitions/textes" }
+      }
+    },
+    "jarvis": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "title": { "$ref": "#/definitions/texteTraduit" },
+        "description": { "$ref": "#/definitions/texteTraduit" },
+        "category": { "enum": ["code", "documents", "data", "tracking", "other"] },
+        "minVersion": {
+          "type": "string",
+          "pattern": "^\\d+\\.\\d+\\.\\d+$",
+          "description": "Version de Jarvis la plus ancienne acceptée."
+        },
+        "access": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Accès déclarés. Ils informent l'utilisateur ; ils n'isolent pas le paquet.",
+          "properties": {
+            "files": { "enum": ["none", "read", "write"] },
+            "network": { "$ref": "#/definitions/textes" },
+            "programs": { "$ref": "#/definitions/textes" },
+            "secrets": { "$ref": "#/definitions/textes" }
+          }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "textes": { "type": "array", "items": { "type": "string" } },
+    "texteTraduit": {
+      "oneOf": [
+        { "type": "string" },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["fr"],
+          "properties": { "fr": { "type": "string" }, "en": { "type": "string" } }
+        }
+      ]
+    }
+  }
+}

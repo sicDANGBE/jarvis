@@ -1,5 +1,13 @@
-import { builtinToolAvailable, currentAppFeatures, useAppFeatures } from "./app-features";
+import { displayThreadTitle } from "../../contracts/thread-title";
+import {
+  builtinToolAvailable,
+  currentAppFeatures,
+  packageAvailable,
+  setDisabledPackages,
+  useAppFeatures,
+} from "./app-features";
 import { useTranslation } from "../i18n";
+import { UsageAlert } from "../features/account/usage-content";
 import { NetworkNotices } from "../features/network/network-notices";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
@@ -25,8 +33,6 @@ import { buildFileWorkbenchContexts } from "./file-workbench-contexts";
 import { canTogglePrimarySidebar } from "./app-shell-utils";
 import { useDesktopCommands } from "./use-desktop-commands";
 import { useRunningLabel } from "../features/conversation/hooks/use-running-label";
-import { useTimelineViewport } from "../features/conversation/hooks/use-timeline-viewport";
-import { buildDisplayTimelineItems } from "../features/conversation/timeline-turns";
 import { useTurnChanges } from "../features/conversation/hooks/use-turn-changes";
 import { restoreTopmostDialogFocus } from "../ui/dialog-focus";
 import { ComposerPanel } from "../features/conversation/composer-panel";
@@ -84,7 +90,7 @@ import {
 import { ScheduledTaskChip } from "../features/scheduled-tasks/scheduled-task-chip";
 import { useSlashMenu } from "../features/conversation/hooks/use-slash-menu";
 import { useMentionMenu } from "../features/conversation/hooks/use-mention-menu";
-import { useThreadSearch } from "../features/conversation/hooks/use-thread-search";
+import { useConversationTimeline } from "../features/conversation/hooks/use-conversation-timeline";
 import { useWorkspaceMenu } from "../features/threads/hooks/use-workspace-menu";
 import { useThreadActions } from "../features/threads/hooks/use-thread-actions";
 import { ChatHeaderActions } from "../features/threads/chat-header-actions";
@@ -158,8 +164,8 @@ export default function App() {
   useEffect(() => {
     const themePresetId = snapshot?.themePresetId;
     if (!resolvedTheme || !themePresetId) return;
-    applyTheme(themePresetId, resolvedTheme);
-  }, [resolvedTheme, snapshot?.themePresetId]);
+    applyTheme(themePresetId, resolvedTheme, snapshot?.appearance.settings);
+  }, [resolvedTheme, snapshot?.themePresetId, snapshot?.appearance.settings]);
 
   useEffect(() => {
     document.documentElement.classList.toggle(
@@ -262,6 +268,10 @@ export default function App() {
   });
   const activeTool = workbench.activeTool;
   const appFeatures = useAppFeatures();
+  const disabledPackages = snapshot?.disabledPackages;
+  useEffect(() => {
+    if (disabledPackages) setDisabledPackages(disabledPackages);
+  }, [disabledPackages]);
   const activeExtensionView =
     activeTool?.kind === "extension"
       ? extensionViews.views.find(
@@ -319,27 +329,16 @@ export default function App() {
     running: selectedSessionRunning,
     workbench,
   });
-  const timelineRows = useMemo(
-    () =>
-      buildDisplayTimelineItems(pins.timeline, {
-        lastTurnRunning: selectedSessionRunning,
-        runningSince: selectedSessionRunning ? selectedSession?.runningSince : undefined,
-        turnChanges: turnChanges.turns,
-      }),
-    [pins.timeline, selectedSessionRunning, selectedSession?.runningSince, turnChanges.turns],
-  );
-  const viewport = useTimelineViewport({
+  const { viewport, threadSearch } = useConversationTimeline({
     sessionKey: selectedSessionKey,
-    rows: timelineRows,
+    transcript: pins.timeline,
+    running: selectedSessionRunning,
+    runningSince: selectedSession?.runningSince,
+    turnChanges: turnChanges.turns,
     active: snapshot?.activeView === "threads" && Boolean(selectedSession),
     transcriptReady: !isTranscriptLoading && !transcriptFailed,
     paneRef: timelinePaneRef,
   });
-  const threadSearch = useThreadSearch(
-    timelinePaneRef,
-    viewport.navigateToElement,
-    viewport.setSearchMode,
-  );
   const showSchemaSkewNotice =
     selectedTranscriptForSession?.schemaInfo?.writtenByNewerRuntime === true &&
     Boolean(selectedSessionKey) &&
@@ -380,7 +379,9 @@ export default function App() {
     selectedExtensionUi,
     selectedExtensionDock,
   );
-  const displayedSessionTitle = selectedExtensionUi?.title ?? selectedSession?.title ?? "";
+  const displayedSessionTitle =
+    selectedExtensionUi?.title ??
+    displayThreadTitle(selectedSession?.title ?? "", t("nav.newThread"));
   const activeExtensionDialog = selectedExtensionUi?.pendingDialogs[0];
   const selectedExtensionUiInstance =
     snapshot?.sessionExtensionUiBySession[selectedSessionKey]?.instanceId;
@@ -1019,6 +1020,7 @@ export default function App() {
   return (
     <div className={shellClassName}>
       <NetworkNotices />
+      <UsageAlert running={selectedSessionRunning} />
       {primarySidebarToggleVisible ? (
         <SidebarToggleButton
           collapsed={snapshot.sidebarCollapsed}
@@ -1051,7 +1053,6 @@ export default function App() {
           )}
           onSetActiveView={setActiveView}
           onOpenSkills={openSkills}
-          onOpenExtensions={openExtensions}
           onOpenSettings={openSettings}
           onArchiveSession={threadMenu.archive}
           onSelectSession={sidebarDrawer.thenDismiss(handleSelectSession)}
@@ -1147,6 +1148,7 @@ export default function App() {
                 extensionFlags={newThread.extensionFlags}
                 onSetExtensionFlag={newThread.setExtensionFlag}
                 onOpenModelSettings={(section) => openSettings(newThread.workspace?.id, section)}
+                onOpenPackages={() => openSettings(newThread.workspace?.id, "packages")}
                 onComposerKeyDown={newThread.handleComposerKeyDown}
                 onComposerPaste={newThread.handleComposerPaste}
                 onComposerDrop={newThread.handleComposerDrop}
@@ -1306,7 +1308,7 @@ export default function App() {
                   error={forkModalState.error}
                   submitting={forkModalState.submitting}
                   messagePreview={forkModalState.messagePreview}
-                  canUseWorktree={canUseWorktree && appFeatures.developerMode}
+                  canUseWorktree={canUseWorktree && packageAvailable("worktrees", appFeatures)}
                   onClose={closeForkModal}
                   onSubmit={handleForkSubmit}
                 />

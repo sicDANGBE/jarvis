@@ -24,7 +24,7 @@
   background: var(--surface);
   color: var(--text-strong);
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-  font-size: 12px;
+  font-size: calc(12px * var(--ui-scale));
   pointer-events: auto;
 }
 
@@ -47,7 +47,7 @@
   border: 0;
   background: transparent;
   color: inherit;
-  font-size: 16px;
+  font-size: calc(16px * var(--ui-scale));
   line-height: 1;
   cursor: pointer;
   opacity: 0.6;
@@ -69,6 +69,8 @@
   border: 1px solid var(--border-default);
   border-radius: var(--radius-lg);
   background: var(--surface);
+  width: min(var(--conversation-width), 100%);
+  margin-inline: auto;
 }
 
 .network-choice__copy {
@@ -100,4 +102,9 @@
 
 .network-host-form .settings-search {
   flex: 1;
+}
+
+/* One card at a time: the next one shows once the first is answered. */
+.network-choice + .network-choice {
+  display: none;
 }

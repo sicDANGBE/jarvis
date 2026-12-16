@@ -1,10 +1,11 @@
+import { displayThreadTitle } from "../../../contracts/thread-title";
 import {
   ProjectHeader,
   SidebarProjectsProvider,
   useSidebarProjectState,
   WorkspaceProjectMenuItems,
 } from "./sidebar-projects";
-import { useAppFeatures } from "../../app/app-features";
+import { packageAvailable, useAppFeatures } from "../../app/app-features";
 import { useTranslation } from "../../i18n";
 import { AuditIndicator, SidebarAccount } from "./sidebar-account";
 import type { SettingsSection } from "../settings/settings-sections";
@@ -55,7 +56,7 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   CustomizeSidebarIcon,
-  ExtensionIcon,
+  PackageIcon,
   FolderIcon,
   PinIcon,
   PlusIcon,
@@ -115,7 +116,6 @@ interface SidebarProps {
   readonly onNewThread: (workspaceId?: string) => void;
   readonly onSetActiveView: (view: AppView) => void;
   readonly onOpenSkills: (workspaceId?: string) => void;
-  readonly onOpenExtensions: (workspaceId?: string) => void;
   readonly onOpenSettings: (workspaceId?: string, section?: SettingsSection) => void;
   readonly onArchiveSession: (target: { workspaceId: string; sessionId: string }) => void;
   readonly onSelectSession: (target: { workspaceId: string; sessionId: string }) => void;
@@ -174,7 +174,6 @@ export function Sidebar(props: SidebarProps) {
     onNewThread,
     onSetActiveView,
     onOpenSkills,
-    onOpenExtensions,
     onOpenSettings,
     onArchiveSession,
     onSelectSession,
@@ -521,18 +520,14 @@ export function Sidebar(props: SidebarProps) {
               <SkillIcon />
               <span>{t("nav.skills")}</span>
             </button>
-            {features.developerMode ? (
-              <button
-                className="sidebar__nav-item"
-                type="button"
-                onClick={() =>
-                  onOpenExtensions(selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id)
-                }
-              >
-                <ExtensionIcon />
-                <span>{t("nav.extensions")}</span>
-              </button>
-            ) : null}
+            <button
+              className="sidebar__nav-item"
+              type="button"
+              onClick={() => onOpenSettings(undefined, "packages")}
+            >
+              <PackageIcon />
+              <span>{t("settings.nav.packages")}</span>
+            </button>
           </div>
         </div>
 
@@ -564,15 +559,17 @@ export function Sidebar(props: SidebarProps) {
               >
                 <FolderIcon />
               </button>
-              <button
-                aria-label={t("threads.ssh.connectWorkspace")}
-                title={t("threads.ssh.connectWorkspace")}
-                className="icon-button"
-                type="button"
-                onClick={() => setSshDialogOpen(true)}
-              >
-                ↗
-              </button>
+              {packageAvailable("ssh", features) ? (
+                <button
+                  aria-label={t("threads.ssh.connectWorkspace")}
+                  title={t("threads.ssh.connectWorkspace")}
+                  className="icon-button"
+                  type="button"
+                  onClick={() => setSshDialogOpen(true)}
+                >
+                  ↗
+                </button>
+              ) : null}
             </div>
           </div>
 
@@ -1031,7 +1028,7 @@ function WorkspaceFolderContent(
                   >
                     {t("threads.workspace.removeWorktree")}
                   </button>
-                ) : features.developerMode ? (
+                ) : packageAvailable("worktrees", features) ? (
                   <button
                     className="workspace-menu__item"
                     type="button"
@@ -1788,7 +1785,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
               className="session-row__tree-toggle"
               aria-label={t(
                 childrenOpen ? "threads.row.collapseChildren" : "threads.row.expandChildren",
-                { title: thread.session.title },
+                { title: displayThreadTitle(thread.session.title, t("nav.newThread")) },
               )}
               aria-expanded={childrenOpen}
               onClick={(event) => {
@@ -1801,6 +1798,11 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
           ) : null}
           <button
             className="session-row__select"
+            title={
+              showContext && thread.contextLabel
+                ? `${displayThreadTitle(thread.session.title, t("nav.newThread"))} · ${thread.contextLabel}`
+                : displayThreadTitle(thread.session.title, t("nav.newThread"))
+            }
             onClick={(event) => {
               event.stopPropagation();
               onSelect();
@@ -1822,7 +1824,9 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             </span>
             <span className="session-row__body">
               <span className="session-row__title-line">
-                <span className="session-row__title">{thread.session.title}</span>
+                <span className="session-row__title">
+                  {displayThreadTitle(thread.session.title, t("nav.newThread"))}
+                </span>
               </span>
               {showContext ? (
                 <span className="session-row__context">{thread.contextLabel}</span>
@@ -1845,14 +1849,14 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
               </span>
             ) : (
               <span className="session-row__time">
-                {formatRelativeTime(sessionLastInteractedAt(thread.session))}
+                {formatRelativeTime(sessionLastInteractedAt(thread.session), t)}
               </span>
             )}
             <span className="session-row__action-cluster">
               {!archived ? (
                 <button
                   aria-label={t(pinned ? "threads.row.unpin" : "threads.row.pin", {
-                    title: thread.session.title,
+                    title: displayThreadTitle(thread.session.title, t("nav.newThread")),
                     context: actionContext,
                   })}
                   aria-pressed={pinned}
@@ -1869,7 +1873,7 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
               <span className="shortcut-tooltip-wrap session-row__tooltip-wrap">
                 <button
                   aria-label={t(archived ? "threads.row.restore" : "threads.row.archive", {
-                    title: thread.session.title,
+                    title: displayThreadTitle(thread.session.title, t("nav.newThread")),
                     context: actionContext,
                   })}
                   className="icon-button session-row__action"
@@ -1911,7 +1915,9 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             }}
           >
             <input
-              aria-label={t("threads.row.renameLabel", { title: thread.session.title })}
+              aria-label={t("threads.row.renameLabel", {
+                title: displayThreadTitle(thread.session.title, t("nav.newThread")),
+              })}
               className="workspace-rename__input"
               // Mounts when a rename starts, including after the sidebar or a
               // collapsed group opens to reveal the row.
@@ -1948,7 +1954,9 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
             className="session-tree__children"
             data-parent-session-id={thread.session.id}
             role="group"
-            aria-label={t("threads.row.children", { title: thread.session.title })}
+            aria-label={t("threads.row.children", {
+              title: displayThreadTitle(thread.session.title, t("nav.newThread")),
+            })}
           >
             {children.map((child) => (
               <HistoryThreadRow

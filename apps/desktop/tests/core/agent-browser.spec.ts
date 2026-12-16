@@ -9,6 +9,7 @@ import {
   makeUserDataDir,
   makeWorkspace,
   seedAgentDir,
+  expandToolGroups,
 } from "../helpers/electron-app";
 import { startScriptedOpenAiServer } from "../helpers/scripted-openai-server";
 
@@ -126,6 +127,7 @@ test("the agent drives the built-in browser, in front of the user", async () => 
 
     // The timeline names web actions, not files.
     const transcript = window.getByTestId("transcript");
+    await expandToolGroups(window);
     await expect(transcript.getByText(`Opened ${intranet.url}`)).toBeVisible();
     await expect(transcript.getByText("Filled in a field on the page")).toBeVisible();
     await expect(transcript.getByText("Clicked on the page")).toBeVisible();

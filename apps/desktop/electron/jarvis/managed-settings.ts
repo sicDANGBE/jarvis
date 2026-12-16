@@ -12,6 +12,7 @@
  * Les choix de l'utilisateur sont enregistrés dans `<userData>/jarvis-settings.json`.
  */
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
+import { isAbsolute } from "node:path";
 
 import { isHostPattern } from "./egress-guard";
 import type { ManagedSettingSource, ManagedSettingView } from "../../contracts/managed-settings";
@@ -29,6 +30,8 @@ export const SETTING_DEFINITIONS = {
   "network.internet": { type: "boolean", jarvisDefault: false },
   /** Hôtes Internet autorisés un par un par l'utilisateur (issue #63). */
   "network.hosts": { type: "string-list", jarvisDefault: [] },
+  /** Dossiers de paquets proposés en plus de ceux livrés avec Jarvis (issue #74). */
+  "packages.catalogs": { type: "string-list", jarvisDefault: [] },
   /** Envoi des traces des requêtes Internet au serveur de traces (D16). */
   "traces.internet.upload": { type: "boolean", jarvisDefault: false },
   /** Programme de la suite bureautique (issue #30) ; vide : détection sur le poste. */
@@ -54,6 +57,9 @@ const DEFINITIONS: Readonly<Record<SettingKey, SettingDefinition>> = SETTING_DEF
 
 export function isValidSettingValue(key: SettingKey, value: unknown): value is SettingValue {
   if (key === "network.hosts") return Array.isArray(value) && value.every(isHostPattern);
+  if (key === "packages.catalogs") {
+    return Array.isArray(value) && value.every((entry) => isAbsolute(String(entry)));
+  }
   switch (DEFINITIONS[key].type) {
     case "boolean":
       return typeof value === "boolean";

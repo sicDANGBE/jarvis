@@ -1,6 +1,8 @@
+import { toolOutputImages } from "./tool-output-images";
 import type { TurnChangeSummary } from "../../../contracts/review";
 import type {
   DisplayTimelineItem,
+  TimelineToolCall,
   TimelineTranscriptItem,
   TimelineTurnMarker,
 } from "../../../contracts/timeline-types";
@@ -37,7 +39,58 @@ export function buildDisplayTimelineItems(
     /** When the running turn started; shown as elapsed time on the "Working" line. */
     readonly runningSince?: string;
     readonly turnChanges?: readonly TurnChangeSummary[];
+    /** Gathers consecutive finished tool calls on one line. */
+    readonly groupTools?: boolean;
   } = {},
+): readonly DisplayTimelineItem[] {
+  const rows = buildRows(transcript, options);
+  return options.groupTools ? groupToolCalls(rows) : rows;
+}
+
+function isGroupable(item: DisplayTimelineItem): item is TimelineToolCall {
+  return (
+    item.kind === "tool" && item.status === "success" && toolOutputImages(item.output).length === 0
+  );
+}
+
+function groupToolCalls(rows: readonly DisplayTimelineItem[]): readonly DisplayTimelineItem[] {
+  const result: DisplayTimelineItem[] = [];
+  let calls: TimelineToolCall[] = [];
+  let groupedInTurn = false;
+  const flush = () => {
+    const first = calls[0];
+    if (first && calls.length > 1) {
+      groupedInTurn = true;
+      result.push({
+        kind: "tool-group",
+        id: `tool-group:${first.id}`,
+        createdAt: first.createdAt,
+        calls,
+      });
+    } else result.push(...calls);
+    calls = [];
+  };
+  for (const row of rows) {
+    if (isGroupable(row)) calls.push(row);
+    // The run's own count ("2 files explored") repeats what the group already says.
+    else if (groupedInTurn && row.kind === "summary" && row.presentation === "inline") continue;
+    else {
+      if (row.kind === "message" && row.role === "user") groupedInTurn = false;
+      flush();
+      result.push(row);
+    }
+  }
+  flush();
+  return result;
+}
+
+function buildRows(
+  transcript: readonly TimelineTranscriptItem[],
+  options: {
+    readonly lastTurnRunning?: boolean;
+    readonly runningSince?: string;
+    readonly turnChanges?: readonly TurnChangeSummary[];
+  },
 ): readonly DisplayTimelineItem[] {
   // Marker to emit immediately before the transcript item at that index.
   // Index `transcript.length` means "after the last item".

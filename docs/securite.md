@@ -176,6 +176,19 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
   proxy du bac à sable), pas celles du terminal intégré ; le fichier est protégé par les droits Unix (`0600`), pas
   chiffré ni signé.
 
+### Paquets — ✅ (issues #72 à #75)
+
+- Un paquet est **copié puis lu sans être exécuté** ; l'utilisateur voit son contenu, son origine et
+  ses accès déclarés avant de l'installer. Jarvis ne lance ni `npm` ni aucun script d'installation.
+- Sont refusés : un chemin ou un lien qui sort du paquet, un fichier spécial, plus de 300 Mo, une
+  adresse Git autre que `http(s)` ou contenant un mot de passe. Le clonage se fait sans hook, sans
+  sous-module et sans redirection, après accord de la passerelle réseau.
+- Installer, activer et retirer sont réservés aux administrateurs, et n'acceptent que la fenêtre
+  principale (`mainFrameHandler`) : une vue d'extension ne peut pas installer un paquet.
+- **Limite** : un paquet activé exécute du code dans le process main, avec les droits de
+  l'utilisateur. Ses accès déclarés informent, ils ne contraignent pas. Ses connexions passent par la
+  passerelle ; les programmes qu'il lance n'y passent pas.
+
 ### `fetch` gardé des outils — 🧱
 
 `createEgressGuard` applique une politique par URL :

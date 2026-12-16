@@ -27,7 +27,7 @@ import type {
   SessionRecord,
   TranscriptMessage,
 } from "../../contracts/desktop-state";
-import { NEW_THREAD_PLACEHOLDER_TITLE } from "../conversation/thread-title-constants";
+import { NEW_THREAD_PLACEHOLDER_TITLE } from "../../contracts/thread-title";
 import type { RefreshStateOptions } from "../application/refresh-state-options";
 import { nextRunAt } from "./scheduled-task-schedule";
 import type {

@@ -8,6 +8,27 @@
       "./index.ts"
     ]
   },
+  "jarvis": {
+    "title": {
+      "fr": "GitHub",
+      "en": "GitHub"
+    },
+    "description": {
+      "fr": "Demandes de fusion et issues du dossier, lues avec votre programme gh. Donne aussi au modèle un outil pour lire une issue ou une demande de fusion.",
+      "en": "The folder's pull requests and issues, read with your own gh program. Also gives the model a tool to read one issue or pull request."
+    },
+    "category": "code",
+    "access": {
+      "files": "none",
+      "network": [
+        "api.github.com"
+      ],
+      "programs": [
+        "gh",
+        "git"
+      ]
+    }
+  },
   "scripts": {
     "build": "node build.mjs",
     "build:check": "node build.mjs --check",

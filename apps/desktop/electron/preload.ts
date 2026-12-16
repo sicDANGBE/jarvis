@@ -1,3 +1,6 @@
+import type { PackagePreview, PackageSource, PackagesState } from "../contracts/packages";
+import type { BuiltinPackageId } from "../contracts/features";
+import type { AppearanceState } from "../contracts/appearance";
 import type { VaultState } from "../contracts/vault";
 import type {
   AppConfigCheck,
@@ -206,6 +209,29 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.setManagedSetting, key, value) as Promise<
       readonly ManagedSettingView[]
     >,
+  getPackages: () => ipcRenderer.invoke(desktopIpc.getPackages) as Promise<PackagesState>,
+  preparePackage: (source: PackageSource) =>
+    ipcRenderer.invoke(desktopIpc.preparePackage, source) as Promise<PackagePreview>,
+  choosePackage: (kind: "folder" | "archive") =>
+    ipcRenderer.invoke(desktopIpc.choosePackage, kind) as Promise<PackagePreview | null>,
+  installPackage: (token: string, workspaceId: string, everywhere: boolean) =>
+    ipcRenderer.invoke(desktopIpc.installPackage, { token, workspaceId, everywhere }) as Promise<PackagesState>,
+  discardPackage: (token: string) =>
+    ipcRenderer.invoke(desktopIpc.discardPackage, token) as Promise<void>,
+  removePackage: (path: string) =>
+    ipcRenderer.invoke(desktopIpc.removePackage, path) as Promise<PackagesState>,
+  setPackageActive: (
+    path: string,
+    target: { readonly workspaceId: string; readonly everywhere: boolean },
+    active: boolean,
+  ) =>
+    ipcRenderer.invoke(desktopIpc.setPackageActive, path, target, active) as Promise<PackagesState>,
+  setBuiltinPackageEnabled: (id: BuiltinPackageId, enabled: boolean) =>
+    ipcRenderer.invoke(
+      desktopIpc.setBuiltinPackageEnabled,
+      id,
+      enabled,
+    ) as Promise<DesktopAppState>,
   getAppConfig: () => ipcRenderer.invoke(desktopIpc.getAppConfig) as Promise<AppConfigState>,
   checkAppConfig: (text: string) =>
     ipcRenderer.invoke(desktopIpc.checkAppConfig, text) as Promise<AppConfigCheck>,
@@ -626,6 +652,8 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.setEnableTransparency, enabled) as Promise<DesktopAppState>,
   setThemePresetId: (presetId: ThemePresetId) =>
     ipcRenderer.invoke(desktopIpc.setThemePresetId, presetId) as Promise<DesktopAppState>,
+  setAppearance: (appearance: AppearanceState) =>
+    ipcRenderer.invoke(desktopIpc.setAppearance, appearance) as Promise<DesktopAppState>,
   ensureTerminalPanel: (
     workspaceId: string,
     terminalScopeId: string,

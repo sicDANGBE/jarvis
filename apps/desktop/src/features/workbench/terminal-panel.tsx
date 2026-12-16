@@ -1,3 +1,4 @@
+import type { AppearanceSettings } from "../../../contracts/appearance";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Terminal } from "@xterm/xterm";
 import { ClipboardAddon } from "@xterm/addon-clipboard";
@@ -14,7 +15,7 @@ import type {
   TerminalSize,
 } from "../../../contracts/ipc";
 import { appendTerminalReplay } from "../../../contracts/terminal-model";
-import { getActiveTheme, useActiveTheme } from "../../ui/active-theme";
+import { appearanceTokens, getActiveTheme, useActiveTheme } from "../../ui/active-theme";
 import { terminalThemeFor } from "./terminal-theme";
 
 interface TerminalPanelProps {
@@ -39,7 +40,9 @@ export function TerminalPanel({ workspace, sessionId, onHide }: TerminalPanelPro
 
   useEffect(() => {
     const terminal = terminalRef.current;
-    if (terminal) terminal.options.theme = terminalThemeFor(activeTheme);
+    if (!terminal) return;
+    terminal.options.theme = terminalThemeFor(activeTheme);
+    Object.assign(terminal.options, terminalFont(activeTheme.appearance));
   }, [activeTheme]);
 
   useEffect(() => {
@@ -220,8 +223,7 @@ export function TerminalPanel({ workspace, sessionId, onHide }: TerminalPanelPro
       allowProposedApi: true,
       convertEol: true,
       cursorBlink: true,
-      fontFamily: "Menlo, Monaco, Consolas, 'Liberation Mono', monospace",
-      fontSize: 12,
+      ...terminalFont(getActiveTheme().appearance),
       scrollback: 2_000,
       theme: terminalThemeFor(getActiveTheme()),
     });
@@ -439,4 +441,11 @@ function macTerminalSequenceForEvent(event: KeyboardEvent): string | undefined {
     default:
       return undefined;
   }
+}
+
+function terminalFont(appearance: AppearanceSettings) {
+  return {
+    fontFamily: appearanceTokens(appearance)["--font-mono"] ?? "monospace",
+    fontSize: appearance.codeSize - 1,
+  };
 }

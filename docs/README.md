@@ -20,6 +20,7 @@ Cette documentation décrit **l'état réel du code**. Chaque fonctionnalité y 
 | [Architecture](architecture.md)               | Processus main, preload et renderer, owners, IPC, persistance, pilote Pi, extensions.            |
 | [Fonctionnalités](fonctionnalites.md)         | Ce qui existe aujourd'hui, écran par écran, avec l'état de chaque fonctionnalité.                |
 | [Sécurité](securite.md)                       | Configuration signée, sorties réseau, coffre de secrets, sandbox, daemon, OIDC/PKCS#11, limites. |
+| [Paquets](paquets.md)                         | Ajouter des fonctions, écrire un paquet, proposer une bibliothèque.                              |
 | [Exploitation](exploitation.md)               | Installation, profil AppArmor, clé Ed25519 et signature, workflow de release, variables.         |
 | [Spécification](specification.md)             | La cible fonctionnelle de Jarvis (document de référence produit).                                |
 | [Décisions](decisions.md)                     | Décisions de direction prises pour le plan de développement.                                     |

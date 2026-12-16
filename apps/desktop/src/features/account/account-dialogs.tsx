@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import type { AboutInfo, UsageReport, UsageTotals } from "../../../contracts/account";
+import type { AboutInfo } from "../../../contracts/account";
 import type { ProviderBudget } from "../../../contracts/ipc";
 import { useTranslation, type MessageKey } from "../../i18n";
 import { trapDialogFocus } from "../../ui/dialog-focus";
 import { formatTokens } from "../conversation/context-meter";
+import { UsageContent } from "./usage-content";
 import { RELEASE_NOTES } from "./release-notes";
 
 export type AccountDialogKind = "usage" | "about" | "whatsNew" | "help" | "tutorial";
@@ -81,7 +82,7 @@ export function AccountDialog({
           </button>
         </div>
         <div className="account-dialog__body">
-          {kind === "usage" ? <UsageContent /> : null}
+          {kind === "usage" ? <UsageContent budget={<BudgetContent />} /> : null}
           {kind === "about" ? <AboutContent /> : null}
           {kind === "whatsNew" ? <WhatsNewContent /> : null}
           {kind === "help" ? <HelpContent /> : null}
@@ -89,82 +90,6 @@ export function AccountDialog({
         </div>
       </div>
     </div>
-  );
-}
-
-function UsageContent() {
-  const { t, locale } = useTranslation();
-  const [report, setReport] = useState<UsageReport | undefined>();
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    window.piApp
-      ?.getUsageReport()
-      .then((next) => {
-        if (active) setReport(next);
-      })
-      .catch(() => setFailed(true));
-    return () => {
-      active = false;
-    };
-  }, []);
-  if (failed) return <p>{t("account.usage.failed")}</p>;
-  const budgetSection = <BudgetContent />;
-  if (!report) return <p>{t("account.usage.loading")}</p>;
-  const cost = new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency: "USD",
-    maximumFractionDigits: 2,
-  });
-  const periods: readonly { readonly label: MessageKey; readonly totals: UsageTotals }[] = [
-    { label: "account.usage.today", totals: report.today },
-    { label: "account.usage.week", totals: report.last7Days },
-    { label: "account.usage.month", totals: report.last30Days },
-  ];
-  return (
-    <>
-      {budgetSection}
-      <p className="account-dialog__note">{t("account.usage.description")}</p>
-      <table className="account-table" data-testid="usage-table">
-        <thead>
-          <tr>
-            <th scope="col">{t("account.usage.period")}</th>
-            <th scope="col">{t("account.usage.replies")}</th>
-            <th scope="col">{t("account.usage.tokens")}</th>
-            <th scope="col">{t("account.usage.cache")}</th>
-            <th scope="col">{t("account.usage.cost")}</th>
-          </tr>
-        </thead>
-        <tbody>
-          {periods.map(({ label, totals }) => (
-            <tr key={label}>
-              <th scope="row">{t(label)}</th>
-              <td>{totals.replies}</td>
-              <td>{`${formatTokens(totals.input)} / ${formatTokens(totals.output)}`}</td>
-              <td>{formatTokens(totals.cacheRead)}</td>
-              <td>{totals.costUsd > 0 ? cost.format(totals.costUsd) : "—"}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      {report.byModel.length > 0 ? (
-        <>
-          <h3 className="account-dialog__subtitle">{t("account.usage.byModel")}</h3>
-          <table className="account-table">
-            <tbody>
-              {report.byModel.map((row) => (
-                <tr key={row.model}>
-                  <th scope="row">{row.model}</th>
-                  <td>{row.replies}</td>
-                  <td>{`${formatTokens(row.input)} / ${formatTokens(row.output)}`}</td>
-                  <td>{row.costUsd > 0 ? cost.format(row.costUsd) : "—"}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </>
-      ) : null}
-    </>
   );
 }
 

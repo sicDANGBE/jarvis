@@ -31,20 +31,12 @@
   display: block;
 }
 
-.new-thread__eyebrow {
-  color: var(--muted-soft);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
 .new-thread__hero h1 {
   margin: 0;
   color: var(--text-strong);
-  font-size: 30px;
-  font-weight: 640;
-  letter-spacing: -0.03em;
+  font-size: calc(26px * var(--ui-scale));
+  font-weight: 500;
+  letter-spacing: -0.01em;
 }
 
 .new-thread__title {
@@ -57,8 +49,8 @@
 }
 
 .new-thread__workspace {
-  padding: 8px 12px;
-  border-radius: var(--radius-pill);
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
   border: 1px solid var(--line);
   background: var(--surface);
   color: var(--text-strong);
@@ -66,7 +58,7 @@
 }
 
 .new-thread__composer {
-  width: min(820px, 100%);
+  width: min(var(--conversation-width), 100%);
   margin: 0 auto;
 }
 
@@ -85,18 +77,17 @@
 }
 
 .new-thread__environment {
-  padding: 7px 11px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--line);
-  background: var(--surface-muted);
+  padding: 6px 10px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  background: transparent;
   color: var(--muted-strong);
-  font-size: 13px;
-  font-weight: 560;
+  font-size: calc(13px * var(--ui-scale));
+  font-weight: 500;
 }
 
 .new-thread__environment--active {
-  border-color: var(--line-strong);
-  background: var(--accent-tint-bg);
+  background: var(--overlay-active);
   color: var(--text-strong);
 }
 
@@ -107,7 +98,7 @@
   background: transparent;
   color: var(--text-strong);
   font: inherit;
-  font-size: 15px;
+  font-size: var(--chat-size);
   line-height: 1.55;
 }
 

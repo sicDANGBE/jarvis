@@ -1,3 +1,5 @@
+import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
+import { toAppearanceState, type AppearanceState } from "../../contracts/appearance";
 import type {
   AppView,
   ExtensionCommandCompatibilityRecord,
@@ -62,6 +64,8 @@ export interface PersistedUiState {
   readonly enableTransparency?: boolean;
   readonly themeMode?: ThemeMode;
   readonly themePresetId?: ThemePresetId;
+  readonly appearance?: AppearanceState;
+  readonly disabledPackages?: readonly BuiltinPackageId[];
   readonly orchestrationChildren?: readonly OrchestrationChildThread[];
 }
 
@@ -143,6 +147,11 @@ export function decodePersistedUiState(parsed: unknown): LegacyPersistedUiState 
       typeof candidate.enableTransparency === "boolean" ? candidate.enableTransparency : undefined,
     themeMode: toThemeMode(candidate.themeMode),
     themePresetId: toThemePresetId(candidate.themePresetId),
+    appearance:
+      candidate.appearance === undefined ? undefined : toAppearanceState(candidate.appearance),
+    disabledPackages: Array.isArray(candidate.disabledPackages)
+      ? candidate.disabledPackages.filter(isBuiltinPackageId)
+      : undefined,
     orchestrationChildren: toPersistedOrchestrationChildren(candidate.orchestrationChildren),
     composerAttachmentsBySession: toObjectArrayRecord(candidate.composerAttachmentsBySession),
     transcripts: toObjectArrayRecord(candidate.transcripts),
@@ -238,6 +247,8 @@ function validateUiState(value: unknown): Record<string, unknown> {
       "enableTransparency",
       "themeMode",
       "themePresetId",
+      "appearance",
+      "disabledPackages",
       "orchestrationChildren",
       "composerAttachmentsBySession",
       "transcripts",
@@ -284,6 +295,7 @@ function validateUiState(value: unknown): Record<string, unknown> {
     "pinnedSessionOrder",
     "workspaceOrder",
     "disabledBuiltinExtensions",
+    "disabledPackages",
     "collapsedWorkspaceIds",
   ])
     optional(root, key, strings);
@@ -294,6 +306,7 @@ function validateUiState(value: unknown): Record<string, unknown> {
   optional(root, "projects", (v) => Array.isArray(v) && v.every(isProjectRecord));
   optional(root, "themeMode", isThemeMode);
   optional(root, "themePresetId", isThemePresetId);
+  optional(root, "appearance", (v) => objectRecord(v) !== undefined);
   optional(root, "modelSettingsScopeMode", (v) => v === "per-repo" || v === "app-global");
   if (root.notificationPreferences !== undefined) {
     const preferences =

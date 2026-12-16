@@ -64,10 +64,6 @@ export interface ComposerProviderOption extends ComposerSlashOption {
   readonly providerId: string;
 }
 
-export const MODEL_OPTIONS_EMPTY_TITLE = "No models available";
-export const MODEL_OPTIONS_EMPTY_DESCRIPTION =
-  "Open Settings to enable a model or log in to a provider.";
-
 const HOST_ACTION_SLASH_COMMANDS: readonly ComposerSlashCommand[] = [
   {
     id: "host:model",
@@ -362,7 +358,8 @@ export function slashOptionsForCommand(
 
 export function slashOptionEmptyState(
   command: ComposerSlashCommand | undefined,
-  runtime?: RuntimeSnapshot,
+  runtime: RuntimeSnapshot | undefined,
+  t: Translate,
 ): ComposerSlashOptionEmptyState | undefined {
   if (!command) {
     return undefined;
@@ -370,8 +367,8 @@ export function slashOptionEmptyState(
 
   if (command.kind === "model" && buildModelOptions(runtime).length === 0) {
     return {
-      title: MODEL_OPTIONS_EMPTY_TITLE,
-      description: MODEL_OPTIONS_EMPTY_DESCRIPTION,
+      title: t("onboarding.noModels"),
+      description: t("onboarding.openProvidersHint"),
     };
   }
 

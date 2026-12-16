@@ -6,7 +6,7 @@ import type {
   TranscriptMessage,
 } from "../../contracts/desktop-state";
 import { hasUnseenSessionUpdate, previewFromTranscript } from "../application/app-store-utils";
-import { NEW_THREAD_PLACEHOLDER_TITLE } from "./thread-title-constants";
+import { NEW_THREAD_PLACEHOLDER_TITLE } from "../../contracts/thread-title";
 
 export function applySessionEventState(
   state: DesktopAppState,

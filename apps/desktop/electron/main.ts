@@ -1,3 +1,5 @@
+import { createPackageCapabilities } from "./jarvis/package-capabilities";
+import { PackageStore } from "./jarvis/package-store";
 import {
   app,
   BrowserWindow,
@@ -595,6 +597,7 @@ function currentWindowBackground(): string {
   return windowBackgroundFor(
     store?.snapshot().themePresetId ?? "jarvis",
     themeManager.getResolvedTheme(),
+    store?.snapshot().appearance.settings,
   );
 }
 
@@ -1285,6 +1288,20 @@ const vaultService = new VaultService({
   grants: secretGrants,
   safeStorage: () => safeStorage,
   useTestCipher: !app.isPackaged && process.env.JARVIS_VAULT_TEST_CIPHER === "1",
+});
+const packageStore = new PackageStore({
+  agentDir: agentDirSetup.agentDir,
+  jarvisVersion: app.getVersion(),
+  catalogs: () => [
+    app.isPackaged
+      ? path.join(process.resourcesPath, "catalog")
+      : path.join(app.getAppPath(), "build", "catalog"),
+    ...managedSettings.getList("packages.catalogs"),
+  ],
+  checkUrl: (url) => networkGateway.checkUrl(url),
+});
+packageStore.clean().catch((error: unknown) => {
+  console.error("jarvis: nettoyage des paquets en attente impossible", error);
 });
 const internetTraces = new InternetTraceLog(
   path.join(configuredUserDataDir, "traces", "internet.jsonl"),
@@ -2059,11 +2076,16 @@ app
     themeManager.setMode(store.snapshot().themeMode);
     integratedTerminalShell = (await store.getState()).integratedTerminalShell;
     nativeTheme.on("updated", refreshWindowBackgrounds);
-    let windowBackgroundPresetId = store.snapshot().themePresetId;
+    let paintedWindowBackground = currentWindowBackground();
     stopPruningTerminals = store.subscribe((state) => {
       integratedTerminalShell = state.integratedTerminalShell;
-      if (state.themePresetId !== windowBackgroundPresetId) {
-        windowBackgroundPresetId = state.themePresetId;
+      const windowBackground = windowBackgroundFor(
+        state.themePresetId,
+        themeManager.getResolvedTheme(),
+        state.appearance.settings,
+      );
+      if (windowBackground !== paintedWindowBackground) {
+        paintedWindowBackground = windowBackground;
         refreshWindowBackgrounds();
       }
       const workspacePaths = state.workspaces.map((workspace) => workspace.path);
@@ -2184,6 +2206,15 @@ app
         currentUser,
         auth: authCapability,
         managedSettings,
+        packages: createPackageCapabilities({
+          store: packageStore,
+          workspaces: () =>
+            (store?.snapshot().workspaces ?? []).filter(({ path }) => path.startsWith("/")),
+          setActive: (workspaceId, path, scope, active) =>
+            store.setPackageActive(workspaceId, path, scope, active),
+          chooseTitle: (kind) =>
+            mainT(kind === "folder" ? "packages.chooseFolder" : "packages.chooseArchive"),
+        }),
         vault: vaultService,
         appConfig: appConfigCapability,
         // Without an agency configuration (development builds), every tool stays available.

@@ -686,7 +686,12 @@ async function setSessionModel(
   return store.withErrorHandling(async () => {
     await store.driver.setSessionModel(sessionRef, { provider, modelId });
     syncSessionConfig(store, key, { provider, modelId });
-    return finishSessionChange(store, sessionRef, key, `Model set to ${provider}:${modelId}`);
+    return finishSessionChange(
+      store,
+      sessionRef,
+      key,
+      mainT("session.modelSet", { model: `${provider}:${modelId}` }),
+    );
   });
 }
 
@@ -700,7 +705,12 @@ async function setSessionThinkingLevel(
   return store.withErrorHandling(async () => {
     await store.driver.setSessionThinkingLevel(sessionRef, thinkingLevel);
     syncSessionConfig(store, key, { thinkingLevel });
-    return finishSessionChange(store, sessionRef, key, `Thinking set to ${thinkingLevel}`);
+    return finishSessionChange(
+      store,
+      sessionRef,
+      key,
+      mainT("session.thinkingSet", { level: thinkingLevel }),
+    );
   });
 }
 

@@ -478,6 +478,13 @@ export function SecondarySurfaces({
           integratedTerminalShell={snapshot.integratedTerminalShell}
           themeMode={snapshot.themeMode}
           themePresetId={snapshot.themePresetId}
+          appearance={snapshot.appearance}
+          folders={rootWorkspaceOptions.filter(({ path }) => path.startsWith("/"))}
+          onSetAppearance={(appearance) => {
+            void updateSnapshot(setSnapshot, () => api.setAppearance(appearance)).catch(
+              (error: unknown) => console.error("[renderer] setAppearance failed", error),
+            );
+          }}
           enableTransparency={snapshot.enableTransparency}
           onLoginProvider={handleLoginProvider}
           onSelectSection={onSelectSettingsSection}

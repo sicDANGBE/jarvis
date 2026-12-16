@@ -154,6 +154,10 @@
           "$ref": "#/$defs/stringListSetting",
           "description": "Hôtes Internet autorisés un par un (« api.exemple.fr », « *.exemple.fr »). Défaut de Jarvis : vide. L'utilisateur complète la liste, sauf si elle est verrouillée."
         },
+        "packages.catalogs": {
+          "$ref": "#/$defs/stringListSetting",
+          "description": "Dossiers de paquets proposés en plus de ceux livrés avec Jarvis (chemins absolus, par exemple un partage monté). Défaut de Jarvis : vide."
+        },
         "traces.internet.upload": {
           "$ref": "#/$defs/booleanSetting",
           "description": "Envoi des traces Internet au serveur de traces (traces.url). Défaut de Jarvis : false. Sans envoi réussi depuis 48 h, Internet est coupé."

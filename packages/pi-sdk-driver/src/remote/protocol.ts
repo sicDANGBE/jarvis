@@ -56,6 +56,7 @@ export const RUNTIME_METHODS = new Set([
   "setProjectScopedModelPatterns",
   "setSkillEnabled",
   "setExtensionEnabled",
+  "setPackageActive",
   "getCodemodeAlwaysOn",
   "setCodemodeAlwaysOn",
 ]);

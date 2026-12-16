@@ -11,11 +11,12 @@ import {
   reloadDesktopRenderer,
   waitForWorkspaceByPath,
   type DesktopHarness,
+  openExtensions,
 } from "../helpers/electron-app";
 
 /**
- * Linux windows are frameless, so the app draws one title bar with minimize,
- * maximize and close above every screen. macOS and Windows keep native chrome
+ * Linux windows are frameless, so the app draws minimize, maximize and close at the right end of
+ * the first bar of every screen (issue #67). macOS and Windows keep native chrome
  * and must not get it.
  */
 const drawsWindowControls = process.platform === "linux";
@@ -36,13 +37,13 @@ async function expectWindowControls(window: Page): Promise<void> {
     return {
       closeRight: close?.right,
       barTop: bar?.top,
-      barWidth: bar?.width,
+      barHeight: bar?.height,
       windowWidth: document.documentElement.clientWidth,
     };
   });
   expect(position.barTop).toBe(0);
-  expect(position.barWidth).toBe(position.windowWidth);
-  expect(position.closeRight).toBe(position.windowWidth);
+  expect(position.barHeight).toBe(48);
+  expect(position.windowWidth - position.closeRight!).toBe(8);
 }
 
 function isWindow(harness: DesktopHarness, state: "maximized" | "minimized") {
@@ -67,13 +68,21 @@ test("every screen has window controls on Linux and none elsewhere", async () =>
     await createNamedThread(window, "Window controls session");
     await expectWindowControls(window);
 
-    // Dialogs open below the bar, so it never covers their content.
+    // One bar: the conversation's actions stop where the window buttons start.
+    if (drawsWindowControls) {
+      const gap = await window.evaluate(() => {
+        const actions = document.querySelector(".topbar__actions")!.getBoundingClientRect();
+        const controls = document.querySelector(".window-titlebar__controls")!;
+        return controls.getBoundingClientRect().left - actions.right;
+      });
+      expect(gap).toBeGreaterThanOrEqual(0);
+    }
     await window.keyboard.press(desktopShortcut("K"));
     await expect(window.getByTestId("command-palette")).toBeVisible();
     const backdropTop = await window
       .locator(".command-palette-backdrop")
       .evaluate((element) => element.getBoundingClientRect().top);
-    expect(backdropTop).toBe(drawsWindowControls ? 32 : 0);
+    expect(backdropTop).toBe(0);
     await window.keyboard.press("Escape");
     await expect(window.getByTestId("command-palette")).toHaveCount(0);
 
@@ -87,7 +96,7 @@ test("every screen has window controls on Linux and none elsewhere", async () =>
     await expectWindowControls(window);
     await window.getByRole("button", { name: "Back to app" }).click();
 
-    await window.getByRole("button", { name: "Extensions", exact: true }).click();
+    await openExtensions(window);
     await expect(window.getByTestId("extensions-surface")).toBeVisible();
     await expectWindowControls(window);
     await window.getByRole("button", { name: "Back to app" }).click();

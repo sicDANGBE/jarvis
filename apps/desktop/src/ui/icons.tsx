@@ -692,6 +692,19 @@ export function GlobeIcon() {
   );
 }
 
+export function PackageIcon() {
+  return (
+    <Icon>
+      <path
+        d="M10 3 16 6.2v7.6L10 17l-6-3.2V6.2L10 3ZM4.2 6.4 10 9.5l5.8-3.1M10 9.5V17M7 4.7l5.9 3.1"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="1.35"
+      />
+    </Icon>
+  );
+}
+
 export function SunIcon() {
   return (
     <Icon>

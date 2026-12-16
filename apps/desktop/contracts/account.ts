@@ -6,6 +6,8 @@ export interface UsageTotals {
   readonly cacheRead: number;
   readonly cacheWrite: number;
   readonly costUsd: number;
+  /** Replies whose model has no known price: the cost leaves them out (issue #77). */
+  readonly unpriced: number;
 }
 
 /** The user's consumption, read from this computer's Pi sessions only. */
@@ -16,6 +18,10 @@ export interface UsageReport {
   readonly last30Days: UsageTotals;
   /** Last 30 days per model, most used first. */
   readonly byModel: readonly ({ readonly model: string } & UsageTotals)[];
+  /** Last 30 days per folder the conversations ran in, most used first. */
+  readonly byProject: readonly ({ readonly project: string } & UsageTotals)[];
+  /** One entry per day of the last 30, oldest first, local dates `YYYY-MM-DD`. */
+  readonly byDay: readonly ({ readonly day: string } & UsageTotals)[];
 }
 
 /** Version and component information for « En savoir plus ». */

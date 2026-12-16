@@ -8,6 +8,27 @@
       "./index.ts"
     ]
   },
+  "jarvis": {
+    "title": {
+      "fr": "Relecture de demande de fusion",
+      "en": "Pull request review"
+    },
+    "description": {
+      "fr": "Demande à l'agent de relire une demande de fusion GitHub et garde ses remarques, rattachées aux fichiers.",
+      "en": "Asks the agent to review a GitHub pull request and keeps its findings, tied to the files."
+    },
+    "category": "code",
+    "access": {
+      "files": "read",
+      "network": [
+        "api.github.com"
+      ],
+      "programs": [
+        "gh",
+        "git"
+      ]
+    }
+  },
   "scripts": {
     "build": "node build.mjs",
     "build:check": "node build.mjs --check",

@@ -1,9 +1,8 @@
 :root {
   /* Colours are derived from the active theme's seed (contracts/theme.ts) and
      written by features/theme/active-theme.ts. Only non-colour tokens live here. */
-  --font-ui:
-    ui-sans-serif, -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-  --font-mono: ui-monospace, "SF Mono", "Cascadia Code", "Consolas", monospace;
+  --font-ui: "Geist Variable", system-ui, sans-serif;
+  --font-mono: "Geist Mono Variable", ui-monospace, monospace;
   --border: var(--line);
   --ink: var(--text);
   --ink-strong: var(--text-strong);
@@ -92,8 +91,6 @@ svg {
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: var(--font-semibold);
-  letter-spacing: var(--tracking-wide);
-  text-transform: uppercase;
 }
 
 .loading-card__eyebrow {
@@ -117,7 +114,7 @@ svg {
   margin: 0;
   color: var(--muted);
   line-height: 1.5;
-  font-size: 15px;
+  font-size: calc(15px * var(--ui-scale));
 }
 
 .loading-card p {
@@ -140,7 +137,7 @@ svg {
 
 .empty-state h2 {
   margin: 0 0 var(--space-2);
-  font-size: 17px;
+  font-size: calc(17px * var(--ui-scale));
   letter-spacing: var(--tracking-tight);
 }
 
@@ -292,4 +289,14 @@ select:focus-visible {
     transition-duration: 0.001ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* The user's own choice (Settings > Appearance), whatever the system says. */
+.reduce-motion *,
+.reduce-motion *::before,
+.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
 }

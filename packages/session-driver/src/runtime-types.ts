@@ -205,4 +205,11 @@ export interface RuntimeResourceDriver {
     filePath: string,
     enabled: boolean,
   ): Promise<RuntimeSnapshot>;
+  /** Adds a local package folder to Pi's settings, or removes it, for everyone or one project. */
+  setPackageActive(
+    workspace: WorkspaceRef,
+    path: string,
+    scope: "user" | "project",
+    active: boolean,
+  ): Promise<RuntimeSnapshot>;
 }

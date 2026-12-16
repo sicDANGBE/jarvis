@@ -281,8 +281,8 @@ requise sur le poste.
 - L'étape « Installer Pi » disparaît du [README](../README.md) et de
   [exploitation.md](exploitation.md).
 - Le lanceur de sous-agents
-  ([`pi-subagent-launcher.cjs`](../apps/desktop/resources/pi-subagent-launcher.cjs)) cherche
-  aujourd'hui `pi` et `node` dans le `PATH` : il doit utiliser le runtime embarqué.
+  ([`pi-subagent-launcher.cjs`](../apps/desktop/resources/pi-subagent-launcher.cjs)) utilise
+  le Pi et le Node embarqués (issue #38) ; rien n'est cherché dans le `PATH`.
 - Les espaces de travail SSH demandent aujourd'hui Node et Pi sur la machine distante ; leur cas
   est à trancher séparément, la décision portant sur le poste local.
 

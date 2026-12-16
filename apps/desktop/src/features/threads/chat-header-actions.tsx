@@ -27,7 +27,7 @@ export function ChatHeaderActions({
   return (
     <>
       <div className="chat-header__status">
-        {session.status === "running" ? runningLabel : formatRelativeTime(session.updatedAt)}
+        {session.status === "running" ? runningLabel : formatRelativeTime(session.updatedAt, t)}
       </div>
       <div
         className="chat-header__menu-wrap"

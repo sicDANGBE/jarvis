@@ -9,6 +9,7 @@ import {
   makeUserDataDir,
   makeWorkspace,
   seedAgentDir,
+  expandToolGroups,
 } from "../helpers/electron-app";
 import { startScriptedOpenAiServer } from "../helpers/scripted-openai-server";
 
@@ -99,6 +100,7 @@ test("the agent creates a document and converts it with the office suite", async
     expect(pdf.subarray(0, 5).toString()).toBe("%PDF-");
     const docx = await readFile(join(workspace, "compte-rendu.docx"));
     expect(docx.subarray(0, 2).toString()).toBe("PK");
+    await expandToolGroups(window);
     await expect(
       window.getByTestId("transcript").getByText("Converted compte-rendu.html to pdf"),
     ).toBeVisible();
