@@ -67,6 +67,8 @@ export interface ApprovalsExtensionDeps {
   /** Absent ou désactivé : le mode automatique demande à l'utilisateur. */
   readonly reviewer?: () => ApprovalReviewer | undefined;
   readonly looksLikeSecretArgs?: (text: string) => boolean;
+  /** Faux : l'agence interdit les commandes hors du bac à sable (issue #79). */
+  readonly hostCommands?: () => boolean;
 }
 
 function summarize(toolName: string, input: unknown, cwd: string): string {
@@ -115,6 +117,7 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
           cwd: ctx.cwd,
           writtenFiles: files,
           looksLikeSecret: deps.looksLikeSecret,
+          ...(deps.hostCommands ? { hostCommands: deps.hostCommands() } : {}),
         }),
         granted: grantsOf(sessionId),
       });

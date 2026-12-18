@@ -509,6 +509,9 @@ export const fr: Partial<Messages> = {
   "application.setting.officePath.auto": "Automatique",
   "application.setting.officePath.choose": "Choisir…",
   "application.setting.officePath.reset": "Automatique",
+  "sandboxFolders.hostCommands": "Commandes sur le poste lui-même",
+  "sandboxFolders.hostCommandsDescription":
+    "Quand une commande a besoin de ce que le bac à sable cache (services, Docker, autres dossiers), Jarvis peut demander à l'exécuter sur le poste. Vous voyez chaque commande et l'acceptez ou non, à chaque fois.",
   "settings.nav.vault": "Coffre-fort",
   "settings.section.vault.description":
     "Mots de passe et clés que Jarvis peut utiliser pour vous sans jamais les voir.",

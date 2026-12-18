@@ -488,6 +488,9 @@ export const en = {
   "application.setting.officePath.auto": "Automatic",
   "application.setting.officePath.choose": "Choose…",
   "application.setting.officePath.reset": "Automatic",
+  "sandboxFolders.hostCommands": "Commands on the computer itself",
+  "sandboxFolders.hostCommandsDescription":
+    "When a command needs what the sandbox hides (services, Docker, other folders), Jarvis can ask to run it on the computer. You see each command and approve it or not, every time.",
   "settings.nav.vault": "Vault",
   "settings.section.vault.description":
     "Passwords and keys Jarvis can use for you without ever seeing them.",

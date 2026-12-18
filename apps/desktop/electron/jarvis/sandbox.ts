@@ -3,10 +3,11 @@
  * (Rust, Landlock + seccomp, sans privilège). L'outil `bash`, les commandes proposées et les
  * serveurs MCP stdio passent par lui.
  *
- * - Lecture seule : le système (`/usr`, `/lib`, `/etc`…), quelques outils de développement sous
- *   `$HOME` et `~/.gitconfig`.
- * - Lecture-écriture : le dossier de la discussion, le dossier temporaire.
- * - Tout le reste est absent : `~/.config/Jarvis` (coffre, identifiants, traces, journal),
+ * - Lecture seule : le système (`/usr`, `/lib`, `/etc`, `/var`…), quelques outils de
+ *   développement sous `$HOME` et `~/.gitconfig`.
+ * - Lecture-écriture : le dossier de la discussion, le dossier temporaire (caches des outils).
+ * - `$HOME` listable, noms seulement (issue #79).
+ * - Aucun contenu lisible ailleurs : `~/.config/Jarvis` (coffre, identifiants, traces, journal),
  *   `~/.ssh`, `~/.gnupg`, trousseaux, profils de navigateur…
  * - Réseau : seulement le proxy de Jarvis (`HTTPS_PROXY`), qui applique la passerelle.
  * - Les variables dont le nom évoque un secret ne sont pas transmises (fait par le lanceur).
@@ -32,6 +33,8 @@ export interface SandboxPolicy {
   readonly mode: "preferred" | "required";
   readonly read: readonly string[];
   readonly write: readonly string[];
+  /** Listing only: names are visible, contents are not (issue #79). */
+  readonly list: readonly string[];
   readonly proxyPort?: number;
   readonly env: Readonly<Record<string, string>>;
   /** Variables kept despite a secret-like name (an MCP server's own configuration). */
@@ -51,6 +54,8 @@ const SYSTEM_READ = [
   "/sys",
   "/run",
   "/dev",
+  // Logs, packages and services of the computer, readable as the user can read them (#79).
+  "/var",
 ];
 const DEVICES_WRITE = ["/dev/null", "/dev/zero", "/dev/tty", "/dev/pts", "/dev/shm", "/dev/ptmx"];
 /** Outils de développement usuels sous `$HOME`, en lecture seule. */
@@ -112,6 +117,20 @@ export function exposesPrivateFolder(
     .some((secret) => within(folder, secret) || within(secret, folder));
 }
 
+/** The variables that send a command's web requests through Jarvis's proxy, or none. */
+export function proxyEnv(port: number | undefined): Record<string, string> {
+  if (!port) return {};
+  const proxy = `http://127.0.0.1:${port}`;
+  return {
+    HTTPS_PROXY: proxy,
+    HTTP_PROXY: proxy,
+    https_proxy: proxy,
+    http_proxy: proxy,
+    NO_PROXY: "",
+    no_proxy: "",
+  };
+}
+
 export function sandboxPolicy(options: {
   readonly config: SandboxConfig;
   readonly folders: readonly string[];
@@ -121,7 +140,6 @@ export function sandboxPolicy(options: {
 }): SandboxPolicy {
   const home = options.home ?? homedir();
   const temp = options.temp ?? tmpdir();
-  const proxy = options.proxyPort ? `http://127.0.0.1:${options.proxyPort}` : undefined;
   return {
     mode: options.config.mode === "preferred" ? "preferred" : "required",
     read: [
@@ -130,21 +148,16 @@ export function sandboxPolicy(options: {
       ...options.config.readPaths,
     ],
     write: [...options.folders, temp, ...DEVICES_WRITE, ...options.config.writePaths],
+    // `ls ~` works; reading a file there still needs the folder to be opened (#79).
+    list: [home],
     ...(options.proxyPort ? { proxyPort: options.proxyPort } : {}),
     env: {
-      ...(proxy
-        ? {
-            HTTPS_PROXY: proxy,
-            HTTP_PROXY: proxy,
-            https_proxy: proxy,
-            http_proxy: proxy,
-            NO_PROXY: "",
-            no_proxy: "",
-          }
-        : {}),
+      ...proxyEnv(options.proxyPort),
       // Caches that tools would write under $HOME go to the temp folder.
       npm_config_cache: join(temp, "jarvis-sandbox-cache", "npm"),
       PIP_CACHE_DIR: join(temp, "jarvis-sandbox-cache", "pip"),
+      XDG_CACHE_HOME: join(temp, "jarvis-sandbox-cache", "xdg"),
+      XDG_STATE_HOME: join(temp, "jarvis-sandbox-cache", "state"),
       JARVIS_SANDBOX: "1",
     },
   };

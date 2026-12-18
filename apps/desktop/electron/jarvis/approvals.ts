@@ -50,7 +50,7 @@ const WRITE_TOOLS = new Set([
   // Office suite (issue #30): a converted document next to its source.
   "office_convert",
 ]);
-const EXEC_TOOLS = new Set(["bash", "codemode", "terminal"]);
+const EXEC_TOOLS = new Set(["bash", "codemode", "terminal", "host_command"]);
 /** Tâches planifiées : toujours un humain (elles agiront plus tard, sans lui). */
 const HUMAN_TOOLS = new Set(["create_scheduled_task", "update_scheduled_task"]);
 
@@ -141,6 +141,8 @@ export interface FloorContext {
   readonly looksLikeSecret: (text: string) => boolean;
   readonly home?: string;
   readonly temp?: string;
+  /** Faux : l'agence interdit les commandes hors du bac à sable (issue #79). */
+  readonly hostCommands?: boolean;
 }
 
 export type FloorVerdict =
@@ -259,6 +261,14 @@ export function floorVerdict(
 
   if (HUMAN_TOOLS.has(toolName)) {
     return { kind: "human", reason: mainT("approval.reason.scheduled") };
+  }
+  // Outside the sandbox (issue #79): refused when the agency turned it off; otherwise the user
+  // approves each command, never in advance.
+  if (toolName === "host_command" && context.hostCommands === false) {
+    return { kind: "deny", reason: mainT("hostCommand.disabled") };
+  }
+  if (toolName === "host_command") {
+    return { kind: "human", reason: mainT("approval.reason.hostCommand") };
   }
 
   const kind = riskClass(toolName);

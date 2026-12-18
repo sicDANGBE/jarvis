@@ -64,6 +64,7 @@ import {
   exposesPrivateFolder,
   findSandboxLauncher,
   mcpLaunchPaths,
+  proxyEnv,
   sandboxArgv,
   sandboxPolicy,
   sandboxStatus,
@@ -72,6 +73,7 @@ import {
 import { createSandboxExtension } from "./jarvis/sandbox-extension";
 import { AgentBrowser } from "./jarvis/agent-browser";
 import { createBrowserExtension } from "./jarvis/browser-extension";
+import { createHostCommandExtension } from "./jarvis/host-command";
 import { DRAWIO_SCHEME, DrawioEditor } from "./jarvis/drawio-editor";
 import { createDrawioExtension } from "./jarvis/drawio-extension";
 import { createOfficeExtension } from "./jarvis/office-extension";
@@ -1627,6 +1629,7 @@ const approvalModes = new ApprovalModes(
 );
 const approvalsExtension = createApprovalsExtension({
   mode: (sessionId) => approvalModes.get(sessionId),
+  hostCommands: () => managedSettings.getBoolean("sandbox.hostCommands"),
   config: approvalsConfig,
   jarvisDir: configuredUserDataDir,
   looksLikeSecret,
@@ -1985,6 +1988,14 @@ app
       ...(credentialStore ? { credentialStore } : {}),
       // Secrets in tools (issue #14): always loaded, never listed, so masking cannot be turned off.
       hiddenExtensions: [
+        // Commands on the computer itself, each approved by the user (issue #79).
+        {
+          name: "jarvis-host-command",
+          factory: createHostCommandExtension({
+            enabled: () => managedSettings.getBoolean("sandbox.hostCommands"),
+            extraEnv: () => proxyEnv(sandboxProxy.port || undefined),
+          }),
+        },
         // First: an action is approved before a secret is asked for (issue #53).
         { name: "jarvis-approvals", factory: approvalsExtension },
         { name: "jarvis-secrets", factory: secretsExtension },

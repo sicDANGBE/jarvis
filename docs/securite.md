@@ -331,16 +331,22 @@ par `jarvis-sandbox`, un petit lanceur Rust ([`native/jarvis-sandbox`](../native
 embarqué dans l'AppImage. Il ne demande aucun privilège ni aucune installation.
 
 - **Fichiers (Landlock, noyau ≥ 5.13)** : lecture seule sur le système (`/usr`, `/lib`, `/etc`,
-  `/opt`…), quelques outils de développement sous `$HOME` (`~/.nvm`, `~/.local/bin`, `~/.cargo/bin`…)
-  et `~/.gitconfig` ; lecture-écriture sur le dossier de la discussion (ou du serveur MCP) et le
-  dossier temporaire. Tout le reste est absent : `~/.config/Jarvis` (coffre, identifiants, traces,
-  journal), `~/.ssh`, `~/.gnupg`, trousseaux, profils de navigateur, le reste de `$HOME`.
+  `/opt`, `/var` — journaux, paquets, services, dans la limite des droits de l'utilisateur), quelques
+  outils de développement sous `$HOME` (`~/.nvm`, `~/.local/bin`, `~/.cargo/bin`…) et
+  `~/.gitconfig` ; lecture-écriture sur le dossier de la discussion (ou du serveur MCP) et le
+  dossier temporaire. `$HOME` est **listable** (`ls ~`, les noms seulement, sous-dossiers compris,
+  #79) mais aucun contenu n'y est lisible : `~/.config/Jarvis` (coffre, identifiants, traces,
+  journal), `~/.ssh`, `~/.gnupg`, trousseaux, profils de navigateur et le reste de `$HOME` restent
+  illisibles et non modifiables. Les caches des outils (`XDG_CACHE_HOME`, `XDG_STATE_HOME`, npm,
+  pip) vont dans le dossier temporaire.
 - **Réseau (Landlock ABI 4, noyau ≥ 6.7)** : seule la connexion TCP au port du proxy de Jarvis
   est permise. Le proxy (HTTP CONNECT et HTTP simple, dans le process main, port tiré au hasard)
   juge chaque destination avec la passerelle, l'enregistre et avertit l'utilisateur
   (`HTTPS_PROXY` et `HTTP_PROXY` sont positionnés). Sans cette ABI, tout socket `AF_INET` ou
   `AF_INET6` est refusé : la commande n'a pas de réseau.
-- **seccomp** : refus des sockets UDP (pas de DNS direct), bruts, `AF_NETLINK` et `AF_PACKET`, de
+- **seccomp** : refus des sockets UDP (pas de DNS direct), bruts, `AF_PACKET` et `AF_NETLINK` sauf
+  `NETLINK_ROUTE` et `NETLINK_SOCK_DIAG` (lecture des interfaces et des connexions par `ip` et `ss` ;
+  les modifier demande root, ce que Jarvis n'est jamais, #79), de
   `ptrace`, `mount`, `keyctl`, `bpf`, `unshare`, `setns` et de tout `clone` qui crée un namespace
   (`clone3` répond `ENOSYS`, la glibc se replie sur `clone`).
 - **Environnement** : les variables dont le nom évoque un secret (`KEY`, `TOKEN`, `SECRET`,
@@ -355,7 +361,17 @@ embarqué dans l'AppImage. Il ne demande aucun privilège ni aucune installation
   Un dossier d'identifiants (`~/.ssh`, `~/.gnupg`, `~/.config`, trousseaux, profils de navigateur…)
   ou un dossier qui en contient un, comme `$HOME`, est refusé au choix puis de nouveau à l'usage.
 - Quand une commande échoue faute de droits, un texte ajouté à sa sortie dit à l'agent que le
-  refus peut venir du bac à sable et où l'utilisateur peut ouvrir un dossier.
+  refus peut venir du bac à sable, où l'utilisateur peut ouvrir un dossier, et qu'il peut demander à
+  exécuter la commande sur le poste.
+- **Commandes sur le poste (`host_command`, #79)** : pour ce que le bac à sable cache (services,
+  Docker, fichiers hors des dossiers ouverts), l'agent peut demander à exécuter une commande sur le
+  poste lui-même. La validation des actions (#53) la classe « humain obligatoire » : l'utilisateur
+  voit la commande exacte, le dossier et la raison, et accepte ou refuse **à chaque fois**, même en
+  accès complet, sans choix « toujours ». Les règles plancher s'appliquent (`sudo`, fichiers de
+  Jarvis refusés) ; les variables dont le nom évoque un secret ne sont pas transmises ; les outils
+  qui respectent `HTTPS_PROXY` passent par la passerelle, mais une commande acceptée n'est plus
+  isolée du réseau. L'agence l'interdit avec le réglage `sandbox.hostCommands` (refus sans
+  demander) ; l'utilisateur peut aussi le couper dans Réglages › Application.
 - Paramètres › Application affiche la couche active : « Standard (Landlock) », « Sans réseau
   (noyau ancien) » ou indisponible.
 

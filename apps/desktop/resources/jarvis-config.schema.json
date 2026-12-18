@@ -166,6 +166,10 @@
           "$ref": "#/$defs/stringListSetting",
           "description": "Dossiers que les commandes de l'agent lisent et modifient (chemins absolus). Défaut de Jarvis : vide. Les dossiers qui contiennent des identifiants sont ignorés."
         },
+        "sandbox.hostCommands": {
+          "$ref": "#/$defs/booleanSetting",
+          "description": "Commandes lancées sur le poste hors du bac à sable (outil host_command), avec l'accord de l'utilisateur à chaque commande. Défaut de Jarvis : true. false : l'agent ne peut que demander d'ouvrir un dossier."
+        },
         "traces.internet.upload": {
           "$ref": "#/$defs/booleanSetting",
           "description": "Envoi des traces Internet au serveur de traces (traces.url). Défaut de Jarvis : false. Sans envoi réussi depuis 48 h, Internet est coupé."

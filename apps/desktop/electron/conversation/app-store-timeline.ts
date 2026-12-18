@@ -453,6 +453,7 @@ const BROWSER_TOOL_LABELS: Record<string, MainMessageKey | undefined> = {
   drawio_open: "tool.drawioOpen",
   drawio_export: "tool.drawioExport",
   office_convert: "tool.officeConvert",
+  host_command: "tool.hostCommand",
 };
 
 function toolLabel(toolName: string, input: unknown): string {
@@ -462,7 +463,13 @@ function toolLabel(toolName: string, input: unknown): string {
     const url = isRecord(input) ? stringProperty(input, "url") : undefined;
     const path = isRecord(input) ? stringProperty(input, "path") : undefined;
     const format = isRecord(input) ? stringProperty(input, "format") : undefined;
-    return mainT(browserLabel, { url: url ?? "", path: path ?? "", format: format ?? "" });
+    const command = isRecord(input) ? stringProperty(input, "command") : undefined;
+    return mainT(browserLabel, {
+      url: url ?? "",
+      path: path ?? "",
+      format: format ?? "",
+      command: command ?? "",
+    });
   }
   if (toolName === createChildThreadToolName) {
     return detail ? mainT("tool.childThread.detail", { detail }) : mainT("tool.childThread");

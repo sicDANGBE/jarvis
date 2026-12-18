@@ -164,7 +164,8 @@ test("the launcher refuses Jarvis's folder and writes outside the discussion", (
       },
     );
   expect(run(`echo ok > ${folder}/a.txt && cat ${folder}/a.txt`)).toContain("ok");
-  expect(run("ls ~/.ssh ~/.config")).toMatch(/Permission denied|No such file/);
+  // Names can be listed (#79), contents cannot be read.
+  expect(run("cat ~/.ssh/* ~/.config/*/*")).toMatch(/Permission denied|No such file/);
   expect(run("echo x > ~/sandbox-escape.txt")).toMatch(/Permission denied/);
   expect(run("env | grep -c -i token")).toContain("0");
 });

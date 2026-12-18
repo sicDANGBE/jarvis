@@ -1,10 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "../../i18n";
+import { SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
 import { stringList, useManagedSettings } from "./use-managed-settings";
 
 const READ = "sandbox.readPaths";
 const WRITE = "sandbox.writePaths";
+const HOST = "sandbox.hostCommands";
 
 /** Settings › Application: the folders the agent's sandboxed commands reach besides the thread's. */
 export function SettingsSandboxFolders() {
@@ -83,6 +85,18 @@ export function SettingsSandboxFolders() {
             </div>
           </SettingsRow>
         ))}
+        {/* Commands on the computer itself, approved one by one (issue #79). */}
+        <SettingsRow
+          title={t("sandboxFolders.hostCommands")}
+          description={t("sandboxFolders.hostCommandsDescription")}
+        >
+          <SettingsSwitch
+            label={t("sandboxFolders.hostCommands")}
+            checked={find(HOST)?.value === true}
+            disabled={find(HOST)?.locked === true}
+            onChange={(value) => run(() => change(HOST, value))}
+          />
+        </SettingsRow>
         <SettingsRow title="">
           <button
             className="button button--secondary"

@@ -170,6 +170,9 @@ const en = {
   "error.emptyThreadTitle": "Thread title cannot be empty.",
   "tool.label.createChildThread": "Create child thread",
   "tool.label.browserOpen": "Open in browser",
+  "tool.label.hostCommand": "Run on the computer",
+  "tool.hostCommand": "Ran on the computer: {command}",
+  "hostCommand.disabled": "Running commands outside the sandbox is turned off by the agency.",
   "tool.label.drawioOpen": "Open diagram",
   "tool.label.officeConvert": "Convert document",
   "tool.officeConvert": "Converted {path} to {format}",
@@ -177,7 +180,7 @@ const en = {
     "No office suite is available: install LibreOffice, or choose your suite's program in Settings › Application.",
   "office.failed": "The office suite could not convert {path}.",
   "sandbox.refused":
-    "[Jarvis] Commands run in a sandbox: only the thread's folder, the temporary folder and the folders the user opened are reachable. If another folder is needed, tell the user to add it in Settings › Application › Folders the agent can reach.",
+    "[Jarvis] Commands run in a sandbox: only the thread's folder, the temporary folder and the folders the user opened are reachable. If another folder is needed, tell the user to add it in Settings › Application › Folders the agent can reach. If the command must act on the computer itself, use host_command: the user sees it and decides.",
   "sandbox.chooseFolder": "Choose a folder the agent can reach",
   "sandbox.privateFolder":
     "{path} holds or contains private data (keys, passwords, browser profiles). Choose a more specific folder.",
@@ -227,6 +230,7 @@ const en = {
   "approval.reason.outsideHome": "Jarvis only writes in the user's home folder.",
   "approval.reason.laterFile": "This file will run later (hook, CI, agent configuration).",
   "approval.reason.scheduled": "A scheduled task will act later, without you.",
+  "approval.reason.hostCommand": "This command runs on your computer itself, outside the sandbox.",
   "approval.reason.secretOut": "The text sent off this computer looks like a secret.",
   "approval.reason.readOnly": "This discussion is read only: no action is allowed.",
   "approval.class.read": "Reading.",
@@ -416,6 +420,10 @@ const fr: Record<MainMessageKey, string> = {
   "error.emptyThreadTitle": "Le titre de la discussion ne peut pas être vide.",
   "tool.label.createChildThread": "Créer une discussion enfant",
   "tool.label.browserOpen": "Ouvrir dans le navigateur",
+  "tool.label.hostCommand": "Exécuter sur le poste",
+  "tool.hostCommand": "Exécuté sur le poste : {command}",
+  "hostCommand.disabled":
+    "L'exécution de commandes hors du bac à sable est désactivée par l'agence.",
   "tool.label.drawioOpen": "Ouvrir le diagramme",
   "tool.label.officeConvert": "Convertir le document",
   "tool.officeConvert": "{path} converti en {format}",
@@ -423,7 +431,7 @@ const fr: Record<MainMessageKey, string> = {
     "Aucune suite bureautique n'est disponible : installez LibreOffice, ou choisissez le programme de votre suite dans Paramètres › Application.",
   "office.failed": "La suite bureautique n'a pas pu convertir {path}.",
   "sandbox.refused":
-    "[Jarvis] Les commandes tournent dans un bac à sable : seuls le dossier de la discussion, le dossier temporaire et les dossiers ouverts par l'utilisateur sont accessibles. S'il faut un autre dossier, dis à l'utilisateur de l'ajouter dans Réglages › Application › Dossiers accessibles à l'agent.",
+    "[Jarvis] Les commandes tournent dans un bac à sable : seuls le dossier de la discussion, le dossier temporaire et les dossiers ouverts par l'utilisateur sont accessibles. S'il faut un autre dossier, dis à l'utilisateur de l'ajouter dans Réglages › Application › Dossiers accessibles à l'agent. Si la commande doit agir sur le poste lui-même, utilise host_command : l'utilisateur la voit et décide.",
   "sandbox.chooseFolder": "Choisissez un dossier accessible à l'agent",
   "sandbox.privateFolder":
     "{path} contient des données privées (clés, mots de passe, profils de navigateur). Choisissez un dossier plus précis.",
@@ -476,6 +484,8 @@ const fr: Record<MainMessageKey, string> = {
   "approval.reason.laterFile":
     "Ce fichier s'exécutera plus tard (hook, CI, configuration d'agent).",
   "approval.reason.scheduled": "Une tâche planifiée agira plus tard, sans vous.",
+  "approval.reason.hostCommand":
+    "Cette commande s'exécute sur votre poste lui-même, hors du bac à sable.",
   "approval.reason.secretOut": "Le texte envoyé hors du poste ressemble à un secret.",
   "approval.reason.readOnly": "La discussion est en lecture seule : aucune action n'est permise.",
   "approval.class.read": "Lecture.",

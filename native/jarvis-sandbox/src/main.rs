@@ -1,8 +1,9 @@
 //! jarvis-sandbox — runs one command in Jarvis's sandbox (issue #55), without any privilege.
 //!
 //! Layer 1, always: Landlock limits files (read-only, read-write, everything else absent) and,
-//! from ABI 4, TCP connections to the proxy's port only; seccomp refuses UDP, raw and netlink
-//! sockets (no direct DNS), ptrace, mount, keyctl, bpf and new namespaces. Without Landlock's
+//! from ABI 4, TCP connections to the proxy's port only; seccomp refuses UDP, raw, packet and
+//! netlink sockets (no direct DNS; netlink route and sock_diag stay readable for `ip` and `ss`),
+//! ptrace, mount, keyctl, bpf and new namespaces. Without Landlock's
 //! network ABI, every AF_INET/AF_INET6 socket is refused: the command has no network.
 //! Variables whose name suggests a secret are not passed on.
 //!
@@ -43,6 +44,9 @@ pub struct Policy {
     /// Read, write, create, delete.
     #[serde(default)]
     pub write: Vec<String>,
+    /// Listing only: names are visible, contents are not (the home folder, issue #79).
+    #[serde(default)]
+    pub list: Vec<String>,
     /// The only TCP port the command may connect to (Jarvis's proxy). None: no network.
     #[serde(default)]
     pub proxy_port: Option<u16>,
@@ -111,10 +115,12 @@ fn apply_landlock(policy: &Policy, network: bool) -> Result<RulesetStatus, Strin
             .map_err(|error| error.to_string())?;
     }
     let mut created = ruleset.create().map_err(|error| error.to_string())?;
+    let list_only = AccessFs::from_all(abi) & AccessFs::ReadDir;
     let rules = policy
-        .read
+        .list
         .iter()
-        .map(|path| (path, AccessFs::from_read(abi)))
+        .map(|path| (path, list_only))
+        .chain(policy.read.iter().map(|path| (path, AccessFs::from_read(abi))))
         .chain(policy.write.iter().map(|path| (path, AccessFs::from_all(abi))));
     for (path, access) in rules {
         let target = Path::new(path);
@@ -153,6 +159,11 @@ fn masked(index: u8, mask: u64, value: u64) -> SeccompCondition {
     .expect("valid seccomp condition")
 }
 
+fn not_equals(index: u8, value: u64) -> SeccompCondition {
+    SeccompCondition::new(index, SeccompCmpArgLen::Dword, SeccompCmpOp::Ne, value)
+        .expect("valid seccomp condition")
+}
+
 fn equals(index: u8, value: u64) -> SeccompCondition {
     SeccompCondition::new(index, SeccompCmpArgLen::Dword, SeccompCmpOp::Eq, value)
         .expect("valid seccomp condition")
@@ -176,10 +187,20 @@ pub fn seccomp_program(tcp_allowed: bool) -> Result<BpfProgram, String> {
                 .push(SeccompRule::new(vec![equals(0, domain)]).map_err(|error| error.to_string())?);
         }
     }
-    for domain in [libc::AF_NETLINK as u64, libc::AF_PACKET as u64] {
-        socket_rules
-            .push(SeccompRule::new(vec![equals(0, domain)]).map_err(|error| error.to_string())?);
-    }
+    // Netlink is read for `ip` and `ss` (NETLINK_ROUTE, NETLINK_SOCK_DIAG; changing anything
+    // there needs root, which Jarvis never is); every other netlink family is refused (#79).
+    socket_rules.push(
+        SeccompRule::new(vec![
+            equals(0, libc::AF_NETLINK as u64),
+            not_equals(2, libc::NETLINK_ROUTE as u64),
+            not_equals(2, libc::NETLINK_SOCK_DIAG as u64),
+        ])
+        .map_err(|error| error.to_string())?,
+    );
+    socket_rules.push(
+        SeccompRule::new(vec![equals(0, libc::AF_PACKET as u64)])
+            .map_err(|error| error.to_string())?,
+    );
 
     let clone_rules = [
         libc::CLONE_NEWUSER,
@@ -358,6 +379,7 @@ mod tests {
         let policy: Policy =
             serde_json::from_str(r#"{"read":["/usr"],"write":["/tmp"],"proxyPort":4242}"#).unwrap();
         assert_eq!(policy.proxy_port, Some(4242));
+        assert!(policy.list.is_empty());
         assert!(policy.mode.is_none());
         assert!(policy.env.is_empty());
     }
