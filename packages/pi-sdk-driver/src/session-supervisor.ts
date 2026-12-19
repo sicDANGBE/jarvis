@@ -29,6 +29,7 @@ import type {
   SessionTreeSnapshot,
 } from "@jarvis/session-driver/types";
 import type {
+  SessionContextDetails,
   CreateSessionOptions,
   ExtensionFlagValues,
   ForkSessionOptions,
@@ -130,6 +131,7 @@ import {
   readSessionUsage,
   turnStatsFromBranch,
 } from "./session-usage.js";
+import { readSessionContext } from "./session-context.js";
 import {
   createDesktopExtensionBridge,
   type PiDesktopExtensionObserver,
@@ -1149,6 +1151,10 @@ export class SessionSupervisor {
     record.sendsSettling += 1;
     let sending: Promise<void>;
     try {
+      // A compaction running in the background (issue #82) does not refuse the message: it
+      // leaves once the compaction ends. No await otherwise: the send stays synchronous until
+      // the session is busy.
+      if (compactingOutsideTurn(record)) await waitForCompaction(record);
       await this.settleReloadsBeforeSend(record);
       record.queuedStartFailed = false;
       sending = this.sendReadyMessage(record, { ...input, revivesArchived: true });
@@ -1632,6 +1638,13 @@ export class SessionSupervisor {
     record.title = nextTitle;
     await this.persistSnapshot(record);
     await this.emit(record, sessionUpdatedEvent(record));
+  }
+
+  async getSessionContext(sessionRef: SessionRef): Promise<SessionContextDetails> {
+    const record = await this.ensureRecord(sessionRef);
+    const details = readSessionContext(this.requireSession(record));
+    if (!details) throw new Error("The context of this thread is not known yet: pick a model.");
+    return details;
   }
 
   async compactSession(sessionRef: SessionRef, customInstructions?: string): Promise<void> {
@@ -4042,6 +4055,17 @@ function toDriverEvents(
   const id = runId ?? record.runningRunId;
   const event = id ? { ...base, runId: id } : base;
   return [event, sessionUpdatedEvent(record)];
+}
+
+/** Resolves when no compaction runs outside a turn (pi refuses a prompt during one). */
+async function waitForCompaction(record: ManagedSessionRecord): Promise<void> {
+  while (compactingOutsideTurn(record)) {
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+}
+
+function compactingOutsideTurn(record: ManagedSessionRecord): boolean {
+  return Boolean(record.session?.isCompacting && !record.session.isStreaming && !record.closed);
 }
 
 /** A turn (or the steps before it), a compaction or an extension command is running. */

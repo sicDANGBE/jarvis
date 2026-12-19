@@ -7,6 +7,7 @@ import {
   type ReactNode,
   type RefObject,
   type SetStateAction,
+  useState,
 } from "react";
 import type { ExtensionFlagValues, SessionUsageSnapshot } from "@jarvis/session-driver";
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
@@ -34,6 +35,7 @@ import type {
 } from "../settings/model-onboarding";
 import { ApprovalModeSelector } from "./approval-mode-selector";
 import { ContextMeter } from "./context-meter";
+import { ContextPanel } from "./context-panel";
 import { ModelSelector } from "./model-selector";
 import { ExtensionNotices } from "../extensions/extension-notices";
 import { ExtensionFlagsBadge } from "../threads/extension-flags-selector";
@@ -159,6 +161,7 @@ export function ComposerPanel({
   annotations,
 }: ComposerPanelProps) {
   const { t } = useTranslation();
+  const [contextOpen, setContextOpen] = useState(false);
   const hasComposerInput =
     composerDraft.trim().length > 0 || attachments.length > 0 || annotations.list.length > 0;
   const primaryActionIsStop = selectedSession.status === "running" && !hasComposerInput;
@@ -239,7 +242,16 @@ export function ComposerPanel({
                     />
                   ) : null}
                   <ExtensionFlagsBadge values={extensionFlags} />
-                  <ContextMeter usage={usage} />
+                  <ContextMeter
+                    usage={usage}
+                    {...(workspaceId ? { onOpenDetails: () => setContextOpen(true) } : {})}
+                  />
+                  {contextOpen && workspaceId ? (
+                    <ContextPanel
+                      target={{ workspaceId, sessionId: selectedSession.id }}
+                      onClose={() => setContextOpen(false)}
+                    />
+                  ) : null}
                 </div>
                 <div className="composer__actions">
                   <button

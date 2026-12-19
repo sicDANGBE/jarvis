@@ -88,7 +88,11 @@ import type {
   NavigateSessionTreeResult,
   SessionTreeSnapshot,
 } from "@jarvis/session-driver/types";
-import type { HostUiResponse, SessionTurnStats } from "@jarvis/session-driver";
+import type {
+  HostUiResponse,
+  SessionContextDetails,
+  SessionTurnStats,
+} from "@jarvis/session-driver";
 import type { RuntimeSettingsSnapshot } from "@jarvis/session-driver/runtime-types";
 import type {
   AppView,
@@ -836,6 +840,12 @@ contextBridge.exposeInMainWorld("piApp", {
   },
   submitComposer: (text: string, options?: { readonly deliverAs?: "steer" | "followUp" }) =>
     ipcRenderer.invoke(desktopIpc.submitComposer, text, options) as Promise<DesktopAppState>,
+  getSessionContext: (target: WorkspaceSessionTarget) =>
+    ipcRenderer.invoke(desktopIpc.getSessionContext, target) as Promise<SessionContextDetails>,
+  exportSessionContext: (target: WorkspaceSessionTarget) =>
+    ipcRenderer.invoke(desktopIpc.exportSessionContext, target) as Promise<string | null>,
+  compactSessionInBackground: (target: WorkspaceSessionTarget) =>
+    ipcRenderer.invoke(desktopIpc.compactSessionInBackground, target) as Promise<void>,
   getSessionTree: (target: WorkspaceSessionTarget) =>
     ipcRenderer.invoke(desktopIpc.getSessionTree, target) as Promise<SessionTreeSnapshot>,
   getTurnStats: (target: WorkspaceSessionTarget) =>

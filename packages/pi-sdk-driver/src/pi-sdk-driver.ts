@@ -17,6 +17,7 @@ import type {
   SessionDriver,
   SessionEventListener,
   SessionModelSelection,
+  SessionContextDetails,
   SessionRef,
   SessionRunOutcome,
   SessionSnapshot,
@@ -119,6 +120,10 @@ export class PiSdkDriver implements SessionDriver {
 
   renameSession(sessionRef: SessionRef, title: string): Promise<void> {
     return this.supervisor.renameSession(sessionRef, title);
+  }
+
+  getSessionContext(sessionRef: SessionRef): Promise<SessionContextDetails> {
+    return this.supervisor.getSessionContext(sessionRef);
   }
 
   compactSession(sessionRef: SessionRef, customInstructions?: string): Promise<void> {

@@ -10,6 +10,7 @@ import { discoverLocalSessionWorkspaces } from "../workspace/local-session-disco
 import { sessionKey, parseSshWorkspace } from "@jarvis/session-driver";
 import type {
   ExtensionFlagValues,
+  SessionContextDetails,
   SessionSchemaInfo,
   SessionTurnStats,
 } from "@jarvis/session-driver";
@@ -1247,6 +1248,27 @@ export class DesktopAppStore {
     const sessionRef = toSessionRef(target);
     if (!this.sessionFromState(sessionRef)) return [];
     return this.driver.getTurnStats(sessionRef);
+  }
+
+  /** What fills the thread's context (issue #82). */
+  async getSessionContext(target: WorkspaceSessionTarget): Promise<SessionContextDetails> {
+    await this.initialize();
+    const sessionRef = toSessionRef(target);
+    await this.ensureSessionReady(sessionRef);
+    if (!this.driver.getSessionContext) throw new Error("This thread cannot show its context.");
+    return this.driver.getSessionContext(sessionRef);
+  }
+
+  /**
+   * Compacts the thread while the conversation goes on (issue #82): a message sent meanwhile
+   * leaves when the compaction ends.
+   */
+  async compactSessionInBackground(target: WorkspaceSessionTarget): Promise<void> {
+    await this.initialize();
+    const sessionRef = toSessionRef(target);
+    await this.ensureSessionReady(sessionRef);
+    await this.driver.compactSession(sessionRef);
+    await this.reloadTranscriptFromDriver(sessionRef);
   }
 
   async getSessionTree(target: WorkspaceSessionTarget): Promise<SessionTreeSnapshot> {

@@ -69,3 +69,40 @@ export interface SessionTurnStats {
   readonly durationMs?: number;
   readonly toolCalls: number;
 }
+
+/** A source of the context (issue #82). */
+export type SessionContextPartKind =
+  "system" | "memory" | "skills" | "tools" | "messages" | "toolResults" | "attachments" | "summary";
+
+export interface SessionContextPart {
+  readonly kind: SessionContextPartKind;
+  readonly tokens: number;
+}
+
+/**
+ * What fills the context of the next request (issue #82): its parts, whose sum is the gauge's
+ * count, and the raw request content, for the context panel and its export.
+ */
+export interface SessionContextDetails {
+  /** The gauge's count; when pi does not know it (right after compaction), the parts' estimate. */
+  readonly tokens: number;
+  readonly contextWindow: number;
+  readonly compactAtTokens?: number;
+  /** True when no reply measured the context yet: every number is an estimate. */
+  readonly estimated: boolean;
+  readonly parts: readonly SessionContextPart[];
+  readonly compacting: boolean;
+  /** Per turn and for the whole session, as the provider reported them. */
+  readonly turns: readonly SessionTurnStats[];
+  readonly totals: SessionTokenCounts;
+  /** What the model receives: the system prompt, the declared tools and the messages. */
+  readonly raw: {
+    readonly systemPrompt: string;
+    readonly tools: readonly {
+      readonly name: string;
+      readonly description: string;
+      readonly parameters: unknown;
+    }[];
+    readonly messages: readonly unknown[];
+  };
+}

@@ -22,6 +22,8 @@ export type ScriptedReply =
       readonly finishReason?: "stop" | "length";
       /** Token counts to report, so the context meter has something to show. */
       readonly usage?: { readonly prompt: number; readonly completion: number };
+      /** Waits this long before answering, to hold the request open. */
+      readonly delayMs?: number;
     }
   | { readonly tool: string; readonly args: Readonly<Record<string, unknown>> };
 
@@ -63,6 +65,10 @@ export async function startScriptedOpenAiServer(
       };
       requests.push(scripted);
       const next = reply(scripted);
+      const delayMs = "delayMs" in next ? (next.delayMs ?? 0) : 0;
+      setTimeout(() => answer(next), delayMs);
+    });
+    const answer = (next: ScriptedReply) => {
       response.writeHead(200, { "Content-Type": "text/event-stream" });
       const chunk = (delta: unknown, finishReason: string | null) =>
         response.write(
@@ -110,7 +116,7 @@ export async function startScriptedOpenAiServer(
         }
       }
       response.end("data: [DONE]\n\n");
-    });
+    };
   });
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
   return {

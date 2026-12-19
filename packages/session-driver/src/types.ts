@@ -1,4 +1,4 @@
-import type { SessionUsageSnapshot } from "./usage.js";
+import type { SessionContextDetails, SessionUsageSnapshot } from "./usage.js";
 import type {
   SessionTranscriptCard,
   SessionTranscriptCustomMessage,
@@ -412,6 +412,8 @@ export interface SessionDriver {
   setSessionThinkingLevel(sessionRef: SessionRef, thinkingLevel: string): Promise<void>;
   renameSession(sessionRef: SessionRef, title: string): Promise<void>;
   compactSession(sessionRef: SessionRef, customInstructions?: string): Promise<void>;
+  /** What fills the context of the next request (issue #82); absent from remote drivers. */
+  getSessionContext?(sessionRef: SessionRef): Promise<SessionContextDetails>;
   reloadSession(sessionRef: SessionRef): Promise<void>;
   getSessionTree(sessionRef: SessionRef): Promise<SessionTreeSnapshot>;
   navigateSessionTree(

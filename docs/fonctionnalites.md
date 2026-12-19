@@ -123,31 +123,42 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 > (détail au survol : contexte, cache, quotas du fournisseur), pièce jointe et envoi. Au-delà de
 > 70 % de la fenêtre de contexte, la part utilisée s'affiche à côté de la jauge ; au-delà de 90 %,
 > un bouton **Compacter** lance `/compact`.
+>
+> **Panneau « Contexte » (issue #82).** Un clic sur la jauge ouvre le détail : répartition du
+> contexte par source (instructions système, mémoire `AGENTS.md`, compétences, outils, résumé des
+> échanges compactés, messages, sorties d'outils, pièces jointes), dont la somme est exactement le
+> nombre de la jauge (chaque part est estimée à 4 caractères par jeton, puis ramenée au total
+> mesuré par le modèle) ; jetons d'entrée, de sortie, de cache lu et écrit par tour et pour la
+> discussion, avec la différence entre contexte et cache cumulé expliquée ; contexte brut
+> (instructions, outils déclarés, messages ; images résumées) et export JSON, les valeurs du
+> coffre masquées ; **Compacter en arrière-plan** : un message envoyé pendant la compaction part
+> dès qu'elle se termine, au lieu d'être refusé.
 
 Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 
-| Fonctionnalité                                                                                     | État |
-| -------------------------------------------------------------------------------------------------- | ---- |
-| Envoi de messages, réponse en flux, rendu Markdown (GFM), coloration syntaxique                    | ✅   |
-| Bouton « Copier » sur chaque bloc de code                                                          | ✅   |
-| `Entrée` envoie ; `Maj+Entrée` et l'`Entrée` du pavé numérique ajoutent une ligne                  | ✅   |
-| Consignes de Jarvis ajoutées au prompt système : réponses en français par défaut                   | ✅   |
-| Bouton « Stop » qui interrompt l'exécution en cours                                                | ✅   |
-| File de messages : écrire pendant que l'agent travaille, modifier ou retirer un message en attente | ✅   |
-| Pièces jointes (fichiers, images collées ou glissées), aperçu des images                           | ✅   |
-| Commandes `/` : commandes de Pi, des extensions et des compétences (activables dans les réglages)  | ✅   |
-| Mentions de fichiers du dossier dans le compositeur                                                | ✅   |
-| Sélecteur de modèle et de niveau de raisonnement par fil                                           | ✅   |
-| Jauge de contexte et d'usage (tokens en entrée et sortie, cache, coût, expiration du cache)        | ✅   |
-| Affichage des appels d'outils, de leurs sorties et des images produites                            | ✅   |
-| Recherche dans le fil                                                                              | ✅   |
-| Repères à droite du fil, un par message, avec statistiques du tour au survol                       | ✅   |
-| Bifurquer (« fork ») la conversation à partir d'un message                                         | ✅   |
-| Naviguer dans l'arbre de la session (branches de l'historique Pi), avec résumé personnalisable     | ✅   |
-| Carte « fichiers modifiés pendant ce tour », avec accès à la revue                                 | ✅   |
-| Cartes et cartes épinglées ajoutées par une extension (`jarvis.card`, `jarvis.pin`)                | ✅   |
-| Brouillons conservés par fil, y compris à la fermeture de la fenêtre                               | ✅   |
-| Commandes Pi réservées au terminal : refusées avec un message explicite                            | ✅   |
+| Fonctionnalité                                                                                              | État |
+| ----------------------------------------------------------------------------------------------------------- | ---- |
+| Envoi de messages, réponse en flux, rendu Markdown (GFM), coloration syntaxique                             | ✅   |
+| Bouton « Copier » sur chaque bloc de code                                                                   | ✅   |
+| `Entrée` envoie ; `Maj+Entrée` et l'`Entrée` du pavé numérique ajoutent une ligne                           | ✅   |
+| Consignes de Jarvis ajoutées au prompt système : réponses en français par défaut                            | ✅   |
+| Bouton « Stop » qui interrompt l'exécution en cours                                                         | ✅   |
+| File de messages : écrire pendant que l'agent travaille, modifier ou retirer un message en attente          | ✅   |
+| Pièces jointes (fichiers, images collées ou glissées), aperçu des images                                    | ✅   |
+| Commandes `/` : commandes de Pi, des extensions et des compétences (activables dans les réglages)           | ✅   |
+| Mentions de fichiers du dossier dans le compositeur                                                         | ✅   |
+| Sélecteur de modèle et de niveau de raisonnement par fil                                                    | ✅   |
+| Jauge de contexte et d'usage (tokens en entrée et sortie, cache, coût, expiration du cache)                 | ✅   |
+| Panneau « Contexte » : répartition par source, contexte brut, export JSON, compaction en arrière-plan (#82) | ✅   |
+| Affichage des appels d'outils, de leurs sorties et des images produites                                     | ✅   |
+| Recherche dans le fil                                                                                       | ✅   |
+| Repères à droite du fil, un par message, avec statistiques du tour au survol                                | ✅   |
+| Bifurquer (« fork ») la conversation à partir d'un message                                                  | ✅   |
+| Naviguer dans l'arbre de la session (branches de l'historique Pi), avec résumé personnalisable              | ✅   |
+| Carte « fichiers modifiés pendant ce tour », avec accès à la revue                                          | ✅   |
+| Cartes et cartes épinglées ajoutées par une extension (`jarvis.card`, `jarvis.pin`)                         | ✅   |
+| Brouillons conservés par fil, y compris à la fermeture de la fenêtre                                        | ✅   |
+| Commandes Pi réservées au terminal : refusées avec un message explicite                                     | ✅   |
 
 ### Outils que l'agent reçoit de Jarvis
 

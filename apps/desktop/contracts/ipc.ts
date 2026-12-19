@@ -26,6 +26,7 @@ import type {
   NavigateSessionTreeResult,
   SessionTreeSnapshot,
 } from "@jarvis/session-driver/types";
+import type { SessionContextDetails } from "@jarvis/session-driver";
 import type { ClipboardImageRead } from "./composer-attachments";
 import type { DesktopEditorList } from "./editors";
 import type { SessionRef } from "@jarvis/session-driver/types";
@@ -356,6 +357,9 @@ export const desktopIpc = {
   pendingComposerDraftFlushed: "jarvis:pending-composer-draft-flushed",
   submitComposer: "jarvis:submit-composer",
   getSessionTree: "jarvis:get-session-tree",
+  getSessionContext: "jarvis:get-session-context",
+  exportSessionContext: "jarvis:export-session-context",
+  compactSessionInBackground: "jarvis:compact-session-in-background",
   getTurnStats: "jarvis:get-turn-stats",
   navigateSessionTree: "jarvis:navigate-session-tree",
   toggleWindowMaximize: "jarvis:toggle-window-maximize",
@@ -1158,6 +1162,11 @@ export interface PiDesktopApi {
     options?: { readonly deliverAs?: "steer" | "followUp" },
   ): Promise<DesktopAppState>;
   getSessionTree(target: WorkspaceSessionTarget): Promise<SessionTreeSnapshot>;
+  /** The context panel (issue #82): its parts, the raw request (secrets masked), its export. */
+  getSessionContext(target: WorkspaceSessionTarget): Promise<SessionContextDetails>;
+  /** Saves the context as JSON where the user chooses; null when they cancel. */
+  exportSessionContext(target: WorkspaceSessionTarget): Promise<string | null>;
+  compactSessionInBackground(target: WorkspaceSessionTarget): Promise<void>;
   /** Per-turn usage for the conversation's navigation markers (issue #24). */
   getTurnStats(target: WorkspaceSessionTarget): Promise<readonly SessionTurnStats[]>;
   navigateSessionTree(

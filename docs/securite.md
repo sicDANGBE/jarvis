@@ -423,6 +423,19 @@ Limites : un seul navigateur pour toute l'application (pas un par discussion) ; 
 dans un champ géré par un framework (React…) peut ne pas être vue par la page ; la vue native passe
 au-dessus des menus qui débordent sur le panneau.
 
+## Panneau « Contexte » — ✅ (issue #82)
+
+Code : [`session-context.ts`](../packages/pi-sdk-driver/src/session-context.ts),
+[`redact-deep.ts`](../apps/desktop/electron/jarvis/redact-deep.ts).
+
+- Le contexte brut (instructions système, outils déclarés, messages) passe par le process main,
+  qui masque chaque valeur du coffre dans toutes les chaînes avant de l'envoyer à l'interface ou
+  de l'écrire dans le fichier d'export (mode 600, à l'endroit choisi par l'utilisateur). Les
+  références `{{secret:nom}}` restent telles quelles ; les images sont remplacées par leur type et
+  leur taille.
+- Rien ne sort du poste : le panneau lit l'état de la session Pi, sans requête au modèle. La
+  compaction, elle, est une requête au fournisseur configuré, comme `/compact`.
+
 ## Connexions du navigateur — ✅ (issue #80, décision D14)
 
 Code : [`browser-cookie-import.ts`](../apps/desktop/electron/jarvis/browser-cookie-import.ts),

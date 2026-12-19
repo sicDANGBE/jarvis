@@ -34,7 +34,7 @@ import {
 } from "../../contracts/office-editor";
 import { ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import path from "node:path";
-import type { SessionRef } from "@jarvis/session-driver";
+import type { SessionContextDetails, SessionRef } from "@jarvis/session-driver";
 import { parseSshWorkspace } from "@jarvis/session-driver";
 import { installRemoteHost } from "../remote/install-host";
 import { listSshHosts, browseSshDirectory } from "../remote/ssh-discovery";
@@ -167,6 +167,8 @@ type ConversationOwner = Pick<
   | "runExtensionCommand"
   | "reportExtensionActionFailure"
   | "getSessionTree"
+  | "getSessionContext"
+  | "compactSessionInBackground"
   | "getTurnStats"
   | "navigateSessionTree"
   | "respondToHostUiRequest"
@@ -272,6 +274,11 @@ export interface DesktopIpcCapabilities {
     setBounds(window: BrowserWindow, bounds: BrowserBounds | null): void;
   };
   /** The built-in browser (issue #28). */
+  /** The context panel (issue #82): vault values masked, export to a file the user picks. */
+  readonly sessionContext: {
+    redact(details: SessionContextDetails): SessionContextDetails;
+    save(window: BrowserWindow, json: string): Promise<string | null>;
+  };
   readonly browser: {
     state(): BrowserState;
     open(url: string): Promise<BrowserState>;
@@ -1449,6 +1456,21 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.getTurnStats, (event, rawTarget: unknown) => {
     windows.windowForSender(event.sender);
     return owners.conversation.getTurnStats(expectSessionTarget(rawTarget));
+  });
+  ipcMain.handle(desktopIpc.getSessionContext, async (event, rawTarget: unknown) => {
+    windows.windowForSender(event.sender);
+    const details = await owners.conversation.getSessionContext(expectSessionTarget(rawTarget));
+    return capabilities.sessionContext.redact(details);
+  });
+  ipcMain.handle(desktopIpc.exportSessionContext, async (event, rawTarget: unknown) => {
+    const window = windows.windowForSender(event.sender);
+    const details = await owners.conversation.getSessionContext(expectSessionTarget(rawTarget));
+    const json = JSON.stringify(capabilities.sessionContext.redact(details), null, 2);
+    return capabilities.sessionContext.save(window, `${json}\n`);
+  });
+  ipcMain.handle(desktopIpc.compactSessionInBackground, (event, rawTarget: unknown) => {
+    windows.windowForSender(event.sender);
+    return owners.conversation.compactSessionInBackground(expectSessionTarget(rawTarget));
   });
   ipcMain.handle(desktopIpc.getSessionTree, (event, rawTarget: unknown) => {
     windows.windowForSender(event.sender);

@@ -74,6 +74,7 @@ import {
 import { createSandboxExtension } from "./jarvis/sandbox-extension";
 import { AgentBrowser, agentBrowserSession } from "./jarvis/agent-browser";
 import { BrowserConnections } from "./jarvis/browser-connections";
+import { redactDeep } from "./jarvis/redact-deep";
 import { createBrowserExtension } from "./jarvis/browser-extension";
 import { createHostCommandExtension } from "./jarvis/host-command";
 import { DRAWIO_SCHEME, DrawioEditor } from "./jarvis/drawio-editor";
@@ -2412,6 +2413,19 @@ app
             return chosen ? officeEditor.open(chosen) : null;
           },
           setBounds: (window, bounds) => officeEditor.setBounds(window, bounds),
+        },
+        sessionContext: {
+          redact: (details) => redactDeep(details, (text) => vaultService.redact(text)),
+          save: async (window, json) => {
+            const result = await dialog.showSaveDialog(window, {
+              title: mainT("context.export"),
+              defaultPath: path.join(app.getPath("documents"), "jarvis-context.json"),
+              filters: [{ name: "JSON", extensions: ["json"] }],
+            });
+            if (result.canceled || !result.filePath) return null;
+            await writeFile(result.filePath, json, { mode: 0o600 });
+            return result.filePath;
+          },
         },
         browser: {
           state: () => agentBrowser.state(),

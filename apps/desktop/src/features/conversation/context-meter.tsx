@@ -8,6 +8,8 @@ import { useTranslation, type Translate } from "../../i18n";
 
 interface ContextMeterProps {
   readonly usage: SessionUsageSnapshot | undefined;
+  /** Opens the context panel (issue #82); the ring is then a button that does it. */
+  readonly onOpenDetails?: () => void;
 }
 
 const RING_RADIUS = 6;
@@ -17,7 +19,7 @@ const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
  * Codex-style context ring beside the model picker. Hovering or focusing it
  * opens a card with pi's context, prompt-cache, plan-limit and thread usage.
  */
-export function ContextMeter({ usage }: ContextMeterProps) {
+export function ContextMeter({ usage, onOpenDetails }: ContextMeterProps) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const cardId = useId();
@@ -47,6 +49,10 @@ export function ContextMeter({ usage }: ContextMeterProps) {
         aria-describedby={open ? cardId : undefined}
         onFocus={() => setOpen(true)}
         onBlur={() => setOpen(false)}
+        onClick={() => {
+          setOpen(false);
+          onOpenDetails?.();
+        }}
         onKeyDown={(event) => {
           if (event.key === "Escape") setOpen(false);
         }}
@@ -104,6 +110,9 @@ export function ContextMeter({ usage }: ContextMeterProps) {
                     percent: formatPercent((context.compactAtTokens / context.contextWindow) * 100),
                   })}
             </p>
+            {onOpenDetails ? (
+              <p className="context-meter__note">{t("conversation.context.openDetails")}</p>
+            ) : null}
           </section>
           <section className="context-meter__section">
             <h3 className="context-meter__heading">{t("conversation.context.promptCache")}</h3>
