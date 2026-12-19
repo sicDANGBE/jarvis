@@ -1,9 +1,11 @@
 /**
  * Navigateur intégré piloté par l'agent (issue #28, décision D14).
  *
- * - Une `WebContentsView` dans une session à part (`jarvis-browser`, en mémoire : ni cookies ni
- *   cache gardés sur disque), sandboxée, sans Node, sans permissions (caméra, micro, position,
- *   notifications…), sans téléchargements ni nouvelles fenêtres.
+ * - Une `WebContentsView` dans une session à part (`persist:jarvis-browser`), sandboxée, sans
+ *   Node, sans permissions (caméra, micro, position, notifications…), sans téléchargements ni
+ *   nouvelles fenêtres. Ses connexions (cookies) sont gardées d'un lancement à l'autre (issue #80) :
+ *   celles que l'utilisateur fait dans Jarvis et celles qu'il importe de son navigateur ; il les
+ *   voit et les révoque dans Réglages › Réseau.
  * - Toutes ses requêtes passent par la passerelle réseau (`session-created` y installe le garde
  *   Chromium) : intranet par défaut, chaque accès signalé à l'utilisateur.
  * - Seules les adresses http et https sont ouvertes.
@@ -26,7 +28,7 @@ import {
 } from "./agent-browser-page";
 import { NativeViewPlacement } from "./native-view-placement";
 
-const PARTITION = "jarvis-browser";
+const PARTITION = "persist:jarvis-browser";
 const ISOLATED_WORLD = 1028;
 const LOAD_TIMEOUT_MS = 30_000;
 
@@ -154,8 +156,7 @@ export class AgentBrowser {
 
   private ensureView(): WebContentsView {
     if (this.view && !this.view.webContents.isDestroyed()) return this.view;
-    const browserSession = electronSession.fromPartition(PARTITION);
-    configureBrowserSession(browserSession);
+    const browserSession = agentBrowserSession();
     const view = new WebContentsView({
       webPreferences: {
         session: browserSession,
@@ -197,6 +198,13 @@ export class AgentBrowser {
 }
 
 const configured = new WeakSet<Electron.Session>();
+
+/** The built-in browser's session, shared with the sign-ins screen (issue #80). */
+export function agentBrowserSession(): Electron.Session {
+  const browserSession = electronSession.fromPartition(PARTITION);
+  configureBrowserSession(browserSession);
+  return browserSession;
+}
 
 function configureBrowserSession(browserSession: Electron.Session): void {
   if (configured.has(browserSession)) return;

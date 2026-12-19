@@ -31,3 +31,31 @@ export const EMPTY_BROWSER_STATE: BrowserState = {
   canGoBack: false,
   canGoForward: false,
 };
+
+/** A profile of a browser installed for the user, whose sign-ins can be imported (issue #80). */
+export interface BrowserProfile {
+  readonly id: string;
+  /** "Chrome", "Firefox"… and the profile's own name. */
+  readonly browser: string;
+  readonly name: string;
+  /** Why its sign-ins cannot be imported, when they cannot (translated by the settings screen). */
+  readonly unsupported?: "windows" | "unsupported";
+}
+
+/** A site of a profile or of the built-in browser, with how many cookies it holds. Never a value. */
+export interface BrowserSite {
+  readonly domain: string;
+  readonly cookies: number;
+}
+
+/** A site the built-in browser is signed in to, and where that sign-in came from. */
+export interface BrowserConnection extends BrowserSite {
+  /** "Chrome — Personne 1" when imported; absent when the user signed in inside Jarvis. */
+  readonly importedFrom?: string;
+  readonly importedAt?: string;
+}
+
+export interface BrowserImportResult {
+  readonly domains: readonly string[];
+  readonly cookies: number;
+}

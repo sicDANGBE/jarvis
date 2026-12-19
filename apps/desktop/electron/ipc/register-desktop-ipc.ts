@@ -18,7 +18,14 @@ import type { RunCommandResult } from "../../contracts/run-command";
 import type { ManagedSettingView } from "../../contracts/managed-settings";
 import type { DesktopUser } from "../../contracts/user";
 import type { NetworkActivityEvent } from "../../contracts/network";
-import type { BrowserBounds, BrowserState } from "../../contracts/browser";
+import type {
+  BrowserBounds,
+  BrowserConnection,
+  BrowserImportResult,
+  BrowserProfile,
+  BrowserSite,
+  BrowserState,
+} from "../../contracts/browser";
 import type { DrawioExportFormat, DrawioState } from "../../contracts/drawio";
 import {
   OFFICE_EXPORT_FORMATS,
@@ -270,6 +277,11 @@ export interface DesktopIpcCapabilities {
     open(url: string): Promise<BrowserState>;
     navigate(action: "back" | "forward" | "reload" | "stop"): void;
     setBounds(window: BrowserWindow, bounds: BrowserBounds | null): void;
+    connections(): Promise<BrowserConnection[]>;
+    profiles(): BrowserProfile[];
+    profileSites(profileId: string): BrowserSite[];
+    import(profileId: string, domains: readonly string[]): Promise<BrowserImportResult>;
+    revoke(domain: string | null): Promise<void>;
   };
   readonly usageReport: () => Promise<UsageReport>;
   readonly aboutInfo: () => AboutInfo;
@@ -626,6 +638,35 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.setBrowserBounds, (event, rawBounds: unknown) => {
     const window = windows.windowForSender(event.sender);
     capabilities.browser.setBounds(window, expectBrowserBounds(rawBounds));
+  });
+  ipcMain.handle(desktopIpc.browserConnections, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.browser.connections();
+  });
+  ipcMain.handle(desktopIpc.browserProfiles, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.browser.profiles();
+  });
+  ipcMain.handle(desktopIpc.browserProfileSites, (event, rawId: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.browser.profileSites(expectProfileId(rawId));
+  });
+  ipcMain.handle(desktopIpc.browserImport, (event, rawId: unknown, rawDomains: unknown) => {
+    windows.windowForSender(event.sender);
+    if (
+      !Array.isArray(rawDomains) ||
+      rawDomains.length === 0 ||
+      rawDomains.length > 500 ||
+      !rawDomains.every(isSiteName)
+    ) {
+      throw new Error("Invalid sites");
+    }
+    return capabilities.browser.import(expectProfileId(rawId), rawDomains);
+  });
+  ipcMain.handle(desktopIpc.browserRevoke, (event, rawDomain: unknown) => {
+    windows.windowForSender(event.sender);
+    if (rawDomain !== null && !isSiteName(rawDomain)) throw new Error("Invalid site");
+    return capabilities.browser.revoke(rawDomain);
   });
   ipcMain.handle(desktopIpc.getSandboxStatus, (event) => {
     windows.windowForSender(event.sender);
@@ -1685,6 +1726,18 @@ function expectAuditQuery(raw: unknown): AuditQuery {
     query.limit = limit;
   }
   return query as AuditQuery;
+}
+
+function expectProfileId(value: unknown): string {
+  if (typeof value !== "string" || !/^[0-9a-f]{16}$/.test(value)) {
+    throw new Error("Invalid browser profile");
+  }
+  return value;
+}
+
+/** A site name as the sign-ins screen lists it: a host name or an address, nothing else. */
+function isSiteName(value: unknown): value is string {
+  return typeof value === "string" && value.length <= 253 && /^[a-z0-9.:[\]_-]+$/i.test(value);
 }
 
 /** The browser panel's rectangle, in the window's coordinates (issue #28); null hides the page. */

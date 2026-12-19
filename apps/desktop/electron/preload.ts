@@ -26,7 +26,15 @@ import type {
   ExtensionViewCatalogChange,
 } from "../contracts/extension-views";
 import type { NetworkActivityEvent, NetworkActivityListener } from "../contracts/network";
-import type { BrowserActivity, BrowserBounds, BrowserState } from "../contracts/browser";
+import type {
+  BrowserActivity,
+  BrowserBounds,
+  BrowserConnection,
+  BrowserImportResult,
+  BrowserProfile,
+  BrowserSite,
+  BrowserState,
+} from "../contracts/browser";
 import type { DrawioExportFormat, DrawioState } from "../contracts/drawio";
 import type { OfficeEditorState, OfficeExportFormat } from "../contracts/office-editor";
 import { contextBridge, ipcRenderer, webUtils } from "electron";
@@ -312,6 +320,20 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.browserNavigate, action) as Promise<void>,
   setBrowserBounds: (bounds: BrowserBounds | null) =>
     ipcRenderer.invoke(desktopIpc.setBrowserBounds, bounds) as Promise<void>,
+  browserConnections: () =>
+    ipcRenderer.invoke(desktopIpc.browserConnections) as Promise<BrowserConnection[]>,
+  browserProfiles: () =>
+    ipcRenderer.invoke(desktopIpc.browserProfiles) as Promise<BrowserProfile[]>,
+  browserProfileSites: (profileId: string) =>
+    ipcRenderer.invoke(desktopIpc.browserProfileSites, profileId) as Promise<BrowserSite[]>,
+  browserImport: (profileId: string, domains: readonly string[]) =>
+    ipcRenderer.invoke(
+      desktopIpc.browserImport,
+      profileId,
+      domains,
+    ) as Promise<BrowserImportResult>,
+  browserRevoke: (domain: string | null) =>
+    ipcRenderer.invoke(desktopIpc.browserRevoke, domain) as Promise<void>,
   onBrowserState: (listener: (state: BrowserState) => void) => {
     const handle = (_event: Electron.IpcRendererEvent, state: BrowserState) => listener(state);
     ipcRenderer.on(desktopIpc.browserState, handle);

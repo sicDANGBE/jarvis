@@ -448,6 +448,13 @@ suite bureautique (ouverture externe, conversion en tâche de fond, édition dan
 et s'édite dans Jarvis : voir [D24](#d24--suite-bureautique-onlyoffice-hors-ligne). LibreOffice
 installé sur le poste reste utilisé pour les conversions (`office_convert`, #30).
 
+**Précisé (2026-12-19).** Le navigateur intégré garde ses connexions d'un lancement à l'autre
+(session persistante). L'utilisateur peut y **importer ses connexions** depuis son propre
+navigateur (Chrome, Chromium, Edge, Brave, Vivaldi, Firefox), à son initiative et site par site,
+puis les révoquer dans Réglages › Réseau (#80). Le pilotage du navigateur installé de l'utilisateur
+par le protocole DevTools n'est pas retenu : il exposerait toute sa session (tous ses sites) à
+l'agent et sortirait du périmètre de la passerelle réseau de Jarvis.
+
 ## D15 — Réglages administrés et paramètres de l'application
 
 **Décision.**

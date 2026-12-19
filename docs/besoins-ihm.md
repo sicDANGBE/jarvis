@@ -135,7 +135,8 @@ l'utilisateur de **fournir sa propre suite**.
 
 **Existant.** Le **navigateur intégré** est livré (#28) : onglet « Navigateur » du panneau latéral
 et outils `browser_open`, `browser_read`, `browser_click`, `browser_fill` donnés à l'agent (voir
-[securite.md](securite.md#navigateur-intégré---issue-28-décision-d14)) ;
+[securite.md](securite.md#navigateur-intégré---issue-28-décision-d14)) ; il garde ses connexions
+et peut reprendre, site par site, celles du navigateur de l'utilisateur (#80, Réglages › Réseau) ;
 l'éditeur **draw.io** aussi (#29) : onglet « Diagramme », hors ligne, outils `drawio_open` et
 `drawio_export`. La **suite bureautique intégrée** (#81, [D24](decisions.md#d24--suite-bureautique-onlyoffice-hors-ligne))
 ouvre les documents Word, Excel, PowerPoint et OpenDocument dans l'onglet « Document », hors ligne ;

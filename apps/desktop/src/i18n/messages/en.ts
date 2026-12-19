@@ -1424,6 +1424,36 @@ export const en = {
   "network.choice.internet": "Allow the Internet",
   "settings.nav.network": "Network",
   "settings.section.network.description": "What Jarvis can reach. Every access is shown to you.",
+  "settings.browser.title": "Built-in browser sign-ins",
+  "settings.browser.description":
+    "The sites the built-in browser is signed in to, kept from one launch to the next. The agent uses them without ever seeing your cookies.",
+  "settings.browser.empty": "Not signed in to any site.",
+  "settings.browser.signedIn": "Signed in inside Jarvis",
+  "settings.browser.imported": "Imported from {from} on {date}",
+  "settings.browser.revoke": "Sign out of {site}",
+  "settings.browser.revokeShort": "Sign out",
+  "settings.browser.revokeAll": "Sign out of every site",
+  "settings.browser.import": "Import from my browser…",
+  "settings.browser.importTitle": "Import sign-ins",
+  "settings.browser.importDescription":
+    "Pick a profile of your browser, then the sites to bring over. It is read on this computer, without the network.",
+  "settings.browser.noProfile":
+    "No browser found (Chrome, Chromium, Edge, Brave, Vivaldi, Firefox).",
+  "settings.browser.profile": "Profile",
+  "settings.browser.filter": "Filter sites",
+  "settings.browser.cookies": "{count} cookies",
+  "settings.browser.noSite": "This profile is not signed in to any site.",
+  "settings.browser.importChosen": "Import ({count})",
+  "settings.browser.importDone": "{count} cookies imported: {sites}.",
+  "settings.browser.error.keyring":
+    "The system keyring did not give the browser's key: unlock it (or install secret-tool) and try again.",
+  "settings.browser.error.unreadable": "The cookies of this profile could not be read.",
+  "settings.browser.error.windows":
+    "On Windows, this browser binds its cookies to itself: only Firefox can be imported.",
+  "settings.browser.error.unsupported": "This system is not supported for this browser.",
+  "settings.browser.error.profileGone":
+    "This profile is not available any more: open the import again.",
+  "settings.browser.error.noSite": "Choose at least one site.",
   "settings.network.hosts.title": "Allowed sites",
   "settings.network.hosts.description": "Reachable even while Internet access is off.",
   "settings.network.hosts.add": "Allow",

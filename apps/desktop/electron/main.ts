@@ -34,6 +34,7 @@ import type {
 import { execFile } from "node:child_process";
 import { promisify } from "node:util";
 import { readFile, stat, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
 import { augmentPosixPath } from "../scripts/augment-path.cjs";
@@ -71,7 +72,8 @@ import {
   type SandboxConfig,
 } from "./jarvis/sandbox";
 import { createSandboxExtension } from "./jarvis/sandbox-extension";
-import { AgentBrowser } from "./jarvis/agent-browser";
+import { AgentBrowser, agentBrowserSession } from "./jarvis/agent-browser";
+import { BrowserConnections } from "./jarvis/browser-connections";
 import { createBrowserExtension } from "./jarvis/browser-extension";
 import { createHostCommandExtension } from "./jarvis/host-command";
 import { DRAWIO_SCHEME, DrawioEditor } from "./jarvis/drawio-editor";
@@ -1520,6 +1522,20 @@ const agentBrowser = new AgentBrowser({
   onState: (state) => broadcastToWindows(desktopIpc.browserState, state),
   onActivity: (activity) => broadcastToWindows(desktopIpc.browserActivity, activity),
 });
+// Its sign-ins (issue #80): imported from the user's browsers at their request, site by site.
+const browserConnections = new BrowserConnections({
+  session: agentBrowserSession,
+  registryPath: path.join(configuredUserDataDir, "browser-connections.json"),
+  scratch: path.join(configuredUserDataDir, "browser-import"),
+  home: homedir(),
+  onChange: (detail) =>
+    auditLog.record({
+      type: "setting-changed",
+      target: "browser.connections",
+      decidedBy: "user",
+      detail,
+    }),
+});
 // Embedded draw.io editor (issue #29): offline, shown in the side panel.
 const drawioEditor = new DrawioEditor({
   root: app.isPackaged
@@ -2402,6 +2418,11 @@ app
           open: (url) => agentBrowser.open(url, "user"),
           navigate: (action) => agentBrowser.navigate(action),
           setBounds: (window, bounds) => agentBrowser.setBounds(window, bounds),
+          connections: () => browserConnections.list(),
+          profiles: () => browserConnections.profiles(),
+          profileSites: (profileId) => browserConnections.profileSites(profileId),
+          import: (profileId, domains) => browserConnections.import(profileId, domains),
+          revoke: (domain) => browserConnections.revoke(domain),
         },
         sandboxStatus: () =>
           sandboxStatus(sandboxConfig().mode, sandboxLauncher ? sandboxProbe : undefined),

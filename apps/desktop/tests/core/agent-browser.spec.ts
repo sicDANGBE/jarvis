@@ -1,6 +1,7 @@
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
-import { writeFile } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import {
@@ -12,6 +13,7 @@ import {
   expandToolGroups,
 } from "../helpers/electron-app";
 import { startScriptedOpenAiServer } from "../helpers/scripted-openai-server";
+import { writeChromeProfile } from "../helpers/browser-profiles";
 
 /** An intranet site: a directory with a search form. */
 async function startIntranet() {
@@ -142,5 +144,147 @@ test("the agent drives the built-in browser, in front of the user", async () => 
     await harness.close();
     await server.close();
     await intranet.close();
+  }
+});
+
+/** An intranet tool that greets whoever its session cookie names. */
+async function startSignedInSite() {
+  const server = createServer((request, response) => {
+    const signedIn = /(?:^|; )sid=alice-session-7f3a(?:;|$)/.test(request.headers.cookie ?? "");
+    response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    response.end(
+      signedIn
+        ? "<title>Outil</title><h1>Bonjour Alice</h1><p>3 demandes en attente</p>"
+        : "<title>Connexion</title><h1>Veuillez vous connecter</h1>",
+    );
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  const { port } = server.address() as AddressInfo;
+  return {
+    url: `http://127.0.0.1:${port}/`,
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  };
+}
+
+async function filesUnder(dir: string): Promise<string[]> {
+  const entries = await readdir(dir, { recursive: true, withFileTypes: true }).catch(() => []);
+  return entries
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name));
+}
+
+// Issue #80: the user imports their sign-in to a site from their own browser, site by site; the
+// agent then opens that site already signed in, without ever seeing the cookie; the sign-in is
+// kept from one launch to the next, listed in the settings and revoked there.
+test("the agent uses a sign-in imported from the user's browser", async () => {
+  test.setTimeout(180_000);
+  const site = await startSignedInSite();
+  const home = await mkdtemp(join(tmpdir(), "jarvis-home-"));
+  writeChromeProfile(home, [
+    { host: "127.0.0.1", name: "sid", value: "alice-session-7f3a", httpOnly: true },
+    { host: ".tiers.example", name: "track", value: "not-imported" },
+  ]);
+  const userDataDir = await makeUserDataDir();
+  const agentDir = join(userDataDir, "agent");
+  const outputs: string[] = [];
+  const server = await startScriptedOpenAiServer((request) => {
+    if (!request.toolNames.includes("browser_open")) return { text: "Signed-in thread" };
+    const last = request.messages.at(-1);
+    if (last?.role === "tool") outputs.push(last.content);
+    if (outputs.length === 0) return { tool: "browser_open", args: { url: site.url } };
+    if (outputs.length === 1) return { tool: "browser_read", args: {} };
+    return { text: `Lu : ${outputs[1]?.match(/Bonjour Alice|Veuillez vous connecter/)?.[0]}` };
+  });
+  await seedAgentDir(agentDir, {
+    withOpenAiAuth: false,
+    withDefaultModel: false,
+    enabledModels: ["scripted-test/scripted"],
+  });
+  await writeFile(
+    join(agentDir, "settings.json"),
+    JSON.stringify({
+      defaultProvider: "scripted-test",
+      defaultModel: "scripted",
+      enabledModels: ["scripted-test/scripted"],
+    }),
+  );
+  await writeFile(
+    join(agentDir, "models.json"),
+    JSON.stringify({
+      providers: {
+        "scripted-test": {
+          baseUrl: server.baseUrl,
+          api: "openai-completions",
+          apiKey: "unused",
+          models: [{ id: "scripted" }],
+        },
+      },
+    }),
+  );
+  const workspace = await makeWorkspace("signed-in");
+  const launch = () =>
+    launchDesktop(userDataDir, {
+      agentDir,
+      initialWorkspaces: [workspace],
+      scrubProviderEnv: true,
+      testMode: "background",
+      envOverrides: { HOME: home },
+    });
+  let harness = await launch();
+  try {
+    let window = await harness.firstWindow();
+    await window.keyboard.press(process.platform === "darwin" ? "Meta+," : "Control+,");
+    await window.getByRole("button", { name: "Network", exact: true }).click();
+    await expect(window.getByText("Not signed in to any site.")).toBeVisible();
+    await window.getByRole("button", { name: "Import from my browser…" }).click();
+    await expect(window.getByLabel("Profile")).toHaveValue(/.+/);
+    await expect(window.getByLabel("Profile").locator("option")).toHaveText(["Chrome — Travail"]);
+    const sites = window.getByTestId("browser-import-sites");
+    // Sites and counts only: never a value.
+    await expect(sites).toContainText("127.0.0.1");
+    await expect(sites).toContainText("tiers.example");
+    await expect(sites).not.toContainText("alice-session");
+    await sites.getByLabel("127.0.0.1").check();
+    await window.getByRole("button", { name: "Import (1)" }).click();
+    await expect(window.getByRole("status")).toContainText("1 cookies imported: 127.0.0.1.");
+    await expect(window.getByText("Imported from Chrome — Travail on")).toBeVisible();
+    await expect(window.getByText("tiers.example")).toHaveCount(0);
+    await harness.close();
+
+    // Kept from one launch to the next: the agent opens the site signed in.
+    harness = await launch();
+    window = await harness.firstWindow();
+    await createNamedThread(window, "Signed-in thread");
+    await window.getByTestId("composer").fill("Combien de demandes en attente ?");
+    await window.getByTestId("composer").press("Enter");
+    await expect(window.getByTestId("transcript").getByText("Lu : Bonjour Alice")).toBeVisible({
+      timeout: 60_000,
+    });
+    expect(outputs[1]).toContain("3 demandes en attente");
+
+    // The cookie is in no transcript, session or journal: only in the browser's own store.
+    for (const file of [
+      ...(await filesUnder(join(userDataDir, "transcripts"))),
+      ...(await filesUnder(join(agentDir, "sessions"))),
+      ...(await filesUnder(join(userDataDir, "audit"))),
+      join(userDataDir, "browser-connections.json"),
+    ]) {
+      expect(await readFile(file, "utf8").catch(() => ""), file).not.toContain(
+        "alice-session-7f3a",
+      );
+    }
+    expect(server.requests.map((request) => JSON.stringify(request))).not.toContainEqual(
+      expect.stringContaining("alice-session-7f3a"),
+    );
+
+    // Revoked in the settings: the site asks to sign in again.
+    await window.keyboard.press(process.platform === "darwin" ? "Meta+," : "Control+,");
+    await window.getByRole("button", { name: "Network", exact: true }).click();
+    await window.getByRole("button", { name: "Sign out of 127.0.0.1" }).click();
+    await expect(window.getByText("Not signed in to any site.")).toBeVisible();
+  } finally {
+    await harness.close();
+    await server.close();
+    await site.close();
   }
 });

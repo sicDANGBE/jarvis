@@ -31,7 +31,15 @@ import type { DesktopEditorList } from "./editors";
 import type { SessionRef } from "@jarvis/session-driver/types";
 import type { SessionTurnStats } from "@jarvis/session-driver";
 import type { NetworkActivityEvent, NetworkActivityListener } from "./network";
-import type { BrowserActivity, BrowserBounds, BrowserState } from "./browser";
+import type {
+  BrowserActivity,
+  BrowserBounds,
+  BrowserConnection,
+  BrowserImportResult,
+  BrowserProfile,
+  BrowserSite,
+  BrowserState,
+} from "./browser";
 import type { DrawioExportFormat, DrawioState } from "./drawio";
 import type { OfficeEditorState, OfficeExportFormat } from "./office-editor";
 import type { DesktopUser } from "./user";
@@ -170,6 +178,11 @@ export const desktopIpc = {
   browserOpen: "jarvis:browser-open",
   browserNavigate: "jarvis:browser-navigate",
   setBrowserBounds: "jarvis:set-browser-bounds",
+  browserConnections: "jarvis:browser-connections",
+  browserProfiles: "jarvis:browser-profiles",
+  browserProfileSites: "jarvis:browser-profile-sites",
+  browserImport: "jarvis:browser-import",
+  browserRevoke: "jarvis:browser-revoke",
   drawioState: "jarvis:drawio-state",
   drawioReveal: "jarvis:drawio-reveal",
   getDrawioState: "jarvis:get-drawio-state",
@@ -933,6 +946,13 @@ export interface PiDesktopApi {
   setBrowserBounds(bounds: BrowserBounds | null): Promise<void>;
   onBrowserState(listener: (state: BrowserState) => void): () => void;
   onBrowserActivity(listener: (activity: BrowserActivity) => void): () => void;
+  /** Its sign-ins (issue #80): listed, imported from the user's browser, revoked. */
+  browserConnections(): Promise<BrowserConnection[]>;
+  browserProfiles(): Promise<BrowserProfile[]>;
+  browserProfileSites(profileId: string): Promise<BrowserSite[]>;
+  browserImport(profileId: string, domains: readonly string[]): Promise<BrowserImportResult>;
+  /** One site, or every site when `domain` is null. */
+  browserRevoke(domain: string | null): Promise<void>;
   /** The embedded draw.io editor (issue #29). */
   getDrawioState(): Promise<DrawioState>;
   drawioExport(format: DrawioExportFormat): Promise<string>;

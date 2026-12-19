@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { useTranslation } from "../../i18n";
+import { SettingsBrowserConnections } from "./settings-browser-connections";
 import { SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
 import { stringList, useManagedSettings } from "./use-managed-settings";
@@ -92,6 +93,7 @@ export function SettingsNetworkSection() {
           </button>
         </form>
       </SettingsGroup>
+      <SettingsBrowserConnections />
       {error ? (
         <p className="app-config-message app-config-message--error" role="alert">
           {error}

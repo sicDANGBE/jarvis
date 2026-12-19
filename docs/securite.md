@@ -399,9 +399,10 @@ interdits réellement absents. Il demande le profil AppArmor de #12 étendu au c
 Code : [`agent-browser.ts`](../apps/desktop/electron/jarvis/agent-browser.ts),
 [`browser-extension.ts`](../apps/desktop/electron/jarvis/browser-extension.ts).
 
-- **Isolement.** Une `WebContentsView` dans sa propre session (`jarvis-browser`, en mémoire : ni
-  cookies ni cache sur disque, rien de partagé avec la fenêtre de Jarvis), sandboxée, sans Node ni
-  `<webview>`. Toutes les permissions (caméra, micro, position, notifications…) sont refusées, les
+- **Isolement.** Une `WebContentsView` dans sa propre session (`persist:jarvis-browser`, rien de
+  partagé avec la fenêtre de Jarvis), sandboxée, sans Node ni `<webview>`. Ses cookies sont gardés
+  d'un lancement à l'autre sous le dossier de données de Jarvis (voir « Connexions du navigateur »
+  ci-dessous). Toutes les permissions (caméra, micro, position, notifications…) sont refusées, les
   téléchargements annulés, les nouvelles fenêtres ouvertes dans la même vue. Seules les adresses
   `http` et `https` sont ouvertes (ni `file:`, ni `javascript:`, ni `data:`). L'agent utilisateur
   ne mentionne ni Electron ni Jarvis.
@@ -421,6 +422,33 @@ Code : [`agent-browser.ts`](../apps/desktop/electron/jarvis/agent-browser.ts),
 Limites : un seul navigateur pour toute l'application (pas un par discussion) ; une valeur saisie
 dans un champ géré par un framework (React…) peut ne pas être vue par la page ; la vue native passe
 au-dessus des menus qui débordent sur le panneau.
+
+## Connexions du navigateur — ✅ (issue #80, décision D14)
+
+Code : [`browser-cookie-import.ts`](../apps/desktop/electron/jarvis/browser-cookie-import.ts),
+[`browser-connections.ts`](../apps/desktop/electron/jarvis/browser-connections.ts).
+
+- **À l'initiative de l'utilisateur.** Seul l'écran Réglages › Réseau importe ou révoque une
+  connexion ; l'agent n'a aucun outil pour cela. L'utilisateur choisit un profil (Chrome, Chromium,
+  Edge, Brave, Vivaldi ou Firefox), puis les sites un par un ; rien n'est importé par défaut.
+- **Lecture locale.** La base de cookies du profil est copiée dans un dossier privé de Jarvis (le
+  navigateur peut rester ouvert), lue, puis la copie est effacée. Les cookies Chromium sont
+  déchiffrés avec la clé du trousseau du système (libsecret par `secret-tool` sous Linux, trousseau
+  de session sous macOS). Aucun accès réseau.
+- **Jamais montrés.** L'écran ne reçoit que des noms de sites et des nombres de cookies ; le
+  journal d'audit note l'import (sites, nombre, profil) sans valeur ; le registre
+  `browser-connections.json` ne garde que le site, le profil d'origine et la date. Le test e2e
+  vérifie qu'aucune valeur n'apparaît dans les transcripts, les sessions de l'agent, le journal ni
+  les requêtes au modèle. L'agent ne voit que le contenu des pages, comme avant.
+- **Durée.** Les cookies gardent leur date de fin ; un cookie de session importé est gardé 7 jours
+  au plus, pour survivre au redémarrage de Jarvis. « Déconnecter » retire les cookies d'un site,
+  « Tout déconnecter » vide toute la session du navigateur intégré.
+- **Réseau et validation.** Les requêtes restent soumises à la passerelle et signalées ;
+  `browser_open`, `browser_click` et `browser_fill` restent soumis au mode de la discussion (#53).
+
+Limites : sous Windows, les navigateurs Chromium lient leurs cookies à eux-mêmes (chiffrement lié
+à l'application) : seul Firefox peut y être importé. Sous Linux, un trousseau KDE (KWallet) sans
+`secret-tool` empêche de lire les cookies chiffrés « v11 » de Chrome ; l'écran l'explique.
 
 ## Suite bureautique intégrée — ✅ (issue #81, décision D24)
 

@@ -1483,6 +1483,35 @@ export const fr: Partial<Messages> = {
   "settings.nav.network": "Réseau",
   "settings.section.network.description":
     "Ce que Jarvis peut joindre. Chaque accès vous est signalé.",
+  "settings.browser.title": "Connexions du navigateur intégré",
+  "settings.browser.description":
+    "Les sites où le navigateur intégré est connecté, gardés d'un lancement à l'autre. L'agent les utilise sans jamais voir vos cookies.",
+  "settings.browser.empty": "Connecté à aucun site.",
+  "settings.browser.signedIn": "Connexion faite dans Jarvis",
+  "settings.browser.imported": "Importée de {from} le {date}",
+  "settings.browser.revoke": "Déconnecter {site}",
+  "settings.browser.revokeShort": "Déconnecter",
+  "settings.browser.revokeAll": "Tout déconnecter",
+  "settings.browser.import": "Importer depuis mon navigateur…",
+  "settings.browser.importTitle": "Importer des connexions",
+  "settings.browser.importDescription":
+    "Choisissez un profil de votre navigateur, puis les sites à reprendre. La lecture se fait sur ce poste, sans réseau.",
+  "settings.browser.noProfile":
+    "Aucun navigateur trouvé (Chrome, Chromium, Edge, Brave, Vivaldi, Firefox).",
+  "settings.browser.profile": "Profil",
+  "settings.browser.filter": "Filtrer les sites",
+  "settings.browser.cookies": "{count} cookies",
+  "settings.browser.noSite": "Ce profil n'est connecté à aucun site.",
+  "settings.browser.importChosen": "Importer ({count})",
+  "settings.browser.importDone": "{count} cookies importés : {sites}.",
+  "settings.browser.error.keyring":
+    "Le trousseau du système n'a pas donné la clé du navigateur : déverrouillez-le (ou installez secret-tool) puis réessayez.",
+  "settings.browser.error.unreadable": "Les cookies de ce profil n'ont pas pu être lus.",
+  "settings.browser.error.windows":
+    "Sous Windows, ce navigateur lie ses cookies à lui-même : seul Firefox peut être importé.",
+  "settings.browser.error.unsupported": "Ce système n'est pas pris en charge pour ce navigateur.",
+  "settings.browser.error.profileGone": "Ce profil n'est plus disponible : rouvrez l'import.",
+  "settings.browser.error.noSite": "Choisissez au moins un site.",
   "settings.network.hosts.title": "Sites autorisés",
   "settings.network.hosts.description": "Joignables même quand l'accès à Internet est coupé.",
   "settings.network.hosts.add": "Autoriser",

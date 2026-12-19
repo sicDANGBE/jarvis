@@ -108,3 +108,31 @@
 .network-choice + .network-choice {
   display: none;
 }
+
+/* Built-in browser sign-ins (issue #80). */
+.browser-connections__actions {
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+.browser-import__sites {
+  display: flex;
+  flex-direction: column;
+  max-height: 280px;
+  overflow-y: auto;
+  padding: 4px 16px 8px;
+}
+
+.browser-import__site {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  font-size: 13px;
+}
+
+.browser-import__count {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 12px;
+}
