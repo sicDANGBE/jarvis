@@ -30,6 +30,7 @@ dans le code et ce qui reste à préciser. L'état actuel du code est décrit da
 | [D21](#d21--mode-local-par-défaut)                              | Mode local par défaut                               | 2026-12-16 |
 | [D22](#d22--paquets)                                            | Paquets                                             | 2026-12-16 |
 | [D23](#d23--identité-sobre-et-réglable)                         | Identité sobre et réglable                          | 2026-12-16 |
+| [D24](#d24--suite-bureautique-onlyoffice-hors-ligne)            | Suite bureautique ONLYOFFICE hors ligne             | 2026-12-18 |
 
 ## D1 — Source de la configuration
 
@@ -443,6 +444,10 @@ l'utilisateur pour **automatiser des actions sur des sites qui n'ont pas de serv
 **À préciser.** L'outil draw.io (éditeur embarqué ou rendu de fichiers), le mode d'intégration de la
 suite bureautique (ouverture externe, conversion en tâche de fond, édition dans Jarvis).
 
+**Précisé (2026-12-18).** draw.io est un éditeur embarqué (#29). La suite bureautique est embarquée
+et s'édite dans Jarvis : voir [D24](#d24--suite-bureautique-onlyoffice-hors-ligne). LibreOffice
+installé sur le poste reste utilisé pour les conversions (`office_convert`, #30).
+
 ## D15 — Réglages administrés et paramètres de l'application
 
 **Décision.**
@@ -675,3 +680,27 @@ réglages d'apparence appartiennent à l'utilisateur.
   des discussions et du code, polices, densité, largeur, niveau de détail, animations.
 - Des **préréglages** appliquent un ensemble cohérent ; un préréglage s'exporte et s'importe.
 - Le contraste du texte et de l'accent est corrigé automatiquement pour rester lisible.
+
+## D24 — Suite bureautique ONLYOFFICE hors ligne
+
+**Décision.** La suite bureautique intégrée (#81) repose sur les **éditeurs ONLYOFFICE** (texte,
+classeur, présentation) et le convertisseur **x2t** compilé en WebAssembly, dans les constructions
+que CryptPad publie pour fonctionner **sans serveur de documents**. Ils sont embarqués dans
+l'AppImage et tournent hors ligne, dans un onglet « Document » du panneau latéral.
+
+**Pourquoi.** Fidélité aux formats Office (DOCX, XLSX, PPTX) et OpenDocument, interface complète
+pour l'utilisateur, et une API de construction (`Api`) documentée que l'agent sait écrire.
+Univer a été écarté (import et export Office payants), Collabora/LibreOffice en WebAssembly
+(expérimental, très lourd) aussi ; les composants séparés n'offraient pas l'édition.
+
+**Conséquences**
+
+- **Licence.** Ces composants sont sous **AGPL-3.0**. Ils sont livrés **tels quels**, dans leur
+  propre dossier (`onlyoffice/` des ressources), avec la licence et l'adresse de leurs sources
+  (`NOTICE.txt`) ; Jarvis (MIT) les charge par leur API, sans les modifier ni les lier à son code.
+- **Poids.** Environ 245 Mo avant compression après élagage (aide, langues autres que français et
+  anglais, éditeurs mobiles, PDF et Visio retirés) ; l'AppImage reste autonome (D9).
+- **Sécurité.** Schéma local `jarvis-office://`, session à part, sans Node ni permission ; leurs
+  éventuelles requêtes réseau passent par la passerelle et sont signalées. Les scripts de l'agent
+  s'exécutent dans cette vue isolée et sont des écritures pour la validation des actions.
+- La fonction « Documents bureautiques » se désactive dans **Paquets** comme les autres (D22).

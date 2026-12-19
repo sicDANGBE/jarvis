@@ -33,6 +33,9 @@ extraResources:
     to: icon.png
   - from: resources/jarvis-config.schema.json
     to: jarvis-config.schema.json
+  # Empty documents the office suite starts new files from (issue #81).
+  - from: resources/office-templates
+    to: office-templates
   # Packages offered without any download (issue #74), built by scripts/build-catalog.mjs.
   - from: build/catalog
     to: catalog
@@ -72,6 +75,10 @@ linux:
     # The draw.io editor (issue #29), fetched by scripts/fetch-drawio.mjs before packaging.
     - from: vendor/drawio
       to: drawio
+    # The office suite's editors and converter (issue #81, AGPL-3.0, unmodified), fetched by
+    # scripts/fetch-onlyoffice.mjs before packaging.
+    - from: vendor/onlyoffice
+      to: onlyoffice
   category: Office
   executableName: jarvis
   # electron-builder writes "Exec=AppRun --no-sandbox %U" when this list is empty, which would

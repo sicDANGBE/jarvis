@@ -453,6 +453,10 @@ const BROWSER_TOOL_LABELS: Record<string, MainMessageKey | undefined> = {
   drawio_open: "tool.drawioOpen",
   drawio_export: "tool.drawioExport",
   office_convert: "tool.officeConvert",
+  office_open: "tool.officeOpen",
+  office_read: "tool.officeRead",
+  office_run: "tool.officeRun",
+  office_export: "tool.officeExport",
   host_command: "tool.hostCommand",
 };
 

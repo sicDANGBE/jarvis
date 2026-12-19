@@ -28,6 +28,7 @@ import type {
 import type { NetworkActivityEvent, NetworkActivityListener } from "../contracts/network";
 import type { BrowserActivity, BrowserBounds, BrowserState } from "../contracts/browser";
 import type { DrawioExportFormat, DrawioState } from "../contracts/drawio";
+import type { OfficeEditorState, OfficeExportFormat } from "../contracts/office-editor";
 import { contextBridge, ipcRenderer, webUtils } from "electron";
 import { PRELOAD_DEV_RELOAD_MARKER } from "./dev-reload-preload-probe";
 import {
@@ -327,6 +328,28 @@ contextBridge.exposeInMainWorld("piApp", {
     };
   },
   getDrawioState: () => ipcRenderer.invoke(desktopIpc.getDrawioState) as Promise<DrawioState>,
+  getOfficeEditorState: () =>
+    ipcRenderer.invoke(desktopIpc.getOfficeEditorState) as Promise<OfficeEditorState>,
+  officeEditorExport: (format: OfficeExportFormat) =>
+    ipcRenderer.invoke(desktopIpc.officeEditorExport, format) as Promise<string>,
+  officeEditorOpen: () =>
+    ipcRenderer.invoke(desktopIpc.officeEditorOpen) as Promise<OfficeEditorState | null>,
+  setOfficeEditorBounds: (bounds: BrowserBounds | null) =>
+    ipcRenderer.invoke(desktopIpc.setOfficeEditorBounds, bounds) as Promise<void>,
+  onOfficeEditorState: (listener: (state: OfficeEditorState) => void) => {
+    const handle = (_event: Electron.IpcRendererEvent, state: OfficeEditorState) => listener(state);
+    ipcRenderer.on(desktopIpc.officeEditorState, handle);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.officeEditorState, handle);
+    };
+  },
+  onOfficeEditorReveal: (listener: () => void) => {
+    const handle = () => listener();
+    ipcRenderer.on(desktopIpc.officeEditorReveal, handle);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.officeEditorReveal, handle);
+    };
+  },
   drawioExport: (format: DrawioExportFormat) =>
     ipcRenderer.invoke(desktopIpc.drawioExport, format) as Promise<string>,
   setDrawioBounds: (bounds: BrowserBounds | null) =>

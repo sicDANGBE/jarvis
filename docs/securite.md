@@ -422,6 +422,29 @@ Limites : un seul navigateur pour toute l'application (pas un par discussion) ; 
 dans un champ géré par un framework (React…) peut ne pas être vue par la page ; la vue native passe
 au-dessus des menus qui débordent sur le panneau.
 
+## Suite bureautique intégrée — ✅ (issue #81, décision D24)
+
+Code : [`office-editor.ts`](../apps/desktop/electron/jarvis/office-editor.ts),
+[`office-host-page.ts`](../apps/desktop/electron/jarvis/office-host-page.ts),
+[`office-extension.ts`](../apps/desktop/electron/jarvis/office-extension.ts).
+
+- **Hors ligne.** Les éditeurs ONLYOFFICE et le convertisseur x2t (AGPL-3.0, versions épinglées et
+  empreintes SHA-512 vérifiées par [`fetch-onlyoffice.mjs`](../apps/desktop/scripts/fetch-onlyoffice.mjs))
+  sont servis par le schéma local `jarvis-office://`, depuis leur seul dossier. Aucun serveur de
+  documents : la page hôte joue un serveur fictif à un seul participant. La politique de contenu de
+  la page hôte n'autorise que ce schéma, `blob:` et `data:` ; toute requête http ou https de la
+  session passe par la passerelle réseau et est signalée (le test e2e vérifie qu'il n'y en a aucune).
+- **Isolement.** Session à part (`jarvis-office`), sandbox, sans Node, sans permissions ni
+  téléchargements, ni fenêtres ni navigation ; le preload n'expose que trois fonctions (commande,
+  réponse, événement) et le process main valide ce qu'il reçoit.
+- **Scripts de l'agent.** `office_run` exécute un script de l'API de construction d'ONLYOFFICE dans
+  cette vue isolée (pas dans le process main ni dans l'interface de Jarvis) ; il ne peut écrire que
+  le document ouvert, par le process main. `office_open`, `office_run` et `office_export` sont des
+  écritures, `office_read` une lecture, pour la validation des actions (#53).
+- **Fichiers.** L'agent n'ouvre qu'un document du dossier de la discussion (`.docx`, `.xlsx`,
+  `.pptx`, `.odt`, `.ods`, `.odp`) ; l'utilisateur peut en ouvrir un autre par le bouton « Ouvrir… ».
+  Les écritures passent par un fichier temporaire renommé ; les exports s'écrivent à côté.
+
 ## Éditeur draw.io — ✅ (issue #29, décision D14)
 
 Code : [`drawio-editor.ts`](../apps/desktop/electron/jarvis/drawio-editor.ts),

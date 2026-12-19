@@ -20,6 +20,11 @@ import type { DesktopUser } from "../../contracts/user";
 import type { NetworkActivityEvent } from "../../contracts/network";
 import type { BrowserBounds, BrowserState } from "../../contracts/browser";
 import type { DrawioExportFormat, DrawioState } from "../../contracts/drawio";
+import {
+  OFFICE_EXPORT_FORMATS,
+  type OfficeEditorState,
+  type OfficeExportFormat,
+} from "../../contracts/office-editor";
 import { ipcMain, shell, type BrowserWindow, type IpcMainInvokeEvent } from "electron";
 import path from "node:path";
 import type { SessionRef } from "@jarvis/session-driver";
@@ -250,6 +255,13 @@ export interface DesktopIpcCapabilities {
   readonly drawio: {
     state(): DrawioState;
     export(format: DrawioExportFormat): Promise<string>;
+    setBounds(window: BrowserWindow, bounds: BrowserBounds | null): void;
+  };
+  /** The embedded office suite (issue #81). */
+  readonly officeEditor: {
+    state(): OfficeEditorState;
+    export(format: OfficeExportFormat): Promise<string>;
+    openChosen(window: BrowserWindow): Promise<OfficeEditorState | null>;
     setBounds(window: BrowserWindow, bounds: BrowserBounds | null): void;
   };
   /** The built-in browser (issue #28). */
@@ -570,6 +582,25 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.setDrawioBounds, (event, rawBounds: unknown) => {
     const window = windows.windowForSender(event.sender);
     capabilities.drawio.setBounds(window, expectBrowserBounds(rawBounds));
+  });
+  ipcMain.handle(desktopIpc.getOfficeEditorState, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.officeEditor.state();
+  });
+  ipcMain.handle(desktopIpc.officeEditorExport, (event, rawFormat: unknown) => {
+    windows.windowForSender(event.sender);
+    if (!(OFFICE_EXPORT_FORMATS as readonly unknown[]).includes(rawFormat)) {
+      throw new Error("Invalid export format");
+    }
+    return capabilities.officeEditor.export(rawFormat as OfficeExportFormat);
+  });
+  ipcMain.handle(desktopIpc.officeEditorOpen, (event) => {
+    const window = windows.windowForSender(event.sender);
+    return capabilities.officeEditor.openChosen(window);
+  });
+  ipcMain.handle(desktopIpc.setOfficeEditorBounds, (event, rawBounds: unknown) => {
+    const window = windows.windowForSender(event.sender);
+    capabilities.officeEditor.setBounds(window, expectBrowserBounds(rawBounds));
   });
   ipcMain.handle(desktopIpc.getBrowserState, (event) => {
     windows.windowForSender(event.sender);

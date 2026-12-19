@@ -77,6 +77,8 @@ import { createHostCommandExtension } from "./jarvis/host-command";
 import { DRAWIO_SCHEME, DrawioEditor } from "./jarvis/drawio-editor";
 import { createDrawioExtension } from "./jarvis/drawio-extension";
 import { createOfficeExtension } from "./jarvis/office-extension";
+import { OfficeEditor } from "./jarvis/office-editor";
+import { OFFICE_EXTENSIONS, OFFICE_SCHEME } from "./jarvis/office-paths";
 import {
   convertArgv,
   convertedPath,
@@ -198,6 +200,11 @@ protocol.registerSchemesAsPrivileged([
   { scheme: TOOL_IMAGE_SCHEME, privileges: { standard: true, secure: true } },
   // The embedded draw.io editor's own files (issue #29), served without any network.
   { scheme: DRAWIO_SCHEME, privileges: { standard: true, secure: true, supportFetchAPI: true } },
+  // The office suite's editors and converter (issue #81), served without any network.
+  {
+    scheme: OFFICE_SCHEME,
+    privileges: { standard: true, secure: true, supportFetchAPI: true, corsEnabled: true },
+  },
 ]);
 
 // Jarvis never runs as root (issue #11). Tests in root containers opt out explicitly.
@@ -1522,6 +1529,19 @@ const drawioEditor = new DrawioEditor({
   locale: () => mainLocale(),
   onState: (state) => broadcastToWindows(desktopIpc.drawioState, state),
 });
+// Embedded office suite, ONLYOFFICE editors working offline (issue #81): shown in the side panel.
+const officeEditor = new OfficeEditor({
+  root: app.isPackaged
+    ? path.join(process.resourcesPath, "onlyoffice")
+    : path.join(app.getAppPath(), "vendor", "onlyoffice"),
+  templates: app.isPackaged
+    ? path.join(process.resourcesPath, "office-templates")
+    : path.join(app.getAppPath(), "resources", "office-templates"),
+  preload: path.join(__dirname, "..", "preload", "office-preload.js"),
+  locale: () => mainLocale(),
+  userName: () => currentUser()?.displayName || "Jarvis",
+  onState: (state) => broadcastToWindows(desktopIpc.officeEditorState, state),
+});
 function broadcastToWindows(channel: string, payload: unknown): void {
   for (const window of BrowserWindow.getAllWindows()) {
     if (!window.isDestroyed()) window.webContents.send(channel, payload);
@@ -2015,8 +2035,17 @@ app
         {
           name: "jarvis-office",
           displayName: "Office suite",
-          description: "Lets pi create and convert documents with LibreOffice",
-          factory: createOfficeExtension({ convert: convertOfficeDocument }),
+          description: "Lets pi open, edit and convert Word, Excel and PowerPoint documents",
+          factory: createOfficeExtension({
+            convert: convertOfficeDocument,
+            editor: {
+              open: (path) => officeEditor.open(path),
+              read: () => officeEditor.read(),
+              run: (code) => officeEditor.run(code),
+              export: (format) => officeEditor.export(format),
+              reveal: () => broadcastToWindows(desktopIpc.officeEditorReveal, null),
+            },
+          }),
         },
         {
           name: "jarvis-drawio",
@@ -2354,6 +2383,20 @@ app
           export: (format) => drawioEditor.export(format),
           setBounds: (window, bounds) => drawioEditor.setBounds(window, bounds),
         },
+        officeEditor: {
+          state: () => officeEditor.state(),
+          export: (format) => officeEditor.export(format),
+          openChosen: async (window) => {
+            const result = await dialog.showOpenDialog(window, {
+              title: mainT("officeEditor.choose"),
+              properties: ["openFile"],
+              filters: [{ name: mainT("officeEditor.documents"), extensions: OFFICE_EXTENSIONS }],
+            });
+            const chosen = result.canceled ? undefined : result.filePaths[0];
+            return chosen ? officeEditor.open(chosen) : null;
+          },
+          setBounds: (window, bounds) => officeEditor.setBounds(window, bounds),
+        },
         browser: {
           state: () => agentBrowser.state(),
           open: (url) => agentBrowser.open(url, "user"),
@@ -2556,7 +2599,14 @@ app.on("before-quit", (event) => {
   // Renderers send their debounced drafts first so the store flush below includes them.
   const flush = composerDraftFlusher
     .flush(windowOwner.allWindows())
-    .then(() => Promise.all([quittingStore.flushPersistence(), extensionViewOwner?.dispose()]))
+    .then(() =>
+      Promise.all([
+        quittingStore.flushPersistence(),
+        extensionViewOwner?.dispose(),
+        // The office suite's last edits (issue #81) reach the document's file.
+        officeEditor.flush().catch(() => undefined),
+      ]),
+    )
     .catch((error: unknown) => {
       console.error("jarvis: persistence flush failed during quit:", error);
     });

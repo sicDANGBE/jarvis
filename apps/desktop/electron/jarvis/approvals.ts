@@ -35,6 +35,8 @@ const READ_TOOLS = new Set([
   "read_mcp_resource",
   // Reads the page already open in the built-in browser (issue #28): no network access.
   "browser_read",
+  // Reads the document open in the office suite (issue #81).
+  "office_read",
 ]);
 const WRITE_TOOLS = new Set([
   "write",
@@ -49,6 +51,10 @@ const WRITE_TOOLS = new Set([
   "drawio_export",
   // Office suite (issue #30): a converted document next to its source.
   "office_convert",
+  // Office suite (issue #81): a document of the discussion's folder, changed and saved in place.
+  "office_open",
+  "office_run",
+  "office_export",
 ]);
 const EXEC_TOOLS = new Set(["bash", "codemode", "terminal", "host_command"]);
 /** Tâches planifiées : toujours un humain (elles agiront plus tard, sans lui). */

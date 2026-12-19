@@ -90,6 +90,10 @@ jobs:
         # Pinned version, checksum verified (issue #29).
         run: node apps/desktop/scripts/fetch-drawio.mjs
 
+      - name: Fetch the office suite
+        # ONLYOFFICE editors and x2t converter, pinned versions, checksums verified (issue #81).
+        run: node apps/desktop/scripts/fetch-onlyoffice.mjs
+
       - name: Package AppImage
         run: |
           cd apps/desktop

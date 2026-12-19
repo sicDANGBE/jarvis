@@ -137,9 +137,11 @@ l'utilisateur de **fournir sa propre suite**.
 et outils `browser_open`, `browser_read`, `browser_click`, `browser_fill` donnés à l'agent (voir
 [securite.md](securite.md#navigateur-intégré---issue-28-décision-d14)) ;
 l'éditeur **draw.io** aussi (#29) : onglet « Diagramme », hors ligne, outils `drawio_open` et
-`drawio_export`. La **suite bureautique** du poste (LibreOffice, ou celle que l'utilisateur choisit
-dans Paramètres) sert à l'outil `office_convert` (#30) : l'agent écrit un document puis le convertit
-en PDF, DOCX, XLSX, PPTX…
+`drawio_export`. La **suite bureautique intégrée** (#81, [D24](decisions.md#d24--suite-bureautique-onlyoffice-hors-ligne))
+ouvre les documents Word, Excel, PowerPoint et OpenDocument dans l'onglet « Document », hors ligne ;
+l'agent les lit et les modifie sous les yeux de l'utilisateur (`office_open`, `office_read`,
+`office_run`, `office_export`). La suite du poste (LibreOffice, ou celle que l'utilisateur choisit
+dans Paramètres) sert à l'outil `office_convert` (#30).
 
 **Piste.** Voir [D14](decisions.md#d14--outils-bureautiques-et-navigateur). Chaque outil peut être un
 onglet du panneau latéral et un outil donné à l'agent (créer un document, ouvrir une page, produire

@@ -68,5 +68,7 @@ export function packageAvailable(id: BuiltinPackageId, current: CurrentFeatures)
 
 /** Whether a tool of the side panel shows; the Files tool always does. */
 export function builtinToolAvailable(kind: BuiltinToolKind, current: CurrentFeatures): boolean {
-  return kind === "files" || packageAvailable(kind === "changes" ? "review" : kind, current);
+  if (kind === "files") return true;
+  const id = kind === "changes" ? "review" : kind === "office" ? "documents" : kind;
+  return packageAvailable(id, current);
 }

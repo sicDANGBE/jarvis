@@ -482,6 +482,21 @@ export const en = {
   "drawio.exportSvg": "Export SVG",
   "drawio.exportPng": "Export PNG",
   "drawio.exported": "Exported to {path}",
+  "workbench.tools.office.label": "Document",
+  "workbench.tools.office.description":
+    "Word, Excel and PowerPoint documents, edited by Jarvis or by you, offline",
+  "office.title": "Office suite",
+  "office.empty":
+    "No document open. Open one, or ask Jarvis to write or fill a Word, Excel or PowerPoint document: it opens here, and each of your changes is saved to its file.",
+  "office.unavailable": "The office suite is not installed with this build of Jarvis.",
+  "office.open": "Open…",
+  "office.exportPdf": "Export as PDF",
+  "office.exported": "Exported to {path}",
+  "office.status.loading": "Opening…",
+  "office.status.ready": "Ready",
+  "office.status.saving": "Saving…",
+  "office.status.saved": "Saved",
+  "office.status.error": "Error: {error}",
   "application.setting.officePath.title": "Office suite",
   "application.setting.officePath.description":
     "The program Jarvis uses to create and convert documents (LibreOffice's soffice). Automatic: the one installed on this computer.",
@@ -1620,14 +1635,15 @@ export const en = {
   "packages.builtin.drawio": "Diagrams",
   "packages.builtin.drawio.sub": "The draw.io editor, built in",
   "packages.builtin.documents": "Office documents",
-  "packages.builtin.documents.sub": "Create and convert with LibreOffice",
+  "packages.builtin.documents.sub": "Word, Excel and PowerPoint, edited in Jarvis",
   "packages.firstLaunch":
     "Jarvis starts with the essentials. Terminal, review, browser, diagrams and more are there when you need them.",
   "packages.firstLaunch.action": "See the packages",
   "packages.firstLaunch.dismiss": "Later",
   "appearance.accent.named": "Accent: {name}",
   "extensions.builtin.jarvis-office.title": "Office suite",
-  "extensions.builtin.jarvis-office.description": "Creates and converts documents with LibreOffice",
+  "extensions.builtin.jarvis-office.description":
+    "Opens, edits and converts Word, Excel and PowerPoint documents",
   "extensions.builtin.jarvis-drawio.title": "Diagrams (draw.io)",
   "extensions.builtin.jarvis-drawio.description":
     "Opens the agent's diagrams in the editor and exports them",

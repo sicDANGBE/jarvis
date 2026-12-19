@@ -503,6 +503,21 @@ export const fr: Partial<Messages> = {
   "drawio.exportSvg": "Exporter en SVG",
   "drawio.exportPng": "Exporter en PNG",
   "drawio.exported": "Exporté dans {path}",
+  "workbench.tools.office.label": "Document",
+  "workbench.tools.office.description":
+    "Documents Word, Excel et PowerPoint, modifiés par Jarvis ou par vous, hors ligne",
+  "office.title": "Suite bureautique",
+  "office.empty":
+    "Aucun document ouvert. Ouvrez-en un, ou demandez à Jarvis de rédiger ou de remplir un document Word, Excel ou PowerPoint : il s'ouvre ici, et chacune de vos modifications est enregistrée dans son fichier.",
+  "office.unavailable": "La suite bureautique n'est pas installée avec cette version de Jarvis.",
+  "office.open": "Ouvrir…",
+  "office.exportPdf": "Exporter en PDF",
+  "office.exported": "Exporté dans {path}",
+  "office.status.loading": "Ouverture…",
+  "office.status.ready": "Prêt",
+  "office.status.saving": "Enregistrement…",
+  "office.status.saved": "Enregistré",
+  "office.status.error": "Erreur : {error}",
   "application.setting.officePath.title": "Suite bureautique",
   "application.setting.officePath.description":
     "Le programme que Jarvis utilise pour créer et convertir des documents (soffice de LibreOffice). Automatique : celui installé sur ce poste.",
@@ -1681,7 +1696,7 @@ export const fr: Partial<Messages> = {
   "packages.builtin.drawio": "Diagrammes",
   "packages.builtin.drawio.sub": "L'éditeur draw.io, embarqué",
   "packages.builtin.documents": "Documents bureautiques",
-  "packages.builtin.documents.sub": "Créer et convertir avec LibreOffice",
+  "packages.builtin.documents.sub": "Word, Excel et PowerPoint, modifiés dans Jarvis",
   "packages.firstLaunch":
     "Jarvis démarre avec l'essentiel. Terminal, revue, navigateur, diagrammes et d'autres fonctions s'ajoutent quand vous en avez besoin.",
   "packages.firstLaunch.action": "Voir les paquets",
@@ -1689,7 +1704,7 @@ export const fr: Partial<Messages> = {
   "appearance.accent.named": "Accent : {name}",
   "extensions.builtin.jarvis-office.title": "Suite bureautique",
   "extensions.builtin.jarvis-office.description":
-    "Crée et convertit des documents avec LibreOffice",
+    "Ouvre, modifie et convertit des documents Word, Excel et PowerPoint",
   "extensions.builtin.jarvis-drawio.title": "Diagrammes (draw.io)",
   "extensions.builtin.jarvis-drawio.description":
     "Ouvre les diagrammes de l'agent dans l'éditeur et les exporte",

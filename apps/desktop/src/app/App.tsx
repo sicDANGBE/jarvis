@@ -53,6 +53,8 @@ import { Workbench } from "../features/workbench/workbench";
 import { renderBuiltinToolPanel } from "../features/workbench/builtin-tools";
 import { BrowserPanel } from "../features/workbench/browser-panel";
 import { DrawioPanel } from "../features/workbench/drawio-panel";
+import { OfficePanel } from "../features/workbench/office-panel";
+import { useAgentToolReveal } from "../features/workbench/use-agent-tool-reveal";
 import { useWorkbenchWidth } from "../features/workbench/use-workbench-width";
 import type { WorkspaceFileLine } from "../features/conversation/workspace-file-line";
 import { buildModelOptions } from "../features/conversation/composer-commands";
@@ -280,16 +282,7 @@ export default function App() {
       : undefined;
   const workbenchRef = useRef(workbench);
   workbenchRef.current = workbench;
-  // The user sees what the agent does in the browser (issue #28): its actions open the tab.
-  useEffect(() => {
-    if (!api?.onBrowserActivity) return undefined;
-    return api.onBrowserActivity(() => workbenchRef.current.openTool({ kind: "browser" }));
-  }, [api]);
-  // A diagram the agent opens shows in the draw.io tab (issue #29).
-  useEffect(() => {
-    if (!api?.onDrawioReveal) return undefined;
-    return api.onDrawioReveal(() => workbenchRef.current.openTool({ kind: "drawio" }));
-  }, [api]);
+  useAgentToolReveal(api, (kind) => workbenchRef.current.openTool({ kind }));
   const selectedToolId =
     workbench.view.selection.kind === "tool" ? workbench.view.selection.toolId : null;
   const sidePanelAvailable = snapshot?.activeView === "threads" && Boolean(workbenchTarget);
@@ -1402,6 +1395,7 @@ export default function App() {
                   ),
                 browser: () => <BrowserPanel api={api} />,
                 drawio: () => <DrawioPanel api={api} />,
+                office: () => <OfficePanel api={api} />,
                 terminal: () => (
                   <TerminalPanel
                     key={selectedSessionKey}

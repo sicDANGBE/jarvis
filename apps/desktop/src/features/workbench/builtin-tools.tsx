@@ -1,7 +1,14 @@
 import type { ComponentType, ReactNode } from "react";
 import { BUILTIN_TOOL_KINDS, type BuiltinToolKind } from "../../../contracts/workbench";
 import type { MessageKey } from "../../i18n";
-import { BrowserPreviewIcon, DiagramIcon, DiffIcon, FileIcon, TerminalIcon } from "../../ui/icons";
+import {
+  BrowserPreviewIcon,
+  DiagramIcon,
+  DiffIcon,
+  FileIcon,
+  OfficeDocumentIcon,
+  TerminalIcon,
+} from "../../ui/icons";
 
 interface BuiltinToolDefinition {
   /** English name, for surfaces that do not read the catalogs yet. */
@@ -47,6 +54,12 @@ export const BUILTIN_TOOLS = {
     labelKey: "workbench.tools.drawio.label",
     descriptionKey: "workbench.tools.drawio.description",
     Icon: DiagramIcon,
+  },
+  office: {
+    label: "Document",
+    labelKey: "workbench.tools.office.label",
+    descriptionKey: "workbench.tools.office.description",
+    Icon: OfficeDocumentIcon,
   },
 } as const satisfies Record<BuiltinToolKind, BuiltinToolDefinition>;
 

@@ -34,6 +34,7 @@ export default defineConfig(({ command }) => {
           input: {
             preload: path.resolve(projectRoot, "electron/preload.ts"),
             "drawio-preload": path.resolve(projectRoot, "electron/drawio-preload.ts"),
+            "office-preload": path.resolve(projectRoot, "electron/office-preload.ts"),
           },
         },
       },

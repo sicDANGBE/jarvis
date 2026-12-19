@@ -238,6 +238,24 @@ export function FileIcon() {
   );
 }
 
+/** A document with a table: the office suite (issue #81). */
+export function OfficeDocumentIcon() {
+  return (
+    <Icon>
+      <rect
+        x="4.2"
+        y="3.6"
+        width="11.6"
+        height="12.8"
+        rx="1.7"
+        stroke="currentColor"
+        strokeWidth="1.35"
+      />
+      <path d="M4.2 8.2h11.6M4.2 12h11.6M9 8.2v8.2" stroke="currentColor" strokeWidth="1.35" />
+    </Icon>
+  );
+}
+
 export function DiagramIcon() {
   return (
     <Icon>

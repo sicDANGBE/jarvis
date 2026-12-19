@@ -33,6 +33,7 @@ import type { SessionTurnStats } from "@jarvis/session-driver";
 import type { NetworkActivityEvent, NetworkActivityListener } from "./network";
 import type { BrowserActivity, BrowserBounds, BrowserState } from "./browser";
 import type { DrawioExportFormat, DrawioState } from "./drawio";
+import type { OfficeEditorState, OfficeExportFormat } from "./office-editor";
 import type { DesktopUser } from "./user";
 import type { SaveTaskWorkbenchTemplateInput, TaskWorkbenchTemplate } from "./workbench";
 import type {
@@ -174,6 +175,12 @@ export const desktopIpc = {
   getDrawioState: "jarvis:get-drawio-state",
   drawioExport: "jarvis:drawio-export",
   setDrawioBounds: "jarvis:set-drawio-bounds",
+  officeEditorState: "jarvis:office-editor-state",
+  officeEditorReveal: "jarvis:office-editor-reveal",
+  getOfficeEditorState: "jarvis:get-office-editor-state",
+  officeEditorExport: "jarvis:office-editor-export",
+  officeEditorOpen: "jarvis:office-editor-open",
+  setOfficeEditorBounds: "jarvis:set-office-editor-bounds",
   authStateChanged: "jarvis:auth-state-changed",
   getAuthState: "jarvis:get-auth-state",
   signIn: "jarvis:sign-in",
@@ -933,6 +940,16 @@ export interface PiDesktopApi {
   onDrawioState(listener: (state: DrawioState) => void): () => void;
   /** The agent opened a diagram: show the editor. */
   onDrawioReveal(listener: () => void): () => void;
+  /** The embedded office suite (issue #81). */
+  getOfficeEditorState(): Promise<OfficeEditorState>;
+  /** Writes the open document as `format` next to it; returns the written file. */
+  officeEditorExport(format: OfficeExportFormat): Promise<string>;
+  /** Asks the user for a document and opens it; null when cancelled. */
+  officeEditorOpen(): Promise<OfficeEditorState | null>;
+  setOfficeEditorBounds(bounds: BrowserBounds | null): Promise<void>;
+  onOfficeEditorState(listener: (state: OfficeEditorState) => void): () => void;
+  /** The agent opened a document: show the editor. */
+  onOfficeEditorReveal(listener: () => void): () => void;
   /** Sign-in state (issue #16): providers, status and user; never tokens. */
   getAuthState(): Promise<AuthState>;
   /** Opens the provider's sign-in page in the system browser; resolves when it is done. */
