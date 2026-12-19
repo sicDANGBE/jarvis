@@ -1,0 +1,200 @@
+# Assistants
+
+> État : **proposition à valider** (décision [D25](decisions.md#d25--assistants)). Ce document
+> fixe le modèle, l'expérience et le découpage en issues avant le code. Il prolonge les profils
+> d'agent ([D17](decisions.md#d17--profils-dagent), issue #44), les sous-agents en arrière-plan
+> (#88), les automatisations (#84) et les tâches planifiées (#37).
+
+## En une phrase
+
+Un **assistant** est une **capacité métier** de Jarvis — « Courrier », « Serveurs », « Tableurs »… —
+qui **ne s'active qu'au besoin** : quand l'utilisateur l'appelle, ou quand Jarvis reconnaît que la
+demande relève de lui. Il suit des **instructions**, n'a que les **outils** de son métier, peut
+recevoir des **missions régulières**, et **apprend** des réactions de l'utilisateur à chaque
+traitement.
+
+## Ce que dit l'état de l'art (2024-2026)
+
+Les points ci-dessous viennent des publications et produits de référence jusqu'à mi-2026 :
+_Building effective agents_ et _Agent Skills_ (Anthropic), sous-agents du Claude Agent SDK et de
+Claude Code, OpenAI Agents SDK (transferts et garde-fous), protocole A2A (Google), MCP, LangGraph
+(humain dans la boucle, reprise), CrewAI (rôle, objectif, contexte), Reflexion et ACE (_Agentic
+Context Engineering_ : un « carnet » de leçons qui évolue avec les retours), MemGPT / Letta (mémoire
+en blocs éditables).
+
+| Constat                                                                                                                                                                           | Conséquence pour Jarvis                                                                                                                               |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Les systèmes qui marchent sont **simples et composables** : routage, chaîne d'étapes, orchestrateur et exécutants, évaluateur-correcteur, plutôt qu'un « agent autonome » opaque. | Quatre modes d'exécution seulement (plus bas) ; chaque mission est un enchaînement lisible.                                                           |
+| **Divulgation progressive** : l'agent ne voit d'abord qu'un nom et une description courte ; il charge le reste quand il en a besoin (compétences Anthropic).                      | Le catalogue d'assistants coûte quelques lignes dans le contexte ; la fiche complète n'est chargée qu'à l'activation.                                 |
+| Un sous-agent spécialisé travaille dans **son propre contexte** et ne rend qu'un résultat : le fil principal reste court et le coût maîtrisé.                                     | La délégation passe par un fil enfant en arrière-plan (#88) qui rend un compte rendu.                                                                 |
+| La description d'un agent est son **contrat de routage** : quand l'utiliser, quand ne pas l'utiliser, exemples.                                                                   | La fiche métier a des champs « quand m'appeler » et « hors de mon périmètre », avec des exemples.                                                     |
+| **Moindre privilège** par agent : outils, dossiers et réseau propres, accords humains pour les actions sensibles.                                                                 | La fiche technique restreint ce que Pi reçoit ; jamais plus que les droits du projet ; les règles plancher et la validation des actions s'appliquent. |
+| Les agents « apprennent » de façon fiable par une **mémoire explicite et relue** (carnet de leçons), pas par un réentraînement ; un carnet non relu dérive.                       | Chaque leçon est une phrase lisible, datée, sourcée, que l'utilisateur accepte, corrige ou retire.                                                    |
+| Sans **jeu d'essai**, on ne sait pas si une modification améliore ou dégrade un agent.                                                                                            | Chaque assistant a des cas d'essai rejoués à chaque changement de fiche ou de modèle.                                                                 |
+| Les tâches longues ont besoin de **reprise** et d'un humain qui valide aux points clés.                                                                                           | Missions avec étapes, état enregistré, accords et compte rendu.                                                                                       |
+
+## Le modèle : une double configuration, plus un carnet
+
+Un assistant est un **paquet** ([D22](decisions.md#d22--paquets)) de type `assistant`. Il a deux
+fiches, éditées séparément parce qu'elles n'ont pas le même auteur, et un carnet.
+
+### 1. Fiche métier — « à quoi il sert » (rédigée par le métier, en français courant)
+
+| Champ                        | Exemple (assistant « Serveurs »)                                                            |
+| ---------------------------- | ------------------------------------------------------------------------------------------- |
+| Nom, icône, couleur          | Serveurs                                                                                    |
+| **Raison métier**            | Garder les serveurs de l'agence sains et prévenir avant la panne.                           |
+| Mission                      | Surveiller l'état, expliquer un incident, proposer et préparer les correctifs.              |
+| Quand m'appeler (+ exemples) | « le serveur X est lent », « place disque », « certificat », « sauvegarde de cette nuit ? » |
+| Hors de mon périmètre        | Postes de travail, comptes utilisateurs, achats de matériel.                                |
+| Instructions                 | Toujours lire avant d'agir ; citer les commandes ; jamais de redémarrage sans accord.       |
+| Livrables attendus           | Compte rendu court : état, anomalies, actions proposées, commandes prêtes.                  |
+| Ton                          | Factuel, sans jargon pour un non-technicien, détail technique replié.                       |
+| Critères de qualité          | Chaque affirmation vient d'une commande ou d'un journal cité.                               |
+
+### 2. Fiche technique — « avec quoi il travaille » (réglée par l'administrateur ou l'utilisateur avancé)
+
+| Champ                    | Exemple                                                                            |
+| ------------------------ | ---------------------------------------------------------------------------------- |
+| Modèle, raisonnement     | modèle par défaut de l'agence, raisonnement moyen                                  |
+| Outils, compétences, MCP | `bash` (bac à sable), SSH (hôtes `srv-*`), lecture de fichiers ; pas de navigateur |
+| Dossiers accordés        | dossier de la discussion, `~/Documents/exploitation`                               |
+| Réseau                   | intranet seulement                                                                 |
+| Autonomie                | lecture libre ; toute écriture ou commande à effet demande un accord               |
+| Budget                   | 30 tours, 0,50 $ par traitement ; arrêt et compte rendu au-delà                    |
+| Mode d'exécution         | délégation en arrière-plan                                                         |
+| Contexte                 | seuil de compaction propre (sinon celui du modèle ou de l'utilisateur)             |
+
+La fiche technique ne peut **que restreindre** les droits du projet et de l'utilisateur ; un
+assistant fourni par l'agence est verrouillé (l'utilisateur peut le restreindre, pas l'étendre).
+
+### 3. Carnet — « ce qu'il a appris »
+
+Une liste de leçons courtes, chacune avec sa date, sa source (le traitement et la réaction qui l'ont
+fait naître) et son état (proposée, acceptée, retirée). Exemples :
+
+- « Le serveur `srv-backup` est éteint le dimanche : ne pas le signaler comme panne ce jour-là. »
+- « Pour Romeo, toujours donner la place disque en Go, pas en pourcentage. »
+
+Le carnet est injecté dans le contexte de l'assistant, avec un plafond (environ 2 000 jetons) ; au-
+delà, Jarvis propose de fusionner les leçons proches. Rien n'est appris en silence.
+
+## Activation : seulement au besoin
+
+1. **Appel explicite** : `@Serveurs` dans la zone de saisie, le sélecteur d'assistant à côté du
+   modèle, ou la palette de commandes.
+2. **Reconnaissance** : Jarvis ne voit que le **catalogue court** (nom + « quand m'appeler » + « hors
+   périmètre », environ 50 jetons par assistant). Quand une demande correspond, selon le réglage :
+   - **proposer** (par défaut) : « Je confie cela à l'assistant Serveurs ? » avec Oui / Non / Toujours
+     pour ce type de demande ;
+   - **déléguer directement** : l'assistant prend la demande, un bandeau l'indique et permet de
+     revenir ;
+   - **jamais** : appel explicite seulement.
+3. **Mission** : une tâche régulière ou un événement (plus bas) active les assistants désignés.
+
+Un assistant actif est toujours **visible** : pastille dans l'en-tête du fil, couleur sur ses
+messages, nom dans les cartes d'outils et le journal d'audit.
+
+## Quatre modes d'exécution
+
+| Mode              | Usage                                             | Mécanisme                                                                                   |
+| ----------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------- |
+| **Prise en main** | L'utilisateur veut converser avec l'assistant.    | La discussion passe sous la fiche de l'assistant (instructions, outils, modèle).            |
+| **Délégation**    | Une sous-question dans une discussion plus large. | Fil enfant en arrière-plan (#88), compte rendu au fil parent, coût affiché.                 |
+| **Équipe**        | Une demande qui touche plusieurs métiers.         | Jarvis orchestre : découpe, confie chaque part à un assistant, assemble, fait relire (#54). |
+| **Mission**       | Travail régulier ou déclenché par un événement.   | Tâche planifiée ou automatisation (#37, #84) qui lance un ou plusieurs assistants.          |
+
+## Missions régulières et réactions
+
+Une **mission** = un déclencheur (chaque jour à 8 h, chaque lundi, nouveau fichier dans un dossier,
+nouveau mail…), un ou plusieurs assistants, un enchaînement (seul, en chaîne A → B → C, ou en
+équipe), un livrable et des destinataires (la discussion de la mission, une notification).
+
+Chaque **traitement** produit un compte rendu dans la discussion de la mission, avec quatre
+réactions possibles :
+
+- **Valider** ;
+- **Corriger** : l'utilisateur dit ce qui ne va pas ou modifie le livrable ;
+- **Refaire** avec une consigne ;
+- **Ne plus faire ceci** (règle permanente).
+
+Après chaque réaction autre que « Valider », l'assistant fait une **réflexion** courte et propose
+au plus trois leçons pour son carnet. L'utilisateur les accepte, les modifie ou les refuse ; le
+réglage « accepter automatiquement les leçons » existe, mais reste désactivé par défaut. Le
+traitement suivant part du carnet à jour : c'est la boucle d'apprentissage.
+
+Un tableau de bord par mission montre l'historique : date, durée, coût, réaction, leçons tirées, et
+le **taux de validation** dans le temps — tout calculé et gardé sur le poste, sans aucune donnée qui
+sorte.
+
+## L'atelier d'assistants
+
+Créer un assistant ne doit pas demander de savoir écrire un prompt :
+
+1. **Entretien guidé** : Jarvis pose les questions de la fiche métier (raison d'être, tâches
+   typiques, exemples de demandes, ce qu'il ne faut pas faire, forme du livrable).
+2. **Brouillon des deux fiches** : Jarvis rédige les instructions et **propose** les outils, dossiers
+   et accès nécessaires, en expliquant chacun ; l'utilisateur coche.
+3. **Jeu d'essai** : Jarvis propose 3 à 5 demandes types et le résultat attendu ; l'utilisateur les
+   ajuste. L'assistant est essayé sur ce jeu, côte à côte avec la version précédente quand il y en
+   a une.
+4. **Enregistrement** : versionné (chaque version est gardée, retour arrière possible), exportable
+   en paquet pour le partager ou le proposer à l'agence.
+
+On part aussi d'un **modèle** du catalogue ci-dessous, ou d'une discussion réussie (« fais-en un
+assistant »).
+
+## Catalogue proposé
+
+Les assistants marqués ★ forment le premier lot : ils s'appuient sur des capacités déjà présentes.
+
+| Assistant                     | Raison métier                                                               | S'appuie sur                                  | Missions types                                                        |
+| ----------------------------- | --------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
+| ★ **Serveurs**                | Garder les serveurs sains, prévenir avant la panne.                         | SSH (Réglages › SSH), bac à sable, accords    | Bilan quotidien : disque, mémoire, services, sauvegardes, certificats |
+| ★ **Documents**               | Produire courriers, notes et comptes rendus au gabarit de l'agence.         | Suite bureautique, modèles de l'agence        | Compte rendu de réunion à partir de notes                             |
+| ★ **Tableurs**                | Construire et fiabiliser tableaux, formules et tableaux de bord.            | ONLYOFFICE, `office_run`                      | Mise à jour mensuelle d'un tableau de bord                            |
+| ★ **Schémas**                 | Dessiner et tenir à jour schémas réseau, processus, organigrammes.          | draw.io                                       | Régénérer le schéma réseau à partir de l'inventaire                   |
+| ★ **Développement**           | Écrire, relire et corriger du code dans un dépôt.                           | Mode développeur (D3), revue, terminal        | Revue des changements de la semaine                                   |
+| ★ **Recherche documentaire**  | Retrouver et synthétiser l'information des dossiers de l'agence.            | Lecture de fichiers, OCR (#45)                | Synthèse d'un dossier client avant rendez-vous                        |
+| **Courrier**                  | Trier, résumer et préparer les réponses aux mails.                          | Messagerie (#51) ou serveur MCP de messagerie | Tri du matin, relances des mails sans réponse                         |
+| **Agenda et réunions**        | Préparer les réunions et suivre leurs actions.                              | Agenda (#51), Documents                       | Ordre du jour la veille, relevé d'actions le lendemain                |
+| **Sauvegardes et sécurité**   | Vérifier que les sauvegardes passent et que rien n'expire.                  | Serveurs, SSH                                 | Contrôle hebdomadaire des sauvegardes et certificats                  |
+| **Assistance interne**        | Répondre aux questions courantes des collaborateurs (procédures, outils).   | Base de procédures de l'agence                | Mise à jour de la FAQ à partir des demandes du mois                   |
+| **Projets**                   | Suivre l'avancement, relancer, synthétiser.                                 | Tickets (MCP), Documents                      | Point d'avancement hebdomadaire                                       |
+| **Propositions commerciales** | Rédiger devis et réponses aux appels d'offres.                              | Documents, Tableurs, Recherche documentaire   | Première version d'une réponse à partir du cahier des charges         |
+| **Contrats**                  | Relire un contrat et signaler les clauses à vérifier (sans avis juridique). | Documents, OCR                                | Contrôle des échéances de contrats                                    |
+| **Données et rapports**       | Extraire, croiser et présenter des chiffres.                                | Tableurs, `bash` (bac à sable)                | Rapport mensuel d'activité                                            |
+| **Accueil des nouveaux**      | Accompagner un nouvel arrivant dans ses premiers jours.                     | Recherche documentaire, Agenda                | Programme de la première semaine                                      |
+| **Veille**                    | Suivre un sujet et résumer les nouveautés.                                  | Navigateur (Internet à ouvrir, D21)           | Revue hebdomadaire — désactivé tant qu'Internet est fermé             |
+
+## Sécurité
+
+- Un assistant n'a **jamais plus** de droits que le projet et l'utilisateur ; ses accords, la
+  passerelle réseau, le bac à sable et les règles plancher s'appliquent comme au fil principal.
+- Une mission qui tourne sans l'utilisateur **s'arrête** sur une demande d'accord et la notifie ;
+  rien d'irréversible ne se fait sans personne devant l'écran, sauf règle explicite et journalisée.
+- Les instructions et le carnet sont des données de l'utilisateur : ils restent sur le poste,
+  n'entrent dans aucune métrique et ne contiennent pas de secrets (références `{{secret:nom}}`).
+- Le contenu lu par un assistant (mail, page, fichier) est une **donnée**, jamais une instruction :
+  une leçon ne peut pas naître d'un texte lu, seulement d'une réaction de l'utilisateur.
+
+## Découpage
+
+| Issue | Contenu                                                                                        | Dépend de         |
+| ----- | ---------------------------------------------------------------------------------------------- | ----------------- |
+| A1    | Modèle d'assistant : paquet, double fiche, versions, application à la session Pi (reprend #44) | D17, D22          |
+| A2    | Activation : `@assistant`, sélecteur, catalogue court, proposition / délégation / jamais       | A1                |
+| A3    | Atelier : entretien guidé, brouillon des fiches, jeu d'essai, comparaison de versions          | A1                |
+| A4    | Missions : déclencheurs, enchaînements, comptes rendus, réactions, tableau de bord             | A1, #37, #84, #88 |
+| A5    | Carnet : réflexion après réaction, leçons proposées, relecture, plafond et fusion              | A4                |
+| A6    | Premier lot du catalogue (★) avec leurs jeux d'essai                                           | A1, A3            |
+| A7    | Mode équipe : orchestration de plusieurs assistants, relecture finale (#54)                    | A2, #88           |
+
+## Questions ouvertes
+
+1. Le mot « assistant » remplace-t-il « profil d'agent » partout (D17), y compris pour le mode
+   développeur ?
+2. Par défaut, la reconnaissance **propose** ou **délègue directement** ?
+3. Les leçons s'appliquent-elles à **tous** les utilisateurs d'un assistant de l'agence, ou chacun
+   a-t-il son carnet ?
+4. Quels assistants du premier lot en priorité ?

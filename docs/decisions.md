@@ -711,3 +711,21 @@ Univer a été écarté (import et export Office payants), Collabora/LibreOffice
   éventuelles requêtes réseau passent par la passerelle et sont signalées. Les scripts de l'agent
   s'exécutent dans cette vue isolée et sont des écritures pour la validation des actions.
 - La fonction « Documents bureautiques » se désactive dans **Paquets** comme les autres (D22).
+
+## D25 — Assistants
+
+**Décision (proposée, à valider).** Les profils d'agent de [D17](#d17--profils-dagent) deviennent
+des **assistants** : des capacités métier qui ne s'activent qu'au besoin (appel de l'utilisateur ou
+demande reconnue), chacune avec une **raison métier**. Un assistant a une **double configuration**
+— une fiche métier (mission, quand l'appeler, instructions, livrables) et une fiche technique
+(modèle, outils, dossiers, réseau, autonomie, budget) — et un **carnet** de leçons tirées des
+réactions de l'utilisateur, relues avant d'être appliquées. Des **missions** régulières ou
+déclenchées par un événement sont confiées à un ou plusieurs assistants.
+
+**Pourquoi.** C'est l'état de l'art des systèmes d'agents fiables : spécialisation, divulgation
+progressive (seul un catalogue court entre dans le contexte), délégation dans un contexte séparé,
+moindre privilège, mémoire explicite plutôt qu'un apprentissage opaque, jeux d'essai.
+
+**Conséquences.** Un assistant est un paquet ([D22](#d22--paquets)) ; il ne peut que restreindre
+les droits du projet ; rien n'est appris en silence ; une leçon ne naît que d'une réaction de
+l'utilisateur, jamais d'un contenu lu. Détail, catalogue et découpage : [assistants.md](assistants.md).
