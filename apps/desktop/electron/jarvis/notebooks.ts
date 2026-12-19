@@ -61,6 +61,7 @@ export class NotebookService {
   private readonly merging = new Set<string>();
   private readonly listeners = new Set<() => void>();
   private writeTail: Promise<void> = Promise.resolve();
+  private lastStamp = 0;
 
   constructor(
     private readonly file: string,
@@ -73,6 +74,10 @@ export class NotebookService {
     try {
       const parsed = JSON.parse(raw) as Partial<NotebookFile>;
       this.lessons = Array.isArray(parsed.lessons) ? parsed.lessons : [];
+      this.lastStamp = Math.max(
+        0,
+        ...this.lessons.map((lesson) => Date.parse(lesson.updatedAt) || 0),
+      );
       // Une réflexion coupée par la fermeture de Jarvis ne reprendra pas.
       this.reflections = (Array.isArray(parsed.reflections) ? parsed.reflections : []).map(
         (reflection) =>
@@ -267,7 +272,7 @@ export class NotebookService {
     ) {
       throw new NotebookError("the notebook is full");
     }
-    const now = new Date().toISOString();
+    const now = this.now();
     const lesson: Lesson = {
       id: randomUUID(),
       assistantId,
@@ -292,7 +297,7 @@ export class NotebookService {
 
   private replace(id: string, patch: Partial<Lesson>): void {
     this.lessons = this.lessons.map((lesson) =>
-      lesson.id === id ? { ...lesson, ...patch, updatedAt: new Date().toISOString() } : lesson,
+      lesson.id === id ? { ...lesson, ...patch, updatedAt: this.now() } : lesson,
     );
   }
 
@@ -304,7 +309,7 @@ export class NotebookService {
     const reflection: Reflection = {
       runId,
       status,
-      at: new Date().toISOString(),
+      at: this.now(),
       ...(error ? { error } : {}),
     };
     this.reflections = [
@@ -312,6 +317,12 @@ export class NotebookService {
       reflection,
     ].slice(-MAX_REFLECTIONS);
     await this.persist();
+  }
+
+  /** Strictly increasing timestamps: "most recent first" stays exact within one millisecond. */
+  private now(): string {
+    this.lastStamp = Math.max(Date.now(), this.lastStamp + 1);
+    return new Date(this.lastStamp).toISOString();
   }
 
   private notify(): void {
