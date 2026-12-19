@@ -82,7 +82,6 @@ export function Topbar({
               type="button"
               aria-label={t("app.topbar.toggleSidePanel")}
               aria-pressed={panelVisible}
-              aria-controls="task-workbench"
               data-testid="toggle-side-panel"
               className={`icon-button topbar__icon${panelVisible ? " icon-button--active" : ""}`}
               disabled={!panelAvailable}

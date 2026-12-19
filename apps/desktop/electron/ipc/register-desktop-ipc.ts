@@ -1,6 +1,7 @@
 import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
 import { registerPackagesIpc, type PackageCapabilities } from "./register-packages-ipc";
 import { toAppearanceState } from "../../contracts/appearance";
+import { toShortcutBindings } from "../../contracts/shortcuts";
 import type { VaultState } from "../../contracts/vault";
 import type {
   AppConfigCheck,
@@ -38,6 +39,17 @@ import type { SessionContextDetails, SessionRef } from "@jarvis/session-driver";
 import { parseSshWorkspace } from "@jarvis/session-driver";
 import { installRemoteHost } from "../remote/install-host";
 import { listSshHosts, browseSshDirectory } from "../remote/ssh-discovery";
+import {
+  deleteSshHost,
+  generateSshKey,
+  readSshConfig,
+  saveSshHost,
+  SSH_ALIAS_PATTERN,
+  sshEffectiveOptions,
+  testSshConnection,
+  validateSshHostInput,
+} from "../remote/ssh-config";
+import type { SshTestResult } from "../../contracts/ssh";
 import type {
   ComposerAttachment,
   DesktopAppState,
@@ -124,6 +136,7 @@ type StateOwner = Pick<
   | "setThemeMode"
   | "setThemePresetId"
   | "setAppearance"
+  | "setShortcuts"
   | "setBuiltinPackageEnabled"
   | "isBuiltinPackageEnabled"
 >;
@@ -235,6 +248,11 @@ export interface DesktopIpcCapabilities {
   readonly ping: () => string;
   readonly networkActivity: () => readonly NetworkActivityEvent[];
   readonly currentUser: () => DesktopUser | undefined;
+  /**
+   * Checks the first machine an ssh command will contact against the network gateway, which
+   * notifies the user; throws when the policy blocks it.
+   */
+  readonly sshNetworkCheck: (alias: string) => Promise<void>;
   readonly vault: {
     state(): Promise<VaultState>;
     set(name: string, value: string): Promise<VaultState>;
@@ -325,6 +343,8 @@ export interface DesktopIpcCapabilities {
   readonly theme: ThemeManager;
   readonly editors: EditorService;
   readonly openExternal: (url: string) => Promise<void>;
+  /** The application menu shows the new shortcuts. */
+  readonly shortcutsChanged: () => void;
   readonly pickWorkspace: (window: BrowserWindow) => Promise<DesktopAppState>;
   readonly createLoginCallbacks: (
     window: BrowserWindow,
@@ -338,6 +358,7 @@ export interface DesktopIpcCapabilities {
   readonly optionalTerminal: () => TerminalService | undefined;
   readonly setTerminalFocused: (webContentsId: number, focused: boolean) => void;
   readonly setSidePanelFocused: (webContentsId: number, focused: boolean) => void;
+  readonly setShortcutCapture: (webContentsId: number, active: boolean) => void;
   readonly setTransparency: (enabled: boolean) => void;
   readonly pickComposerAttachments: (
     window: BrowserWindow,
@@ -738,6 +759,15 @@ export function registerDesktopIpc({
     const appearance = toAppearanceState(rawAppearance);
     return run(event, () => owners.state.setAppearance(appearance));
   });
+  ipcMain.handle(desktopIpc.setShortcuts, (event, rawShortcuts: unknown) => {
+    // Unknown commands, invalid or reserved chords are dropped.
+    const shortcuts = toShortcutBindings(rawShortcuts);
+    return run(event, async () => {
+      const state = await owners.state.setShortcuts(shortcuts);
+      capabilities.shortcutsChanged();
+      return state;
+    });
+  });
   ipcMain.handle(desktopIpc.openExternal, (event, rawUrl: unknown) => {
     windows.windowForSender(event.sender);
     return capabilities.openExternal(expectString(rawUrl, "url"));
@@ -770,8 +800,37 @@ export function registerDesktopIpc({
         path: expectOptionalString(raw[1], "directory") ?? "",
       };
     },
-    ({ host, path }) => browseSshDirectory(host, path),
+    async ({ host, path }) => {
+      await capabilities.sshNetworkCheck(host);
+      return browseSshDirectory(host, path);
+    },
   );
+  const sshAlias = (raw: unknown) => {
+    const alias = expectNonEmptyString(raw, "alias");
+    if (!SSH_ALIAS_PATTERN.test(alias)) throw new Error("Invalid SSH host");
+    return alias;
+  };
+  handleMainFrame(
+    desktopIpc.getSshConfig,
+    () => undefined,
+    () => readSshConfig(),
+  );
+  handleMainFrame(desktopIpc.saveSshHost, validateSshHostInput, (host) => saveSshHost(host));
+  handleMainFrame(desktopIpc.deleteSshHost, sshAlias, (alias) => deleteSshHost(alias));
+  handleMainFrame(desktopIpc.sshEffectiveOptions, sshAlias, (alias) => sshEffectiveOptions(alias));
+  handleMainFrame(
+    desktopIpc.generateSshKey,
+    (raw) => expectNonEmptyString(raw, "name"),
+    (name) => generateSshKey(name),
+  );
+  handleMainFrame(desktopIpc.testSshHost, sshAlias, async (alias): Promise<SshTestResult> => {
+    try {
+      await capabilities.sshNetworkCheck(alias);
+      return await testSshConnection(alias);
+    } catch (error) {
+      return { ok: false, message: error instanceof Error ? error.message : String(error) };
+    }
+  });
   ipcMain.handle(desktopIpc.addWorkspacePath, (event, rawPath: unknown) =>
     run(event, async () => {
       const workspacePath = expectNonEmptyString(rawPath, "workspacePath");
@@ -1629,6 +1688,10 @@ function registerTerminalIpc(
   ipcMain.on(desktopIpc.sidePanelSetFocused, (event, rawFocused: unknown) => {
     const window = windows.windowForSender(event.sender);
     capabilities.setSidePanelFocused(window.webContents.id, expectBoolean(rawFocused, "focused"));
+  });
+  ipcMain.on(desktopIpc.shortcutCapture, (event, rawActive: unknown) => {
+    const window = windows.windowForSender(event.sender);
+    capabilities.setShortcutCapture(window.webContents.id, expectBoolean(rawActive, "active"));
   });
 }
 

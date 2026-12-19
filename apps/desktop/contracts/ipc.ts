@@ -1,6 +1,7 @@
 import type { PackagePreview, PackageSource, PackagesState } from "./packages";
 import type { BuiltinPackageId } from "./features";
 import type { AppearanceState } from "./appearance";
+import { commandForChord, type ShortcutBindings } from "./shortcuts";
 import type { VaultState } from "./vault";
 import type { AppConfigCheck, AppConfigState } from "./app-config";
 import type { AuthState } from "./auth";
@@ -261,6 +262,12 @@ export const desktopIpc = {
   addWorkspacePath: "jarvis:add-workspace-path",
   listSshHosts: "jarvis:list-ssh-hosts",
   browseSshDirectory: "jarvis:browse-ssh-directory",
+  getSshConfig: "jarvis:get-ssh-config",
+  saveSshHost: "jarvis:save-ssh-host",
+  deleteSshHost: "jarvis:delete-ssh-host",
+  sshEffectiveOptions: "jarvis:ssh-effective-options",
+  testSshHost: "jarvis:test-ssh-host",
+  generateSshKey: "jarvis:generate-ssh-key",
   pickWorkspace: "jarvis:pick-workspace",
   selectWorkspace: "jarvis:select-workspace",
   renameWorkspace: "jarvis:rename-workspace",
@@ -336,6 +343,7 @@ export const desktopIpc = {
   terminalSetTitle: "jarvis:terminal-set-title",
   terminalSetFocused: "jarvis:terminal-set-focused",
   sidePanelSetFocused: "jarvis:side-panel-set-focused",
+  shortcutCapture: "jarvis:shortcut-capture",
   terminalData: "jarvis:terminal-data",
   terminalExit: "jarvis:terminal-exit",
   terminalError: "jarvis:terminal-error",
@@ -381,6 +389,7 @@ export const desktopIpc = {
   setThemeMode: "jarvis:set-theme-mode",
   setThemePresetId: "jarvis:set-theme-preset-id",
   setAppearance: "jarvis:set-appearance",
+  setShortcuts: "jarvis:set-shortcuts",
   themeChanged: "jarvis:theme-changed",
   windowFocused: "jarvis:window-focused",
   ping: "app:ping",
@@ -732,69 +741,19 @@ export const earlyModifierChords = createEarlyModifierChordBuffer();
 
 export function getDesktopCommandFromShortcut(
   input: DesktopShortcutInput,
+  bindings?: ShortcutBindings,
 ): PiDesktopCommand | undefined {
   if (!input.modifier) {
     return undefined;
   }
 
-  const lowerKey = input.key.toLowerCase();
-  const isComma = input.key === "," || input.code === "Comma";
-  const isB = lowerKey === "b" || input.code === "KeyB";
-  const isJ = lowerKey === "j" || input.code === "KeyJ";
-  const isR = lowerKey === "r" || input.code === "KeyR";
-  const isK = lowerKey === "k" || input.code === "KeyK";
-  const isP = lowerKey === "p" || input.code === "KeyP";
-  const isN = lowerKey === "n" || input.code === "KeyN";
-  const isT = lowerKey === "t" || input.code === "KeyT";
-  const isShiftO = input.shift && (lowerKey === "o" || input.code === "KeyO");
-  const isShiftR = input.shift && isR;
-  const isShiftA = input.shift && (lowerKey === "a" || input.code === "KeyA");
+  const command = commandForChord(input, bindings);
+  if (command) {
+    return command;
+  }
 
   if (input.alt) {
-    if (!input.shift && isB) {
-      return desktopCommands.toggleSidePanel;
-    }
     return undefined;
-  }
-
-  if (!input.shift && isComma) {
-    return desktopCommands.openSettings;
-  }
-
-  if (!input.shift && isJ) {
-    return desktopCommands.toggleTerminal;
-  }
-
-  if (!input.shift && isR) {
-    return desktopCommands.toggleReview;
-  }
-
-  if (!input.shift && isB) {
-    return desktopCommands.toggleSidebar;
-  }
-
-  if (!input.shift && isK) {
-    return desktopCommands.openCommandPalette;
-  }
-
-  if (!input.shift && isP) {
-    return desktopCommands.openFilePalette;
-  }
-
-  if (!input.shift && isT) {
-    return desktopCommands.newSidePanelTab;
-  }
-
-  if ((!input.shift && isN) || isShiftO) {
-    return desktopCommands.openNewThread;
-  }
-
-  if (isShiftR) {
-    return desktopCommands.renameThread;
-  }
-
-  if (isShiftA) {
-    return desktopCommands.archiveThread;
   }
 
   if (!input.shift) {
@@ -992,6 +951,15 @@ export interface PiDesktopApi {
   addWorkspacePath(path: string): Promise<DesktopAppState>;
   listSshHosts(): Promise<string[]>;
   browseSshDirectory(host: string, path: string): Promise<import("./ssh").SshDirectoryListing>;
+  /** Settings › SSH: every block of ~/.ssh/config and its includes, and the user's key pairs. */
+  getSshConfig(): Promise<import("./ssh").SshConfigState>;
+  saveSshHost(host: import("./ssh").SshHostInput): Promise<import("./ssh").SshConfigState>;
+  deleteSshHost(alias: string): Promise<import("./ssh").SshConfigState>;
+  /** What ssh will really use for a host (`ssh -G`, no connection). */
+  sshEffectiveOptions(alias: string): Promise<readonly import("./ssh").SshConfigOption[]>;
+  /** Connects once, through the network gateway's check and notice. */
+  testSshHost(alias: string): Promise<import("./ssh").SshTestResult>;
+  generateSshKey(name: string): Promise<import("./ssh").SshConfigState>;
   pickWorkspace(): Promise<DesktopAppState>;
   selectWorkspace(workspaceId: string): Promise<DesktopAppState>;
   renameWorkspace(workspaceId: string, displayName: string): Promise<DesktopAppState>;
@@ -1104,6 +1072,7 @@ export interface PiDesktopApi {
   setEnableTransparency(enabled: boolean): Promise<DesktopAppState>;
   setThemePresetId(presetId: ThemePresetId): Promise<DesktopAppState>;
   setAppearance(appearance: AppearanceState): Promise<DesktopAppState>;
+  setShortcuts(shortcuts: ShortcutBindings): Promise<DesktopAppState>;
   ensureTerminalPanel(
     workspaceId: string,
     terminalScopeId: string,
@@ -1129,6 +1098,8 @@ export interface PiDesktopApi {
   setTerminalTitle(terminalId: string, title: string): Promise<void>;
   setTerminalFocused(focused: boolean): Promise<void>;
   setSidePanelFocused(focused: boolean): Promise<void>;
+  /** While true, main lets every key reach the page so Settings can record a new shortcut. */
+  setShortcutCapture(active: boolean): Promise<void>;
   onTerminalData(listener: (event: TerminalDataEvent) => void): () => void;
   onTerminalExit(listener: (event: TerminalExitEvent) => void): () => void;
   onTerminalError(listener: (event: TerminalErrorEvent) => void): () => void;

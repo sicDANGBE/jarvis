@@ -4,6 +4,7 @@ import {
   type BuiltinPackageId,
 } from "../../contracts/features";
 import type { AppearanceState } from "../../contracts/appearance";
+import type { ShortcutBindings } from "../../contracts/shortcuts";
 import { mainT } from "../i18n/main-messages";
 import { JsonCatalogStore } from "@jarvis/catalogs/node";
 import { discoverLocalSessionWorkspaces } from "../workspace/local-session-discovery";
@@ -1662,6 +1663,18 @@ export class DesktopAppStore {
     return this.emit();
   }
 
+  async setShortcuts(shortcuts: ShortcutBindings): Promise<DesktopAppState> {
+    await this.initialize();
+    this.state = {
+      ...this.state,
+      shortcuts,
+      lastError: undefined,
+      revision: this.state.revision + 1,
+    };
+    await this.persistUiState();
+    return this.emit();
+  }
+
   async setModelSettingsScopeMode(
     modelSettingsScopeMode: ModelSettingsScopeMode,
   ): Promise<DesktopAppState> {
@@ -2485,6 +2498,7 @@ export class DesktopAppStore {
       themeMode: persisted.themeMode ?? this.state.themeMode,
       themePresetId: persisted.themePresetId ?? this.state.themePresetId,
       appearance: persisted.appearance ?? this.state.appearance,
+      shortcuts: persisted.shortcuts ?? this.state.shortcuts,
       // A new installation starts with the core alone; an update takes nothing away (issue #75).
       disabledPackages:
         persisted.disabledPackages ?? (persisted.version === undefined ? newInstallPackages() : []),
@@ -4353,6 +4367,7 @@ export class DesktopAppStore {
       themeMode: this.state.themeMode,
       themePresetId: this.state.themePresetId,
       appearance: this.state.appearance,
+      shortcuts: Object.keys(this.state.shortcuts).length > 0 ? this.state.shortcuts : undefined,
       disabledPackages: this.state.disabledPackages,
       sidebarCollapsed: this.state.sidebarCollapsed || undefined,
       threadGrouping: this.state.threadGrouping,

@@ -69,6 +69,8 @@ export interface ApprovalsExtensionDeps {
   readonly looksLikeSecretArgs?: (text: string) => boolean;
   /** Faux : l'agence interdit les commandes hors du bac à sable (issue #79). */
   readonly hostCommands?: () => boolean;
+  /** Les dossiers ouverts en écriture (Réglages › Application). */
+  readonly writableFolders?: () => readonly string[];
 }
 
 function summarize(toolName: string, input: unknown, cwd: string): string {
@@ -118,6 +120,7 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
           writtenFiles: files,
           looksLikeSecret: deps.looksLikeSecret,
           ...(deps.hostCommands ? { hostCommands: deps.hostCommands() } : {}),
+          ...(deps.writableFolders ? { writableFolders: deps.writableFolders() } : {}),
         }),
         granted: grantsOf(sessionId),
       });

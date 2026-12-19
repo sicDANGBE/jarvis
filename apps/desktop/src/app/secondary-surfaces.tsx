@@ -479,6 +479,10 @@ export function SecondarySurfaces({
           themeMode={snapshot.themeMode}
           themePresetId={snapshot.themePresetId}
           appearance={snapshot.appearance}
+          shortcuts={snapshot.shortcuts}
+          onSetShortcuts={(shortcuts) =>
+            updateSnapshot(setSnapshot, () => api.setShortcuts(shortcuts))
+          }
           folders={rootWorkspaceOptions.filter(({ path }) => path.startsWith("/"))}
           onSetAppearance={(appearance) => {
             void updateSnapshot(setSnapshot, () => api.setAppearance(appearance)).catch(

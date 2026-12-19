@@ -224,6 +224,19 @@ export class NetworkGateway {
   }
 
   /**
+   * Contrôle un hôte joint par un programme que Jarvis lance lui-même (ssh) : signalé comme les
+   * autres tentatives. `resolved` dit si le nom a pu être résolu.
+   */
+  async checkHost(
+    source: NetworkActivityEvent["source"],
+    host: string,
+    port: number,
+  ): Promise<NetworkDecision & { readonly resolved: boolean }> {
+    const addresses = net.isIP(host) ? [host] : await resolveAll(host);
+    return { ...this.check(source, { host, port, addresses }), resolved: addresses.length > 0 };
+  }
+
+  /**
    * Intercepte `net.Socket.prototype.connect`, par lequel passent fetch, http, https et tls dans
    * le process main. Une adresse littérale est jugée tout de suite ; un nom d'hôte l'est après
    * sa résolution DNS, avant toute connexion.

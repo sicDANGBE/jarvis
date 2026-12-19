@@ -160,7 +160,7 @@ test("extension cards appear live beside a streaming reply, survive relaunch onc
     await createNamedThread(window, THREAD_TITLE);
     await sendComposer(window, "Check CI");
 
-    const confirmation = window.getByRole("dialog", { name: "Finish the reply?" });
+    const confirmation = window.getByRole("alertdialog", { name: "Finish the reply?" });
     await expect(confirmation).toBeVisible();
     const assistant = window.locator(".timeline-item--assistant .message__content");
     const card = window.getByTestId("extension-card");

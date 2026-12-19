@@ -1,3 +1,4 @@
+import type { CustomizableShortcutCommand } from "../../../contracts/shortcuts";
 import type { ComponentType, ReactNode } from "react";
 import { BUILTIN_TOOL_KINDS, type BuiltinToolKind } from "../../../contracts/workbench";
 import type { MessageKey } from "../../i18n";
@@ -17,8 +18,8 @@ interface BuiltinToolDefinition {
   /** Shown in the tool chooser. */
   readonly descriptionKey: MessageKey;
   readonly Icon: ComponentType;
-  /** Key that toggles the tool with the platform modifier, when it has one. */
-  readonly shortcutKey?: string;
+  /** The command whose shortcut toggles the tool, when it has one. */
+  readonly shortcutCommand?: CustomizableShortcutCommand;
 }
 
 /** Presentation for every built-in tool; a missing kind fails the build. */
@@ -34,14 +35,14 @@ export const BUILTIN_TOOLS = {
     labelKey: "workbench.review.title",
     descriptionKey: "workbench.tools.changes.description",
     Icon: DiffIcon,
-    shortcutKey: "R",
+    shortcutCommand: "toggle-review",
   },
   terminal: {
     label: "Terminal",
     labelKey: "workbench.tools.terminal.label",
     descriptionKey: "workbench.tools.terminal.description",
     Icon: TerminalIcon,
-    shortcutKey: "J",
+    shortcutCommand: "toggle-terminal",
   },
   browser: {
     label: "Browser",

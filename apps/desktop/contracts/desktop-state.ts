@@ -1,5 +1,6 @@
 import type { BuiltinPackageId } from "./features";
 import { DEFAULT_APPEARANCE_STATE, type AppearanceState } from "./appearance";
+import type { ShortcutBindings } from "./shortcuts";
 import type {
   ExtensionFlagValues,
   HostUiRequest,
@@ -535,6 +536,8 @@ export interface DesktopAppState {
   readonly themeMode: ThemeMode;
   readonly themePresetId: ThemePresetId;
   readonly appearance: AppearanceState;
+  /** Keyboard shortcuts the user changed (issue #85). */
+  readonly shortcuts: ShortcutBindings;
   /** Built-in packages switched off (issue #75). */
   readonly disabledPackages: readonly BuiltinPackageId[];
   readonly sidebarCollapsed: boolean;
@@ -599,6 +602,7 @@ export function createEmptyDesktopAppState(): DesktopAppState {
     themeMode: "system",
     themePresetId: "jarvis",
     appearance: DEFAULT_APPEARANCE_STATE,
+    shortcuts: {},
     disabledPackages: [],
     sidebarCollapsed: false,
     threadGrouping: "time",

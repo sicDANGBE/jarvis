@@ -112,6 +112,7 @@ import {
 } from "./jarvis/secret-vault";
 import { DEFAULT_APPROVALS } from "./jarvis/managed-config";
 import { mainLocale, mainT, setMainLocale } from "./i18n/main-messages";
+import { sshEffectiveOptions, sshFirstHop } from "./remote/ssh-config";
 import { TEST_ONLY_CIPHER } from "./jarvis/vault-service";
 import { createSecretsExtension, type SecretUseRequest } from "./jarvis/secrets-extension";
 import type { SecretGrantAnswer } from "../contracts/vault";
@@ -179,6 +180,11 @@ import {
   type ProviderBudget,
   type CustomProviderProbeResult,
 } from "../contracts/ipc";
+import {
+  chordAccelerator,
+  effectiveShortcuts,
+  type CustomizableShortcutCommand,
+} from "../contracts/shortcuts";
 import {
   assertComposerImageBytes,
   assertComposerImageFileSizes,
@@ -326,6 +332,8 @@ let stopPruningTerminals: (() => void) | undefined;
 let retainedTerminalWorkspacePathSignature = "";
 const terminalFocusedWebContentsIds = new Set<number>();
 const sidePanelFocusedWebContentsIds = new Set<number>();
+/** Windows where Settings › Shortcuts is recording a chord (issue #85). */
+const shortcutCaptureWebContentsIds = new Set<number>();
 const surfaceCloseShortcutIds = new Set<number>();
 // "flushing" while quit saves drafts and the store; "done" once quit may proceed.
 let quitFlush: "idle" | "flushing" | "done" = "idle";
@@ -727,6 +735,10 @@ function createWindow(): BrowserWindow {
     if (input.type !== "keyDown") {
       return;
     }
+    // Settings is recording a new shortcut: the chord goes to the page, not to its old command.
+    if (shortcutCaptureWebContentsIds.has(window.webContents.id)) {
+      return;
+    }
 
     // Side panel tab chords act from the terminal and extension views too. The
     // key is not consumed: that would also swallow the modifier's keyup, leaving
@@ -741,13 +753,16 @@ function createWindow(): BrowserWindow {
 
     const lowerKey = input.key.toLowerCase();
     const platformModifier = platformShortcutModifier(process.platform, input);
-    const command = getDesktopCommandFromShortcut({
-      modifier: platformModifier,
-      alt: input.alt,
-      shift: input.shift,
-      key: input.key,
-      code: input.code,
-    });
+    const command = getDesktopCommandFromShortcut(
+      {
+        modifier: platformModifier,
+        alt: input.alt,
+        shift: input.shift,
+        key: input.key,
+        code: input.code,
+      },
+      store?.snapshot().shortcuts,
+    );
     const webContentsId = window.webContents.id;
     const terminalFocused = terminalFocusedWebContentsIds.has(webContentsId);
     const closeFocusedSurface =
@@ -848,6 +863,7 @@ function createAppWindow(sourceView?: DesktopAppViewState): BrowserWindow {
     windowOwner.remove(window);
     terminalFocusedWebContentsIds.delete(webContentsId);
     sidePanelFocusedWebContentsIds.delete(webContentsId);
+    shortcutCaptureWebContentsIds.delete(webContentsId);
     surfaceCloseShortcutIds.delete(webContentsId);
     terminalService?.disposeWebContents(webContentsId);
     void store
@@ -1036,6 +1052,12 @@ async function runManualUpdateCheck(): Promise<void> {
   }
 }
 
+/** The menu shows the user's own shortcut (issue #85); none when they removed it. */
+function menuAccelerator(command: CustomizableShortcutCommand): string | undefined {
+  const chord = effectiveShortcuts(store?.snapshot().shortcuts)[command][0];
+  return chord ? chordAccelerator(chord) : undefined;
+}
+
 function installApplicationMenu(): void {
   const editMenu: MenuItemConstructorOptions = {
     label: mainT("menu.edit"),
@@ -1118,7 +1140,7 @@ function installApplicationMenu(): void {
       submenu: [
         {
           label: mainT("menu.newThread"),
-          accelerator: "CommandOrControl+N",
+          accelerator: menuAccelerator(desktopCommands.openNewThread),
           click: () => {
             const window = BrowserWindow.getFocusedWindow() ?? mainWindow;
             window?.webContents.send(desktopIpc.appCommand, desktopCommands.openNewThread);
@@ -1667,6 +1689,8 @@ const approvalModes = new ApprovalModes(
 const approvalsExtension = createApprovalsExtension({
   mode: (sessionId) => approvalModes.get(sessionId),
   hostCommands: () => managedSettings.getBoolean("sandbox.hostCommands"),
+  // Write tools reach what the command sandbox lets commands write (issue #85 follow-up).
+  writableFolders: () => sandboxConfig().writePaths,
   config: approvalsConfig,
   jarvisDir: configuredUserDataDir,
   looksLikeSecret,
@@ -2278,6 +2302,16 @@ app
       },
       capabilities: {
         networkActivity: () => networkGateway.recentActivity(),
+        sshNetworkCheck: async (alias) => {
+          const hop = sshFirstHop(await sshEffectiveOptions(alias));
+          if (!hop.host) throw new Error(mainT("sshConfig.noHost", { alias }));
+          const decision = await networkGateway.checkHost("ssh", hop.host, hop.port);
+          // An unknown name fails in ssh too, with its own clearer message.
+          if (!decision.allowed && decision.resolved)
+            throw new Error(
+              mainT("sshConfig.blocked", { host: hop.host, reason: decision.reason }),
+            );
+        },
         currentUser,
         auth: authCapability,
         managedSettings,
@@ -2501,6 +2535,7 @@ app
         theme: themeManager,
         editors: editorService,
         openExternal: openExternalLink,
+        shortcutsChanged: () => installApplicationMenu(),
         pickWorkspace: (window) => pickWorkspaceViaDialog(window),
         createLoginCallbacks: (window) => createRuntimeLoginCallbacks(window),
         probeCustomProviderModels,
@@ -2514,6 +2549,10 @@ app
           } else {
             terminalFocusedWebContentsIds.delete(webContentsId);
           }
+        },
+        setShortcutCapture: (webContentsId, active) => {
+          if (active) shortcutCaptureWebContentsIds.add(webContentsId);
+          else shortcutCaptureWebContentsIds.delete(webContentsId);
         },
         setSidePanelFocused: (webContentsId, focused) => {
           if (focused) {

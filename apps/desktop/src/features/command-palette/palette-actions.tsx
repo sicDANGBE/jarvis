@@ -2,6 +2,7 @@ import { builtinToolAvailable, currentAppFeatures } from "../../app/app-features
 import type { ReactNode } from "react";
 import { formatShortcut } from "../../../contracts/ipc";
 import { translate, type Translate } from "../../i18n";
+import { shortcutLabel } from "../../ui/shortcut-labels";
 import type { BuiltinToolKind } from "../../../contracts/workbench";
 import type { ThreadAction } from "../threads/thread-actions";
 import { BUILTIN_TOOL_ENTRIES } from "../workbench/builtin-tools";
@@ -84,7 +85,7 @@ export function buildPaletteActions(
       id: "new-thread",
       title: t("nav.newThread"),
       icon: <PlusIcon />,
-      hint: formatShortcut(platform, "N"),
+      hint: shortcutLabel(platform, "open-new-thread"),
       run: context.newThread,
     });
   }
@@ -100,7 +101,7 @@ export function buildPaletteActions(
         id: "go-to-file",
         title: t("commandPalette.action.goToFile"),
         icon: <FileIcon />,
-        hint: formatShortcut(platform, "P"),
+        hint: shortcutLabel(platform, "open-file-palette"),
         keepsOpen: true,
         run: () => context.openPaletteMode("files"),
       },
@@ -121,14 +122,14 @@ export function buildPaletteActions(
         run: () => context.openPaletteMode("models"),
       });
     }
-    for (const { kind, label, Icon, shortcutKey } of BUILTIN_TOOL_ENTRIES.filter((entry) =>
+    for (const { kind, label, Icon, shortcutCommand } of BUILTIN_TOOL_ENTRIES.filter((entry) =>
       builtinToolAvailable(entry.kind, currentAppFeatures()),
     )) {
       actions.push({
         id: `toggle-${kind}`,
         title: t("commandPalette.action.toggleTool", { tool: label.toLowerCase() }),
         icon: <Icon />,
-        hint: shortcutKey ? formatShortcut(platform, shortcutKey) : undefined,
+        hint: shortcutCommand ? shortcutLabel(platform, shortcutCommand) : undefined,
         run: () => context.toggleTool(kind),
       });
     }
@@ -136,7 +137,7 @@ export function buildPaletteActions(
       id: "toggle-side-panel",
       title: t("commandPalette.action.toggleSidePanel"),
       icon: <SidePanelIcon />,
-      hint: formatShortcut(platform, "B", { alt: true }),
+      hint: shortcutLabel(platform, "toggle-side-panel"),
       run: context.toggleSidePanel,
     });
     for (const view of context.extensionViews) {
@@ -154,7 +155,7 @@ export function buildPaletteActions(
       id: "toggle-sidebar",
       title: t("threads.sidebar.toggle"),
       icon: <SidebarToggleIcon />,
-      hint: formatShortcut(platform, "B"),
+      hint: shortcutLabel(platform, "toggle-sidebar"),
       run: context.toggleSidebar,
     });
   }
@@ -179,7 +180,7 @@ export function buildPaletteActions(
     id: "settings",
     title: t("account.settings"),
     icon: <SettingsIcon />,
-    hint: formatShortcut(platform, ","),
+    hint: shortcutLabel(platform, "open-settings"),
     run: () => context.openSettings("general"),
   });
   for (const section of SETTINGS_SECTIONS) {

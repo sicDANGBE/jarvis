@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import type { SessionRecord } from "../../../contracts/desktop-state";
-import { formatShortcut } from "../../../contracts/ipc";
+import { shortcutLabel } from "../../ui/shortcut-labels";
 import { translate, type Translate } from "../../i18n";
 import {
   ArchiveIcon,
@@ -52,12 +52,12 @@ export interface ThreadActionHandlers {
   readonly copySessionId: (subject: ThreadActionSubject) => void;
 }
 
-export function renameThreadShortcut(platform: NodeJS.Platform): string {
-  return formatShortcut(platform, "R", { shift: true });
+export function renameThreadShortcut(platform: NodeJS.Platform): string | undefined {
+  return shortcutLabel(platform, "rename-thread");
 }
 
-export function archiveThreadShortcut(platform: NodeJS.Platform): string {
-  return formatShortcut(platform, "A", { shift: true });
+export function archiveThreadShortcut(platform: NodeJS.Platform): string | undefined {
+  return shortcutLabel(platform, "archive-thread");
 }
 
 export function buildThreadActions(

@@ -127,3 +127,29 @@ test("floor rules hold in every mode, full access included", () => {
   expect(decision("write", { path: "/tmp/x.txt" }, "full").kind).toBe("allow");
   expect(decision("write", { path: "notes.md" }, "full").kind).toBe("allow");
 });
+
+// A folder given to Jarvis opens with all its subfolders, never its parents: the discussion's
+// folder and those opened for writing in Settings › Application, like the home folder.
+test("write tools reach the opened folders and their subfolders, not their parents", () => {
+  const writeTo = (path: string, cwd: string, writableFolders: readonly string[] = []) =>
+    floorVerdict("write", { path }, { ...context, cwd, writableFolders }).kind;
+  // The discussion's folder outside the home folder: itself and below.
+  expect(writeTo("demo/schema.drawio", "/mnt/disk/vid")).toBe("none");
+  expect(writeTo("/mnt/disk/vid/16/a.xlsx", "/mnt/disk/vid")).toBe("none");
+  expect(writeTo("/mnt/disk/other.txt", "/mnt/disk/vid")).toBe("deny");
+  expect(writeTo("../escape.txt", "/mnt/disk/vid")).toBe("deny");
+  // toto/tata/1: giving tata opens tata and 1, not toto.
+  const tata = ["/srv/toto/tata"];
+  expect(writeTo("/srv/toto/tata/x", "/home/alice/projet", tata)).toBe("none");
+  expect(writeTo("/srv/toto/tata/1/x", "/home/alice/projet", tata)).toBe("none");
+  expect(writeTo("/srv/toto/x", "/home/alice/projet", tata)).toBe("deny");
+  // A sibling sharing the prefix is not a subfolder.
+  expect(writeTo("/srv/toto/tata2/x", "/home/alice/projet", tata)).toBe("deny");
+  // Giving 1 opens 1 alone; giving toto opens everything below it.
+  expect(writeTo("/srv/toto/tata/x", "/home/alice/projet", ["/srv/toto/tata/1"])).toBe("deny");
+  expect(writeTo("/srv/toto/tata/1/x", "/home/alice/projet", ["/srv/toto"])).toBe("none");
+  // Jarvis's own folder stays closed whatever is opened.
+  expect(writeTo("/home/alice/.config/Jarvis/vault.json", "/home/alice", ["/home/alice"])).toBe(
+    "deny",
+  );
+});

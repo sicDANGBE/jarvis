@@ -36,7 +36,9 @@ rester.
   ajouter d'appel réseau silencieux ni de contournement de la passerelle.
 - Jamais de secret dans le dépôt, les journaux, les transcripts ou le contexte du modèle ; l'agent
   manipule des références `{{secret:nom}}` (décision D5).
-- Jarvis tourne **sans droits root**, ne demande jamais d'élévation et n'écrit que sous `$HOME`.
+- Jarvis tourne **sans droits root** et ne demande jamais d'élévation. Ses propres fichiers sont
+  sous `$HOME` ; l'agent n'écrit que dans les dossiers accordés (dossier personnel, dossier de la
+  discussion, dossiers ouverts par l'utilisateur), chacun avec ses sous-dossiers, jamais ses parents.
 - Garder la frontière renderer / preload / main étroite ; valider toute IPC dans le process main.
 
 ## Git et GitHub

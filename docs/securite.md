@@ -120,7 +120,8 @@ Règle du projet : **aucune métrique ni télémétrie ne sort du poste**, **int
   l'intranet et vers Internet est bloqué. La politique viendra de la configuration de l'agence
   (issues #3 et #4).
 - **Avertissement** : chaque tentative, autorisée ou bloquée, est envoyée aux fenêtres et affichée
-  en bas à droite (`NetworkNotices`), avec l'hôte, l'adresse et la raison. La boucle locale n'est pas
+  en bas à droite (`NetworkNotices`, sur tous les écrans, réglages compris), avec l'hôte, l'adresse
+  et la raison. La boucle locale n'est pas
   signalée (ce n'est pas du réseau). Les 200 dernières tentatives sont consultables
   (`getNetworkActivity`).
 - **Appels propres à Jarvis** : la vérification automatique des mises à jour (GitHub, donc
@@ -145,6 +146,11 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
   réseau est le proxy de Jarvis, qui applique cette passerelle et avertit l'utilisateur. Restent
   hors du bac à sable : le terminal intégré (mode développeur) et `git` lancé par l'application
   elle-même (revue, arbres de travail).
+- **SSH** : avant de lancer `ssh` pour tester un hôte (Réglages › SSH) ou parcourir un dossier
+  distant, Jarvis lit la configuration effective (`ssh -G`, sans connexion) et soumet à la passerelle
+  la première machine contactée (le premier rebond `ProxyJump`, sinon `HostName`) : l'utilisateur
+  est averti et une adresse Internet est refusée en mode intranet. La session distante elle-même
+  (`ssh` lancé par le runtime) et un `ProxyCommand` écrit à la main restent hors de ce contrôle.
 - Avec un **proxy** (`NODE_USE_ENV_PROXY` côté Node, proxy système côté Chromium), la passerelle
   Node voit l'adresse du proxy et non la destination finale : un proxy de l'intranet qui relaie
   vers Internet n'est pas bloqué côté Node. Côté Chromium, l'URL réelle est contrôlée.
@@ -545,8 +551,12 @@ avant qu'un secret soit demandé.
   et les drapeaux `-exec`, `-delete`, `-c` ne le sont jamais.
 - **Règles plancher, quel que soit le mode** : refus absolu des fichiers de Jarvis
   (`~/.config/Jarvis` : coffre, identifiants, configuration, traces, journal), écrits ou cités dans
-  une commande ; refus de `sudo`, `su`, `pkexec`, `doas` ; refus d'écrire hors du dossier personnel
-  (et du dossier temporaire du système). Un humain décide toujours pour les fichiers exécutés plus
+  une commande ; refus de `sudo`, `su`, `pkexec`, `doas` ; refus d'écrire hors des dossiers
+  accordés : le dossier personnel, le dossier temporaire du système, le dossier de la discussion et
+  les dossiers ouverts en écriture dans Réglages › Application. Un dossier accordé l'est **avec tous
+  ses sous-dossiers, jamais ses parents** : accorder `toto/tata` ouvre `toto/tata` et
+  `toto/tata/1`, pas `toto` (ni `toto/tata2`). Les outils d'écriture vont ainsi exactement là où le
+  bac à sable laisse écrire les commandes. Un humain décide toujours pour les fichiers exécutés plus
   tard (hooks et configuration git, CI, `.envrc`, `.npmrc`, `.vscode/tasks.json`, `AGENTS.md`,
   `CLAUDE.md`, extensions et compétences…), les tâches planifiées, l'envoi hors du poste d'un texte
   qui ressemble à un secret, et l'exécution d'un fichier que l'agent a écrit dans la discussion.
@@ -783,3 +793,25 @@ si l'agence exige une authentification mutuelle au niveau TLS.
   développeur » qui les masquerait n'est que spécifié.
 - Le prompt système imposé par l'agence n'existe pas encore : l'utilisateur et les extensions
   gardent la main sur le comportement de l'agent.
+
+## Configuration SSH (Réglages › SSH)
+
+Code : [`electron/remote/ssh-config.ts`](../apps/desktop/electron/remote/ssh-config.ts).
+
+- Jarvis lit `~/.ssh/config` et les fichiers inclus, et n'en modifie qu'un bloc `Host` à la fois ;
+  le reste du fichier (commentaires, autres blocs, `Match`, modèles `Host *`) est gardé tel quel.
+  Avant chaque écriture, la version précédente est copiée dans `<fichier>.jarvis.bak` ; l'écriture
+  est atomique et le fichier reste lisible par son seul propriétaire (`0600`).
+- Les options qui lancent un programme local ou changent les fichiers lus (`ProxyCommand`,
+  `LocalCommand`, `PermitLocalCommand`, `KnownHostsCommand`, `Include`, `Match`) ne sont **jamais
+  écrites** depuis l'interface : un renderer compromis ne peut pas y planter une commande. Celles
+  qui existent sont affichées et conservées.
+- Les valeurs sont validées dans le process main (pas de retour à la ligne, pas de guillemet,
+  longueur bornée) ; un nom d'hôte est un alias simple, sans motif.
+- Des clés, Jarvis ne lit que la partie publique (`.pub`) ; une nouvelle clé est créée par
+  `ssh-keygen` (ed25519, sans phrase de passe, `0600`) dans `~/.ssh`.
+- Si `$HOME` diffère du dossier personnel du compte, Jarvis passe `-F ~/.ssh/config` à `ssh` pour
+  que la configuration utilisée soit celle affichée.
+
+Tests : [`jarvis-ssh-config.spec.ts`](../apps/desktop/tests/unit/jarvis-ssh-config.spec.ts),
+[`ssh-settings.spec.ts`](../apps/desktop/tests/core/ssh-settings.spec.ts).

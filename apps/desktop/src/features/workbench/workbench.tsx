@@ -1,7 +1,6 @@
 import { useEffect, useId, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { builtinToolAvailable, useAppFeatures } from "../../app/app-features";
 import {
-  formatShortcut,
   getSidePanelTabShortcutLabel,
   SIDE_PANEL_TAB_SHORTCUT_SLOT_COUNT,
 } from "../../../contracts/ipc";
@@ -9,6 +8,7 @@ import { toolRefId, type TaskWorkbenchTemplate, type ToolRef } from "../../../co
 import type { DesktopExtensionViewInfo } from "../../../contracts/extension-views";
 import { useTranslation, type Translate } from "../../i18n";
 import { CloseIcon, ExtensionIcon, PlusIcon, SidePanelIcon } from "../../ui/icons";
+import { shortcutAriaKeys, shortcutLabel } from "../../ui/shortcut-labels";
 import { BUILTIN_TOOL_ENTRIES, BUILTIN_TOOLS } from "./builtin-tools";
 import { WorkbenchResizeHandle } from "./workbench-resize-handle";
 import { activeWorkbenchTool } from "./workbench-state";
@@ -208,14 +208,20 @@ export function Workbench({
             })}
         </div>
         <button
-          aria-keyshortcuts={`${platform === "darwin" ? "Meta" : "Control"}+T`}
+          aria-keyshortcuts={shortcutAriaKeys(platform, "new-side-panel-tab")}
           aria-label={t("workbench.addTab")}
           className="workbench__add icon-button"
           data-testid="workbench-add-tab"
           disabled={loading}
           onClick={onShowChooser}
           ref={addRef}
-          title={t("workbench.addTabWithShortcut", { shortcut: formatShortcut(platform, "T") })}
+          title={
+            shortcutLabel(platform, "new-side-panel-tab")
+              ? t("workbench.addTabWithShortcut", {
+                  shortcut: shortcutLabel(platform, "new-side-panel-tab") ?? "",
+                })
+              : t("workbench.addTab")
+          }
           type="button"
         >
           <PlusIcon />
@@ -258,33 +264,30 @@ export function Workbench({
             <h2>{t("workbench.chooser.title")}</h2>
             <p>{t("workbench.chooser.description")}</p>
             {BUILTIN_TOOL_ENTRIES.filter(({ kind }) => builtinToolAvailable(kind, features)).map(
-              ({ kind, labelKey, descriptionKey, Icon, shortcutKey }) => (
-                <button
-                  aria-keyshortcuts={
-                    shortcutKey
-                      ? `${platform === "darwin" ? "Meta" : "Control"}+${shortcutKey}`
-                      : undefined
-                  }
-                  aria-label={t(labelKey)}
-                  className="workbench__choice"
-                  key={kind}
-                  onClick={() => onOpenTool({ kind })}
-                  type="button"
-                >
-                  <span className="workbench__choice-icon">
-                    <Icon />
-                  </span>
-                  <span className="workbench__choice-copy">
-                    <strong>{t(labelKey)}</strong>
-                    <span>{t(descriptionKey)}</span>
-                  </span>
-                  {shortcutKey ? (
-                    <kbd className="workbench__choice-shortcut">
-                      {formatShortcut(platform, shortcutKey)}
-                    </kbd>
-                  ) : null}
-                </button>
-              ),
+              ({ kind, labelKey, descriptionKey, Icon, shortcutCommand }) => {
+                const shortcut = shortcutCommand && shortcutLabel(platform, shortcutCommand);
+                return (
+                  <button
+                    aria-keyshortcuts={
+                      shortcutCommand ? shortcutAriaKeys(platform, shortcutCommand) : undefined
+                    }
+                    aria-label={t(labelKey)}
+                    className="workbench__choice"
+                    key={kind}
+                    onClick={() => onOpenTool({ kind })}
+                    type="button"
+                  >
+                    <span className="workbench__choice-icon">
+                      <Icon />
+                    </span>
+                    <span className="workbench__choice-copy">
+                      <strong>{t(labelKey)}</strong>
+                      <span>{t(descriptionKey)}</span>
+                    </span>
+                    {shortcut ? <kbd className="workbench__choice-shortcut">{shortcut}</kbd> : null}
+                  </button>
+                );
+              },
             )}
             <h3 className="workbench__extension-heading">{t("workbench.extensions.heading")}</h3>
             {extensionViewsLoading ? (

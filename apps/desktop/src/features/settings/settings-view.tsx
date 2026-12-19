@@ -1,6 +1,7 @@
 import type { PackageFolder } from "../packages/package-install-dialog";
 import { PackagesPage } from "../packages/packages-page";
 import type { AppearanceState } from "../../../contracts/appearance";
+import type { ShortcutBindings } from "../../../contracts/shortcuts";
 import type { ReactNode } from "react";
 import type {
   RuntimeSettingsSnapshot,
@@ -29,6 +30,7 @@ import { SettingsNetworkSection } from "./settings-network-section";
 import { SettingsApplicationSection } from "./settings-application-section";
 import { SettingsActivitySection } from "./settings-activity-section";
 import { SettingsVaultSection } from "./settings-vault-section";
+import { SettingsSshSection } from "./settings-ssh-section";
 
 export type { SettingsSection } from "./settings-sections";
 
@@ -48,6 +50,8 @@ interface SettingsViewProps {
   readonly themeMode: "system" | "light" | "dark";
   readonly themePresetId: ThemePresetId;
   readonly appearance: AppearanceState;
+  readonly shortcuts: ShortcutBindings;
+  readonly onSetShortcuts: (shortcuts: ShortcutBindings) => Promise<unknown>;
   /** The folders a package can be turned on in. */
   readonly folders: readonly PackageFolder[];
   readonly onSetAppearance: (appearance: AppearanceState) => void;
@@ -90,6 +94,8 @@ export function SettingsView({
   themeMode,
   themePresetId,
   appearance,
+  shortcuts,
+  onSetShortcuts,
   folders,
   onSetAppearance,
   enableTransparency,
@@ -179,7 +185,13 @@ export function SettingsView({
             />
           ) : null}
 
-          {section === "shortcuts" ? <SettingsShortcutsSection platform={platform} /> : null}
+          {section === "shortcuts" ? (
+            <SettingsShortcutsSection
+              platform={platform}
+              shortcuts={shortcuts}
+              onSetShortcuts={onSetShortcuts}
+            />
+          ) : null}
 
           {section === "application" ? <SettingsApplicationSection runtime={runtime} /> : null}
 
@@ -188,6 +200,8 @@ export function SettingsView({
           {section === "packages" ? <PackagesPage folders={folders} /> : null}
 
           {section === "vault" ? <SettingsVaultSection /> : null}
+
+          {section === "ssh" ? <SettingsSshSection /> : null}
 
           {section === "activity" ? <SettingsActivitySection /> : null}
 

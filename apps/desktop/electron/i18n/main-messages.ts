@@ -203,6 +203,19 @@ const en = {
   "ssh.missing": "The ssh program is missing on this computer.",
   "ssh.folder": "This folder does not exist or cannot be read on {host}.",
   "ssh.failed": "{host} answered with an error: {detail}",
+  "sshConfig.badAlias":
+    "A host name takes letters, digits, dots, dashes and underscores, without spaces.",
+  "sshConfig.badOption": "Invalid SSH option: “{key}”.",
+  "sshConfig.protectedOption":
+    "The {key} option runs a program or changes which files ssh reads: edit it yourself in the file.",
+  "sshConfig.badValue": "Invalid value for {key}.",
+  "sshConfig.gone": "The host {alias} is no longer in the configuration.",
+  "sshConfig.outside": "This file is outside the ~/.ssh folder.",
+  "sshConfig.taken": "A host named {alias} already exists.",
+  "sshConfig.badKeyName": "A key name takes letters, digits, dots, dashes and underscores.",
+  "sshConfig.keyExists": "A key named {name} already exists.",
+  "sshConfig.blocked": "The network policy blocks {host}: {reason}",
+  "sshConfig.noHost": "No address is set for {alias}.",
   "office.choose": "Choose your office suite's program (soffice)",
   "officeEditor.choose": "Open a document",
   "context.export": "Export the context",
@@ -238,7 +251,8 @@ const en = {
     "Jarvis's own files (vault, configuration, log) are out of the agent's reach.",
   "approval.reason.laterCommand": "The command touches a file that will run later.",
   "approval.reason.ownFile": "The command runs a file the agent created in this discussion.",
-  "approval.reason.outsideHome": "Jarvis only writes in the user's home folder.",
+  "approval.reason.outsideHome":
+    "Jarvis only writes in the home folder, the discussion's folder and the folders opened for writing (Settings › Application), with their subfolders.",
   "approval.reason.laterFile": "This file will run later (hook, CI, agent configuration).",
   "approval.reason.scheduled": "A scheduled task will act later, without you.",
   "approval.reason.hostCommand": "This command runs on your computer itself, outside the sandbox.",
@@ -466,6 +480,20 @@ const fr: Record<MainMessageKey, string> = {
   "ssh.missing": "Le programme ssh est absent de ce poste.",
   "ssh.folder": "Ce dossier n'existe pas ou n'est pas lisible sur {host}.",
   "ssh.failed": "{host} a répondu par une erreur : {detail}",
+  "sshConfig.badAlias":
+    "Le nom de l'hôte accepte lettres, chiffres, points, tirets et soulignés, sans espace.",
+  "sshConfig.badOption": "Option SSH invalide : « {key} ».",
+  "sshConfig.protectedOption":
+    "L'option {key} lance un programme ou change les fichiers lus par ssh : modifiez-la vous-même dans le fichier.",
+  "sshConfig.badValue": "Valeur invalide pour {key}.",
+  "sshConfig.gone": "L'hôte {alias} n'est plus dans la configuration.",
+  "sshConfig.outside": "Ce fichier est hors du dossier ~/.ssh.",
+  "sshConfig.taken": "Un hôte nommé {alias} existe déjà.",
+  "sshConfig.badKeyName":
+    "Le nom de la clé accepte lettres, chiffres, points, tirets et soulignés.",
+  "sshConfig.keyExists": "Une clé nommée {name} existe déjà.",
+  "sshConfig.blocked": "La politique réseau bloque {host} : {reason}",
+  "sshConfig.noHost": "Aucune adresse n'est définie pour {alias}.",
   "office.choose": "Choisissez le programme de votre suite bureautique (soffice)",
   "officeEditor.choose": "Ouvrir un document",
   "context.export": "Exporter le contexte",
@@ -502,7 +530,8 @@ const fr: Record<MainMessageKey, string> = {
   "approval.reason.laterCommand": "La commande touche un fichier qui s'exécutera plus tard.",
   "approval.reason.ownFile":
     "La commande exécute un fichier créé par l'agent dans cette discussion.",
-  "approval.reason.outsideHome": "Jarvis n'écrit que dans le dossier personnel de l'utilisateur.",
+  "approval.reason.outsideHome":
+    "Jarvis n'écrit que dans le dossier personnel, le dossier de la discussion et les dossiers ouverts en écriture (Réglages › Application), sous-dossiers compris.",
   "approval.reason.laterFile":
     "Ce fichier s'exécutera plus tard (hook, CI, configuration d'agent).",
   "approval.reason.scheduled": "Une tâche planifiée agira plus tard, sans vous.",

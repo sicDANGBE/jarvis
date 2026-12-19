@@ -25,10 +25,26 @@ test("every preset keeps text readable in both variants", () => {
       const ratio = (a: `--${string}`, b: `--${string}`): number =>
         contrastRatio(tokens[a]!, tokens[b]!);
       const label = `${preset.id} ${variant}`;
-      for (const background of ["--main", "--sidebar"] as const) {
-        expect(ratio("--text", background), label).toBeGreaterThanOrEqual(4.5);
-        expect(ratio("--muted", background), label).toBeGreaterThanOrEqual(4.5);
-        expect(ratio("--muted-subtle", background), label).toBeGreaterThanOrEqual(3);
+      // WCAG 2.2 AA (issue #85): 4.5:1 for text on every surface it sits on, 3:1 for icons.
+      for (const background of [
+        "--window",
+        "--sidebar",
+        "--main",
+        "--surface",
+        "--surface-muted",
+      ] as const) {
+        for (const grey of [
+          "--text",
+          "--muted-strong",
+          "--muted",
+          "--muted-soft",
+          "--muted-subtle",
+        ] as const) {
+          expect(
+            ratio(grey, background),
+            `${label} ${grey} on ${background}`,
+          ).toBeGreaterThanOrEqual(4.5);
+        }
         expect(ratio("--muted-icon", background), label).toBeGreaterThanOrEqual(3);
       }
       expect(ratio("--accent", "--surface"), label).toBeGreaterThanOrEqual(3);

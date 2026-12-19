@@ -149,6 +149,12 @@ export interface FloorContext {
   readonly temp?: string;
   /** Faux : l'agence interdit les commandes hors du bac à sable (issue #79). */
   readonly hostCommands?: boolean;
+  /**
+   * Dossiers ouverts en écriture par l'utilisateur (Réglages › Application). Avec le dossier de
+   * travail, le dossier personnel et le dossier temporaire, chacun s'ouvre avec tous ses
+   * sous-dossiers, jamais ses parents.
+   */
+  readonly writableFolders?: readonly string[];
 }
 
 export type FloorVerdict =
@@ -250,7 +256,13 @@ export function floorVerdict(
           reason: mainT("approval.reason.jarvisFiles"),
         };
       }
-      if (!within(absolute, home) && !within(absolute, temp)) {
+      const writable = [
+        home,
+        temp,
+        context.cwd,
+        ...(context.writableFolders ?? []).map((folder) => folder.replace(/^~(?=\/|$)/, home)),
+      ];
+      if (!writable.some((root) => isAbsolute(root) && within(absolute, root))) {
         return {
           kind: "deny",
           reason: mainT("approval.reason.outsideHome"),

@@ -26,6 +26,12 @@ const technicalCopy = new Set([
   "OpenAI Chat Completions",
   "OpenAI Responses",
   "Anthropic Messages",
+  // Settings › SSH: example host, key and option names.
+  "serveur-projet",
+  "~/.ssh/id_ed25519",
+  "alice@bastion.agence.lan",
+  "ServerAliveInterval",
+  "id_ed25519_projet",
   // Configuration form (Settings › Application): example addresses and identifiers.
   "https://llm.agence.fr/v1",
   "agence",

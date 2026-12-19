@@ -181,7 +181,11 @@ function TimelineMessage({
   if (item.role === "user") {
     const body = annotated ? annotated.body : (crossProject?.body ?? item.text);
     return (
-      <article className="timeline-item timeline-item--user" ref={articleRef}>
+      <article
+        aria-label={t("conversation.a11y.userMessage")}
+        className="timeline-item timeline-item--user"
+        ref={articleRef}
+      >
         <div className="timeline-item__user-stack">
           {scheduledOrigin ? (
             <div className="timeline-item__scheduled-origin" data-testid="sent-by-scheduled-task">
@@ -232,7 +236,14 @@ function TimelineMessage({
 
   if (item.role === "branchSummary" || item.role === "compactionSummary") {
     return (
-      <article className="timeline-item timeline-item--summary-card">
+      <article
+        aria-label={
+          item.role === "branchSummary"
+            ? t("conversation.message.branchSummary")
+            : t("conversation.message.compactionSummary")
+        }
+        className="timeline-item timeline-item--summary-card"
+      >
         <div className="timeline-item__summary-eyebrow">
           {item.role === "branchSummary"
             ? t("conversation.message.branchSummary")
@@ -247,7 +258,11 @@ function TimelineMessage({
   // shifts by the row's height when a run starts or ends.
   const forkable = sourceMessageIndex !== undefined;
   return (
-    <article className="timeline-item timeline-item--assistant" ref={articleRef}>
+    <article
+      aria-label={t("conversation.a11y.assistantMessage")}
+      className="timeline-item timeline-item--assistant"
+      ref={articleRef}
+    >
       {item.thinking ? (
         <details className="timeline-thinking" style={{ marginBottom: 12 }}>
           <summary style={{ cursor: "pointer", opacity: 0.75 }}>

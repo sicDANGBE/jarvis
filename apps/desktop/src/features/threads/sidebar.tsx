@@ -1890,7 +1890,9 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
                     <span>
                       {archived ? t("threads.action.restore") : t("threads.action.archive")}
                     </span>
-                    {archived ? null : <kbd>{archiveThreadShortcut(threadMenu.platform)}</kbd>}
+                    {archived || !archiveThreadShortcut(threadMenu.platform) ? null : (
+                      <kbd>{archiveThreadShortcut(threadMenu.platform)}</kbd>
+                    )}
                   </span>
                 ) : null}
               </span>

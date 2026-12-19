@@ -21,6 +21,9 @@ export function WindowFrame({
   }
   return (
     <div className="window-frame">
+      <div className="window-frame__content">{children}</div>
+      {/* After the content: Electron adds and subtracts drag regions in document order, so the
+          bars below, which move the window, would otherwise swallow the buttons' clicks. */}
       <div className="window-titlebar" data-testid="window-titlebar">
         <div
           className="window-titlebar__controls"
@@ -69,7 +72,6 @@ export function WindowFrame({
           </button>
         </div>
       </div>
-      <div className="window-frame__content">{children}</div>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import {
   SkillIcon,
   SlidersIcon,
   SunIcon,
+  TerminalIcon,
 } from "../../ui/icons";
 
 export interface SettingsSectionDefinition {
@@ -88,6 +89,15 @@ export const SETTINGS_SECTIONS = [
     icon: <GlobeIcon />,
     keywords: ["internet", "network", "réseau", "proxy", "hosts", "sites", "intranet"],
     descriptionKey: "settings.section.network.description",
+    needsWorkspace: false,
+  },
+  {
+    id: "ssh",
+    titleKey: "settings.nav.ssh",
+    groupKey: "settings.group.app",
+    icon: <TerminalIcon />,
+    keywords: ["ssh", "config", "hosts", "hôtes", "serveur", "server", "keys", "clés", "proxyjump"],
+    descriptionKey: "settings.section.ssh.description",
     needsWorkspace: false,
   },
   {

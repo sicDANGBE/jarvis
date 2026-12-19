@@ -226,7 +226,9 @@ export function ExtensionDialog({
         className="extension-dialog"
         data-testid="extension-dialog"
         ref={dialogRef}
-        role="dialog"
+        // A question that holds the agent up (an approval request, a confirmation) is read
+        // out at once by screen readers (issue #85).
+        role={dialog.kind === "confirm" || dialog.kind === "select" ? "alertdialog" : "dialog"}
         onKeyDown={handleKeyDown}
       >
         <div className="extension-dialog__title" id={titleId}>

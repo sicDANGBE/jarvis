@@ -114,6 +114,7 @@ import { useComposerDraftSync } from "../features/conversation/hooks/use-compose
 import { useSessionComposer } from "../features/conversation/hooks/use-session-composer";
 import { useTranscriptAnnotations } from "../features/conversation/annotations/use-transcript-annotations";
 import { SidebarDrawerBackdrop, useNarrowSidebarDrawer } from "../features/threads/sidebar-drawer";
+import { setCurrentShortcuts } from "../ui/shortcut-labels";
 
 export default function App() {
   const { t } = useTranslation();
@@ -745,6 +746,8 @@ export default function App() {
         })
       : undefined;
   const selectedRootWorkspaceId = selectedWorkspace?.rootWorkspaceId ?? selectedWorkspace?.id;
+  // Menus and hints read the user's shortcuts while this render runs (issue #85).
+  setCurrentShortcuts(snapshot?.shortcuts);
   const commands = useDesktopCommands({
     api,
     snapshot,
@@ -985,6 +988,8 @@ export default function App() {
   if (secondarySurfaceView) {
     return (
       <>
+        {/* Network attempts are announced on every screen, settings included. */}
+        <NetworkNotices />
         <SecondarySurfaces
           api={api}
           snapshot={snapshot}

@@ -158,7 +158,7 @@ test("renders extension dialogs in the Electron surface and routes responses bac
     await composer.fill("/dialog-confirm ");
     await composer.press("Enter");
     const dialog = window.getByTestId("extension-dialog");
-    await expect(window.getByRole("dialog", { name: "Confirm change?" })).toBeVisible();
+    await expect(window.getByRole("alertdialog", { name: "Confirm change?" })).toBeVisible();
     await expect(dialog).toContainText("Confirm change?");
     await expect(dialog).toContainText("Approve this change.");
     await expect(dialog.getByTestId("extension-dialog-cancel")).toBeFocused();
@@ -173,7 +173,7 @@ test("renders extension dialogs in the Electron surface and routes responses bac
     await composer.fill("/dialog-confirm-timeout ");
     await expect(composer).toHaveValue("/dialog-confirm-timeout ");
     await composer.press("Enter");
-    await expect(window.getByRole("dialog", { name: "Timeout confirm?" })).toBeVisible();
+    await expect(window.getByRole("alertdialog", { name: "Timeout confirm?" })).toBeVisible();
     await expect(dialog).toContainText("This should close itself.");
     await expect(dialog).toHaveCount(0, { timeout: 8_000 });
     await expect(window.getByTestId("extension-notices")).toContainText("Timeout rejected");

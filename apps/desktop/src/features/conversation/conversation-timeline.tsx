@@ -21,6 +21,7 @@ import { useAnnotationSelection } from "./annotations/annotation-selection";
 import type { TranscriptAnnotations } from "./annotations/use-transcript-annotations";
 import { ThreadSearchBar } from "./thread-search";
 import type { RunExtensionAction } from "./extension-card";
+import { ConversationAnnouncer } from "./conversation-announcer";
 import { NavigationRail } from "./navigation-rail";
 import { TimelineItem } from "./timeline-item";
 import { sameRowContent, type TimelineRow } from "./timeline-layout";
@@ -152,9 +153,11 @@ export function ConversationTimeline({
             />
           ) : null}
           <div
+            aria-label={t("conversation.a11y.transcript")}
             className="timeline-pane timeline-pane--thread"
             data-testid="timeline-pane"
             ref={viewport.attachPane}
+            role="region"
             tabIndex={0}
           >
             {transcriptFailed ? (
@@ -233,6 +236,7 @@ export function ConversationTimeline({
           ) : null}
         </div>
         {annotationSelection.layer}
+        <ConversationAnnouncer transcript={transcript} running={running} />
       </div>
     </ExtensionToolLabelsContext.Provider>
   );

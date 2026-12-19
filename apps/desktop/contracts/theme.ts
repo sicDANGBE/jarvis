@@ -243,15 +243,16 @@ export function deriveThemeTokens(
   const pick = (lightValue: number, darkValue: number): number => (light ? lightValue : darkValue);
   // Text greys are the ink faded toward the surface; lines and fills are the
   // surface tinted toward the ink. Dark "under" surfaces sink toward black.
-  // Low-contrast palettes (Catppuccin Latte, Tokyo Day) fade less, so every
-  // grey keeps `minContrast` against the sidebar, the darkest place text sits.
+  // A grey fades less where it must, so it keeps `minContrast` on every surface
+  // text sits on (WCAG 2.2 AA asks 4.5:1 for text, issue #85).
   const fade = (lightAmount: number, darkAmount: number, minContrast: number): string =>
     fadeWithContrast(
       ink,
       s,
       pick(lightAmount, darkAmount) * (options.highContrast ? 0.5 : 1),
       minContrast,
-      sidebar,
+      // The last one stands for a selected or hovered row.
+      [window, sidebar, main, elevated, surfaceMuted, tint(0.1, 0.1)],
     );
   const tint = (lightAmount: number, darkAmount: number): string =>
     mix(s, ink, pick(lightAmount, darkAmount));
@@ -265,7 +266,7 @@ export function deriveThemeTokens(
   const lineStrong = options.highContrast ? tint(0.75, 0.75) : tint(0.19, 0.21);
   const text = fade(0.1, 0.13, 7);
   const muted = fade(0.35, 0.37, 4.5);
-  const mutedSoft = fade(0.41, 0.42, 4);
+  const mutedSoft = fade(0.41, 0.42, 4.5);
   const accentInk = readableOn(accent);
   const primary = options.accentButtons ? accent : ink;
   const primaryHover = options.accentButtons ? mix(accent, ink, 0.14) : text;
@@ -300,7 +301,8 @@ export function deriveThemeTokens(
     "--muted": muted,
     "--muted-strong": fade(0.24, 0.26, 5.5),
     "--muted-soft": mutedSoft,
-    "--muted-subtle": fade(0.48, 0.56, 3),
+    // Group titles, counts and times are text too.
+    "--muted-subtle": fade(0.48, 0.56, 4.5),
     "--muted-icon": fade(0.38, 0.42, 3.5),
     "--muted-path": mutedSoft,
     "--muted-settings": muted,
@@ -460,10 +462,12 @@ function fadeWithContrast(
   surface: string,
   amount: number,
   minContrast: number,
-  against: string,
+  against: readonly string[],
 ): string {
+  const lowest = (color: string): number =>
+    Math.min(...against.map((background) => contrastRatio(color, background)));
   let fitted = amount;
-  while (fitted > 0 && contrastRatio(mix(ink, surface, fitted), against) < minContrast) {
+  while (fitted > 0 && lowest(mix(ink, surface, fitted)) < minContrast) {
     fitted = Math.max(0, fitted - 0.01);
   }
   return mix(ink, surface, fitted);

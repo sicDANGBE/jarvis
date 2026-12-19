@@ -1,7 +1,9 @@
 import type { PackagePreview, PackageSource, PackagesState } from "../contracts/packages";
 import type { BuiltinPackageId } from "../contracts/features";
 import type { AppearanceState } from "../contracts/appearance";
+import type { ShortcutBindings } from "../contracts/shortcuts";
 import type { VaultState } from "../contracts/vault";
+import type { SshConfigOption, SshConfigState, SshTestResult } from "../contracts/ssh";
 import type {
   AppConfigCheck,
   AppConfigState,
@@ -460,6 +462,17 @@ contextBridge.exposeInMainWorld("piApp", {
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   addWorkspacePath: (workspacePath: string) =>
     ipcRenderer.invoke(desktopIpc.addWorkspacePath, workspacePath) as Promise<DesktopAppState>,
+  getSshConfig: () => ipcRenderer.invoke(desktopIpc.getSshConfig) as Promise<SshConfigState>,
+  saveSshHost: (host) =>
+    ipcRenderer.invoke(desktopIpc.saveSshHost, host) as Promise<SshConfigState>,
+  deleteSshHost: (alias) =>
+    ipcRenderer.invoke(desktopIpc.deleteSshHost, alias) as Promise<SshConfigState>,
+  sshEffectiveOptions: (alias) =>
+    ipcRenderer.invoke(desktopIpc.sshEffectiveOptions, alias) as Promise<SshConfigOption[]>,
+  testSshHost: (alias) =>
+    ipcRenderer.invoke(desktopIpc.testSshHost, alias) as Promise<SshTestResult>,
+  generateSshKey: (name) =>
+    ipcRenderer.invoke(desktopIpc.generateSshKey, name) as Promise<SshConfigState>,
   listSshHosts: () => ipcRenderer.invoke(desktopIpc.listSshHosts) as Promise<string[]>,
   browseSshDirectory: (host: string, path: string) =>
     ipcRenderer.invoke(desktopIpc.browseSshDirectory, [host, path]) as Promise<
@@ -713,6 +726,8 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.setThemePresetId, presetId) as Promise<DesktopAppState>,
   setAppearance: (appearance: AppearanceState) =>
     ipcRenderer.invoke(desktopIpc.setAppearance, appearance) as Promise<DesktopAppState>,
+  setShortcuts: (shortcuts: ShortcutBindings) =>
+    ipcRenderer.invoke(desktopIpc.setShortcuts, shortcuts) as Promise<DesktopAppState>,
   ensureTerminalPanel: (
     workspaceId: string,
     terminalScopeId: string,
@@ -765,6 +780,10 @@ contextBridge.exposeInMainWorld("piApp", {
   },
   setSidePanelFocused: (focused: boolean) => {
     ipcRenderer.send(desktopIpc.sidePanelSetFocused, focused);
+    return Promise.resolve();
+  },
+  setShortcutCapture: (active: boolean) => {
+    ipcRenderer.send(desktopIpc.shortcutCapture, active);
     return Promise.resolve();
   },
   onTerminalData: (listener: (event: TerminalDataEvent) => void) =>

@@ -1,5 +1,6 @@
 import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
 import { toAppearanceState, type AppearanceState } from "../../contracts/appearance";
+import { toShortcutBindings, type ShortcutBindings } from "../../contracts/shortcuts";
 import type {
   AppView,
   ExtensionCommandCompatibilityRecord,
@@ -65,6 +66,7 @@ export interface PersistedUiState {
   readonly themeMode?: ThemeMode;
   readonly themePresetId?: ThemePresetId;
   readonly appearance?: AppearanceState;
+  readonly shortcuts?: ShortcutBindings;
   readonly disabledPackages?: readonly BuiltinPackageId[];
   readonly orchestrationChildren?: readonly OrchestrationChildThread[];
 }
@@ -149,6 +151,8 @@ export function decodePersistedUiState(parsed: unknown): LegacyPersistedUiState 
     themePresetId: toThemePresetId(candidate.themePresetId),
     appearance:
       candidate.appearance === undefined ? undefined : toAppearanceState(candidate.appearance),
+    shortcuts:
+      candidate.shortcuts === undefined ? undefined : toShortcutBindings(candidate.shortcuts),
     disabledPackages: Array.isArray(candidate.disabledPackages)
       ? candidate.disabledPackages.filter(isBuiltinPackageId)
       : undefined,
@@ -248,6 +252,7 @@ function validateUiState(value: unknown): Record<string, unknown> {
       "themeMode",
       "themePresetId",
       "appearance",
+      "shortcuts",
       "disabledPackages",
       "orchestrationChildren",
       "composerAttachmentsBySession",
@@ -307,6 +312,7 @@ function validateUiState(value: unknown): Record<string, unknown> {
   optional(root, "themeMode", isThemeMode);
   optional(root, "themePresetId", isThemePresetId);
   optional(root, "appearance", (v) => objectRecord(v) !== undefined);
+  optional(root, "shortcuts", (v) => objectRecord(v) !== undefined);
   optional(root, "modelSettingsScopeMode", (v) => v === "per-repo" || v === "app-global");
   if (root.notificationPreferences !== undefined) {
     const preferences =

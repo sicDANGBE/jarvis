@@ -121,6 +121,9 @@ export function useDesktopCommands(input: DesktopCommandsInput) {
     activeView: snapshot?.activeView,
     sidebarCollapsed: snapshot?.sidebarCollapsed ?? false,
   };
+  // The user's own shortcuts (issue #85), read by listeners bound once.
+  const shortcutsRef = useRef(snapshot?.shortcuts);
+  shortcutsRef.current = snapshot?.shortcuts;
   const threadSearchGate = useRef(createChordToggleGate());
   const reviewToggleGate = useRef(createChordToggleGate(REVIEW_TOGGLE_DEDUPE_MS));
   // IPC and the renderer can both deliver one chord. Collapse only that pair so
@@ -303,13 +306,16 @@ export function useDesktopCommands(input: DesktopCommandsInput) {
       return;
     }
     if (isEventInsideTerminal(event)) {
-      const command = getDesktopCommandFromShortcut({
-        modifier: event.metaKey || event.ctrlKey,
-        alt: event.altKey,
-        shift: event.shiftKey,
-        key: event.key,
-        code: event.code,
-      });
+      const command = getDesktopCommandFromShortcut(
+        {
+          modifier: event.metaKey || event.ctrlKey,
+          alt: event.altKey,
+          shift: event.shiftKey,
+          key: event.key,
+          code: event.code,
+        },
+        shortcutsRef.current,
+      );
       if (
         command === desktopCommands.toggleTerminal ||
         command === desktopCommands.toggleSidePanel
@@ -343,13 +349,16 @@ export function useDesktopCommands(input: DesktopCommandsInput) {
       toggleThreadSearchRef.current();
       return;
     }
-    const command = getDesktopCommandFromShortcut({
-      modifier: event.metaKey || event.ctrlKey,
-      alt: event.altKey,
-      shift: event.shiftKey,
-      key: event.key,
-      code: event.code,
-    });
+    const command = getDesktopCommandFromShortcut(
+      {
+        modifier: event.metaKey || event.ctrlKey,
+        alt: event.altKey,
+        shift: event.shiftKey,
+        key: event.key,
+        code: event.code,
+      },
+      shortcutsRef.current,
+    );
     // macOS Control+N moves the caret down a line in text fields.
     if (
       command === desktopCommands.openNewThread &&
@@ -399,12 +408,15 @@ export function useDesktopCommands(input: DesktopCommandsInput) {
         toggleThreadSearchRef.current();
         continue;
       }
-      const command = getDesktopCommandFromShortcut({
-        modifier: true,
-        shift: false,
-        key: chord.key,
-        code: chord.code,
-      });
+      const command = getDesktopCommandFromShortcut(
+        {
+          modifier: true,
+          shift: false,
+          key: chord.key,
+          code: chord.code,
+        },
+        shortcutsRef.current,
+      );
       if (command) dispatch(command, "renderer");
     }
     window.addEventListener("keydown", handleKeyDown);
