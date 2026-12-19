@@ -17,6 +17,7 @@ import type {
 
 import type { AssistantDefinition } from "../../contracts/assistants";
 import type { MainMessageKey } from "../i18n/main-messages";
+import type { RecognitionMode } from "./managed-settings";
 import { assistantInstructions, findAssistant, frenchText } from "./assistants";
 
 export const ASSISTANT_ENTRY = "jarvis-assistant";
@@ -34,7 +35,12 @@ export interface AssistantsExtensionDeps {
   readonly t: (key: MainMessageKey, params?: Record<string, string | number>) => string;
   /** Nom affiché dans la langue de l'interface. */
   readonly displayName: (assistant: AssistantDefinition) => string;
+  /** Reconnaissance d'un assistant (A2) : le proposer, le lui confier, ou jamais. */
+  readonly recognition: (assistantId: string) => RecognitionMode;
+  /** Changement demandé par l'utilisateur ou accepté par lui : noté au journal. */
   readonly onChanged?: (sessionId: string, assistant: AssistantDefinition | undefined) => void;
+  /** Assistant actif de la session, à chaque relecture (sélecteur du champ de saisie). */
+  readonly onActive?: (sessionId: string, assistantId: string | undefined) => void;
 }
 
 /** Identifiant de l'assistant actif sur la branche courante, ou undefined. */
@@ -54,51 +60,135 @@ export function activeAssistantId(
   return undefined;
 }
 
+/** `@serveurs reste du message` : l'assistant visé et le message qui suit. */
+export function parseAssistantMention(text: string): { name: string; rest: string } | undefined {
+  const match = /^@(\S+)(?:\s+([\s\S]*))?$/.exec(text.trim());
+  if (!match?.[1]) return undefined;
+  return { name: match[1], rest: (match[2] ?? "").trim() };
+}
+
+/**
+ * Catalogue court que le modèle voit quand aucun assistant n'est actif : identifiant, raison et
+ * trois cas d'appel au plus, environ 50 jetons par assistant (divulgation progressive).
+ */
+export function recognitionCatalog(
+  candidates: readonly AssistantDefinition[],
+  displayName: (assistant: AssistantDefinition) => string,
+): string {
+  return [
+    "# Assistants de Jarvis",
+    `Des assistants métier peuvent prendre une demande en main. Si la demande de l'utilisateur correspond clairement à l'un d'eux, appelle l'outil ${PROPOSE_TOOL} avant de commencer le travail ; sinon, réponds toi-même. Ne propose jamais un assistant pour une simple question de culture générale.`,
+    ...candidates.map((assistant) => {
+      const cases = assistant.business.whenToCall.slice(0, 3).join(" ; ");
+      return `- ${assistant.id} (${displayName(assistant)}) : ${frenchText(assistant.business.reason)} Pour : ${cases}.`;
+    }),
+  ].join("\n");
+}
+
+export const PROPOSE_TOOL = "propose_assistant";
+
 export function createAssistantsExtension(deps: AssistantsExtensionDeps): ExtensionFactory {
   return (pi) => {
     // Outils actifs avant la restriction, rendus quand l'assistant s'en va.
     let baseline: string[] | undefined;
+    // Assistants que l'utilisateur a refusés dans cette discussion : plus proposés.
+    const declined = new Set<string>();
 
     const active = (ctx: ExtensionContext): AssistantDefinition | undefined => {
       const id = activeAssistantId(ctx.sessionManager.getBranch());
       return id ? deps.assistants().find((assistant) => assistant.id === id) : undefined;
     };
 
+    const candidates = (): AssistantDefinition[] =>
+      deps
+        .assistants()
+        .filter(
+          (assistant) => deps.recognition(assistant.id) !== "never" && !declined.has(assistant.id),
+        );
+
     const applyTools = (assistant: AssistantDefinition | undefined) => {
       const allowed = assistant?.technical.tools;
       if (allowed) {
         baseline ??= pi.getActiveTools();
         pi.setActiveTools(baseline.filter((tool) => allowed.includes(tool)));
-      } else if (baseline) {
+        return;
+      }
+      if (baseline) {
         pi.setActiveTools(baseline);
         baseline = undefined;
       }
-    };
-
-    const showStatus = (ctx: ExtensionContext, assistant: AssistantDefinition | undefined) => {
-      ctx.ui.setStatus(
-        STATUS_KEY,
-        assistant ? deps.t("assistants.status", { name: deps.displayName(assistant) }) : undefined,
-      );
+      // L'outil de proposition n'est offert que sans assistant actif, et s'il y a de quoi proposer.
+      const current = pi.getActiveTools();
+      const wanted = !assistant && candidates().length > 0;
+      if (wanted && !current.includes(PROPOSE_TOOL)) pi.setActiveTools([...current, PROPOSE_TOOL]);
+      if (!wanted && current.includes(PROPOSE_TOOL)) {
+        pi.setActiveTools(current.filter((tool) => tool !== PROPOSE_TOOL));
+      }
     };
 
     const refresh = (ctx: ExtensionContext) => {
       const assistant = active(ctx);
       applyTools(assistant);
-      showStatus(ctx, assistant);
+      ctx.ui.setStatus(
+        STATUS_KEY,
+        assistant ? deps.t("assistants.status", { name: deps.displayName(assistant) }) : undefined,
+      );
+      deps.onActive?.(ctx.sessionManager.getSessionId(), assistant?.id);
       return assistant;
+    };
+
+    const activate = async (ctx: ExtensionContext, assistant: AssistantDefinition) => {
+      pi.appendEntry<AssistantEntryData>(ASSISTANT_ENTRY, {
+        id: assistant.id,
+        version: assistant.version,
+      });
+      refresh(ctx);
+      const notes = [deps.t("assistants.activated", { name: deps.displayName(assistant) })];
+      const modelNote = await applyModel(pi, ctx, assistant, deps);
+      if (modelNote) notes.push(modelNote);
+      if (assistant.technical.thinking) pi.setThinkingLevel(assistant.technical.thinking);
+      deps.onChanged?.(ctx.sessionManager.getSessionId(), assistant);
+      ctx.ui.notify(notes.join("\n"), "info");
+    };
+
+    const deactivate = (ctx: ExtensionContext) => {
+      pi.appendEntry<AssistantEntryData>(ASSISTANT_ENTRY, { id: null });
+      refresh(ctx);
+      deps.onChanged?.(ctx.sessionManager.getSessionId(), undefined);
+      ctx.ui.notify(deps.t("assistants.deactivated"), "info");
     };
 
     pi.on("session_start", (_event, ctx) => {
       baseline = undefined;
+      declined.clear();
       refresh(ctx);
+    });
+
+    // `@serveurs …` en tête de message : l'assistant prend la main, le reste part comme message.
+    pi.on("input", async (event, ctx) => {
+      const mention = parseAssistantMention(event.text);
+      const assistant = mention && findAssistant(deps.assistants(), mention.name);
+      if (!mention || !assistant) return { action: "continue" };
+      if (active(ctx)?.id !== assistant.id) await activate(ctx, assistant);
+      if (!mention.rest) return { action: "handled" };
+      return {
+        action: "transform",
+        text: mention.rest,
+        ...(event.images ? { images: event.images } : {}),
+      };
     });
 
     pi.on("before_agent_start", (event, ctx) => {
       // Relu à chaque tour : une fiche modifiée s'applique au message suivant.
       const assistant = refresh(ctx);
-      if (!assistant) return undefined;
-      return { systemPrompt: `${event.systemPrompt}\n\n${assistantInstructions(assistant)}` };
+      if (assistant) {
+        return { systemPrompt: `${event.systemPrompt}\n\n${assistantInstructions(assistant)}` };
+      }
+      const offered = candidates();
+      if (offered.length === 0) return undefined;
+      return {
+        systemPrompt: `${event.systemPrompt}\n\n${recognitionCatalog(offered, deps.displayName)}`,
+      };
     });
 
     pi.on("tool_call", (event, ctx) => {
@@ -108,6 +198,64 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
         block: true,
         reason: deps.t("assistants.toolRefused", { tool: event.toolName }),
       };
+    });
+
+    pi.registerTool({
+      name: PROPOSE_TOOL,
+      label: deps.t("tool.label.proposeAssistant"),
+      description:
+        "Hand the user's request to one of Jarvis's business assistants listed in the system prompt. Depending on the user's setting, the user is asked first or the assistant takes over directly. On success, continue the request following the instructions returned.",
+      promptSnippet: `${PROPOSE_TOOL}: hand a request to the matching business assistant.`,
+      parameters: {
+        type: "object",
+        properties: {
+          assistant: { type: "string", description: "The assistant's id, from the catalog." },
+          reason: {
+            type: "string",
+            description: "One short sentence, for the user, saying why this assistant fits.",
+          },
+        },
+        required: ["assistant", "reason"],
+      },
+      async execute(_id, params, _signal, _onUpdate, ctx) {
+        const raw = (typeof params === "object" && params !== null ? params : {}) as Record<
+          string,
+          unknown
+        >;
+        const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] });
+        const assistant = candidates().find((candidate) => candidate.id === raw.assistant);
+        if (!assistant || active(ctx)) {
+          return {
+            ...text("No such assistant can be proposed now: answer yourself."),
+            details: {},
+          };
+        }
+        const name = deps.displayName(assistant);
+        if (deps.recognition(assistant.id) === "propose") {
+          const reason = typeof raw.reason === "string" ? raw.reason.slice(0, 300) : "";
+          const accepted = await ctx.ui.confirm(
+            deps.t("assistants.propose.title", { name }),
+            [reason, deps.t("assistants.propose.detail")].filter(Boolean).join("\n\n"),
+          );
+          if (!accepted) {
+            declined.add(assistant.id);
+            applyTools(undefined);
+            return {
+              ...text(
+                "The user prefers that you answer yourself. Continue as Jarvis and do not propose this assistant again in this conversation.",
+              ),
+              details: { accepted: false },
+            };
+          }
+        }
+        await activate(ctx, assistant);
+        return {
+          ...text(
+            `The assistant ${name} is now active. Continue the user's request as this assistant, following these instructions:\n\n${assistantInstructions(assistant)}`,
+          ),
+          details: { accepted: true, assistant: assistant.id },
+        };
+      },
     });
 
     pi.registerCommand("assistant", {
@@ -144,10 +292,7 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
           return;
         }
         if (OFF.has(query.toLowerCase())) {
-          pi.appendEntry<AssistantEntryData>(ASSISTANT_ENTRY, { id: null });
-          refresh(ctx);
-          deps.onChanged?.(ctx.sessionManager.getSessionId(), undefined);
-          ctx.ui.notify(deps.t("assistants.deactivated"), "info");
+          if (active(ctx)) deactivate(ctx);
           return;
         }
         const assistant = findAssistant(assistants, query);
@@ -155,17 +300,7 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
           ctx.ui.notify(deps.t("assistants.unknown", { name: query }), "warning");
           return;
         }
-        pi.appendEntry<AssistantEntryData>(ASSISTANT_ENTRY, {
-          id: assistant.id,
-          version: assistant.version,
-        });
-        refresh(ctx);
-        const notes = [deps.t("assistants.activated", { name: deps.displayName(assistant) })];
-        const modelNote = await applyModel(pi, ctx, assistant, deps);
-        if (modelNote) notes.push(modelNote);
-        if (assistant.technical.thinking) pi.setThinkingLevel(assistant.technical.thinking);
-        deps.onChanged?.(ctx.sessionManager.getSessionId(), assistant);
-        ctx.ui.notify(notes.join("\n"), "info");
+        await activate(ctx, assistant);
       },
     });
   };

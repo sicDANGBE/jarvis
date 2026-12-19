@@ -197,10 +197,30 @@ l'assistant, `/assistant off` rend la main à Jarvis. Tant qu'il est actif :
 - le choix est enregistré dans la discussion : il suit la branche, survit à la réouverture et à la
   compaction, et chaque changement est noté dans le journal d'activité.
 
+**Activation (issue #93).** Trois façons d'appeler un assistant :
+
+- `@serveurs …` en tête de message : le menu `@` propose les assistants en premier ; l'assistant
+  prend la main et le reste du message lui est envoyé (sans la mention) ;
+- le **sélecteur d'assistant**, à côté du modèle sous le champ de saisie : « Jarvis » (aucun
+  assistant) ou l'un des assistants ;
+- la **reconnaissance** : sans assistant actif, le modèle voit un catalogue court (une ligne par
+  assistant : identifiant, raison, trois cas d'appel) et un outil `propose_assistant`. Selon le
+  réglage `assistants.recognition` (Réglages › Application › Assistants, verrouillable par
+  l'agence) :
+  - **Proposer** (défaut) : une fenêtre demande « Confier cette demande à l'assistant … ? » ; un
+    refus garde Jarvis, et l'assistant n'est plus proposé dans cette discussion ;
+  - **Déléguer** : l'assistant prend la main directement, la notice et le nom au-dessus du champ de
+    saisie l'indiquent ;
+  - **Jamais** : ni catalogue ni outil ; seul l'utilisateur appelle un assistant.
+
+  Le choix se règle aussi assistant par assistant (`assistants.recognitionByAssistant`,
+  `identifiant=mode`). Une fois l'assistant accepté, ses consignes et ses outils s'appliquent dès
+  l'appel suivant du même tour.
+
 Livrés avec Jarvis (`resources/assistants`) : **Serveurs**, **Documents**, **Tableurs**,
 **Développement**. Un fichier JSON déposé dans `<userData>/assistants` ajoute un assistant, ou
 remplace celui livré au même identifiant ; un fichier invalide est ignoré. Format et suite
-(activation par `@nom` et reconnaissance, atelier, missions, carnet) :
+(atelier, missions, carnet) :
 [assistants.md](assistants.md).
 
 ## Panneau latéral (atelier)

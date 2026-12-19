@@ -1,3 +1,4 @@
+import type { AssistantCatalog } from "../contracts/assistants";
 import type { PackagePreview, PackageSource, PackagesState } from "../contracts/packages";
 import type { BuiltinPackageId } from "../contracts/features";
 import type { AppearanceState } from "../contracts/appearance";
@@ -266,6 +267,8 @@ contextBridge.exposeInMainWorld("piApp", {
   getAboutInfo: () => ipcRenderer.invoke(desktopIpc.getAboutInfo) as Promise<AboutInfo>,
   takeReleaseNotice: () => ipcRenderer.invoke(desktopIpc.takeReleaseNotice) as Promise<boolean>,
   getAuditState: () => ipcRenderer.invoke(desktopIpc.getAuditState) as Promise<AuditState>,
+  getAssistants: (sessionId?: string) =>
+    ipcRenderer.invoke(desktopIpc.getAssistants, sessionId) as Promise<AssistantCatalog>,
   getApprovalMode: (target: WorkspaceSessionTarget) =>
     ipcRenderer.invoke(desktopIpc.getApprovalMode, target) as Promise<ApprovalModeState>,
   setApprovalMode: (target: WorkspaceSessionTarget, mode: ApprovalMode) =>

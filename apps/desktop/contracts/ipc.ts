@@ -1,3 +1,4 @@
+import type { AssistantCatalog } from "./assistants";
 import type { PackagePreview, PackageSource, PackagesState } from "./packages";
 import type { BuiltinPackageId } from "./features";
 import type { AppearanceState } from "./appearance";
@@ -231,6 +232,7 @@ export const desktopIpc = {
   getAboutInfo: "jarvis:get-about-info",
   takeReleaseNotice: "jarvis:take-release-notice",
   getAuditState: "jarvis:get-audit-state",
+  getAssistants: "jarvis:get-assistants",
   getApprovalMode: "jarvis:get-approval-mode",
   setApprovalMode: "jarvis:set-approval-mode",
   queryAudit: "jarvis:query-audit",
@@ -889,6 +891,8 @@ export interface PiDesktopApi {
   takeReleaseNotice(): Promise<boolean>;
   /** Journal d'audit (issue #31) : état, consultation, export d'une période. */
   getAuditState(): Promise<AuditState>;
+  /** Assistants (D25) ; avec une discussion, l'assistant qui y est actif. */
+  getAssistants(sessionId?: string): Promise<AssistantCatalog>;
   /** Mode de validation d'une discussion (issue #53). */
   getApprovalMode(target: WorkspaceSessionTarget): Promise<ApprovalModeState>;
   setApprovalMode(target: WorkspaceSessionTarget, mode: ApprovalMode): Promise<ApprovalModeState>;

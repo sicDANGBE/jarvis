@@ -34,6 +34,7 @@ import type {
   ModelOnboardingSettingsSection,
 } from "../settings/model-onboarding";
 import { ApprovalModeSelector } from "./approval-mode-selector";
+import { AssistantSelector } from "./assistant-selector";
 import { ContextMeter } from "./context-meter";
 import { ContextPanel } from "./context-panel";
 import { ModelSelector } from "./model-selector";
@@ -234,6 +235,13 @@ export function ComposerPanel({
                     emptyModelTitle={modelOnboarding.emptyModelTitle}
                     onSetModel={onSetModel}
                     onSetThinking={onSetThinking}
+                  />
+                  <AssistantSelector
+                    sessionId={selectedSession.id}
+                    disabled={selectedSession.status === "running"}
+                    {...(extensionDock?.summaryText !== undefined
+                      ? { refreshKey: extensionDock.summaryText }
+                      : {})}
                   />
                   {workspaceId ? (
                     <ApprovalModeSelector

@@ -11,8 +11,19 @@ import type { RuntimeExtensionRecord, RuntimeSnapshot } from "@jarvis/session-dr
 import { extensionSourceSummary } from "../../extensions/extension-display";
 import type { PiDesktopApi } from "../../../../contracts/ipc";
 import { nextMenuIndex } from "./use-slash-menu";
+import type { AssistantSummary } from "../../../../contracts/assistants";
+import { localizedText } from "../../../../contracts/packages";
+import { useTranslation } from "../../../i18n";
 
 export type MentionOption =
+  | {
+      readonly kind: "assistant";
+      readonly id: string;
+      readonly displayName: string;
+      readonly description: string;
+      readonly icon?: string;
+      readonly insertText: string;
+    }
   | {
       readonly kind: "extension";
       readonly id: string;
@@ -70,10 +81,12 @@ export function useMentionMenu({
   api,
   onEnableExtension,
 }: UseMentionMenuParams): MentionMenuState {
+  const { locale } = useTranslation();
   const [allFiles, setAllFiles] = useState<readonly string[]>([]);
   const [pendingEnablePaths, setPendingEnablePaths] = useState<ReadonlySet<string>>(
     () => new Set(),
   );
+  const [assistants, setAssistants] = useState<readonly AssistantSummary[]>([]);
   const [selectedIndex, setSelectedIndex] = useState(0);
   const [suppressed, setSuppressed] = useState(false);
   const composerDraftRef = useRef(composerDraft);
@@ -90,6 +103,15 @@ export function useMentionMenu({
       .then(setAllFiles)
       .catch(() => setAllFiles([]));
   }, [api, workspaceId]);
+
+  // Assistants (D25): `@serveurs` at the start of a message hands it to that assistant.
+  useEffect(() => {
+    if (!api) return;
+    void api
+      .getAssistants()
+      .then((catalog) => setAssistants(catalog.assistants))
+      .catch(() => setAssistants([]));
+  }, [api]);
 
   // Reset suppression when draft changes
   useEffect(() => {
@@ -130,6 +152,25 @@ export function useMentionMenu({
       return [];
     }
     const lowerQuery = mentionMatch.query.toLowerCase();
+    // Only at the start of the message: that is where the main process reads it.
+    const assistantOptions =
+      mentionMatch.atIndex === 0
+        ? assistants
+            .filter((assistant) =>
+              // By the start of the id or of the name: "@read" is not "Spreadsheets".
+              [assistant.id, localizedText(assistant.name, locale)].some((value) =>
+                value.toLowerCase().startsWith(lowerQuery),
+              ),
+            )
+            .map<MentionOption>((assistant) => ({
+              kind: "assistant",
+              id: `assistant:${assistant.id}`,
+              displayName: localizedText(assistant.name, locale),
+              description: localizedText(assistant.reason, locale),
+              ...(assistant.icon ? { icon: assistant.icon } : {}),
+              insertText: assistant.id,
+            }))
+        : [];
     const extensionOptions = buildExtensionMentionOptions(
       runtime?.extensions ?? [],
       lowerQuery,
@@ -144,8 +185,8 @@ export function useMentionMenu({
         insertText: filePath,
         filePath,
       }));
-    return [...extensionOptions, ...fileOptions];
-  }, [allFiles, mentionMatch, pendingEnablePaths, runtime?.extensions]);
+    return [...assistantOptions, ...extensionOptions, ...fileOptions];
+  }, [allFiles, assistants, locale, mentionMatch, pendingEnablePaths, runtime?.extensions]);
 
   const showMentionMenu = mentionOptions.length > 0;
 

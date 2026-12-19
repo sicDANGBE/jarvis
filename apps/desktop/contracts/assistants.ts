@@ -55,6 +55,8 @@ export interface AssistantSummary {
 
 export interface AssistantCatalog {
   readonly assistants: readonly AssistantSummary[];
+  /** The assistant active in the session asked about, if any. */
+  readonly activeId?: string;
   /** Files that could not be read, with why. */
   readonly errors: readonly { readonly file: string; readonly error: string }[];
 }

@@ -281,19 +281,17 @@ test("shows extensions above files in @ mentions and enables disabled extensions
     await composer.fill("@");
     const mentionMenu = window.getByTestId("mention-menu");
     await expect(mentionMenu).toBeVisible();
+    // Assistants (issue #93) come first, then extensions and files.
     await expect(mentionMenu.locator(".mention-menu__section-title")).toHaveText([
+      "Assistants",
       "Extensions",
       "Files",
     ]);
-    await expect(mentionMenu.locator(".mention-menu__section").first()).toContainText(
-      "demo-extension",
-    );
-    await expect(mentionMenu.locator(".mention-menu__section").first()).toContainText("Disabled");
+    const extensionSection = mentionMenu.locator(".mention-menu__section").nth(1);
+    await expect(extensionSection).toContainText("demo-extension");
+    await expect(extensionSection).toContainText("Disabled");
     await expect(
-      mentionMenu
-        .locator(".mention-menu__section")
-        .first()
-        .getByRole("button", { name: /Enable demo-extension/ }),
+      extensionSection.getByRole("button", { name: /Enable demo-extension/ }),
     ).toBeVisible();
 
     await composer.fill("@demo");

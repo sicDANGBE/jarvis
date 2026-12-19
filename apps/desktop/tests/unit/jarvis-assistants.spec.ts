@@ -10,7 +10,14 @@ import {
   findAssistant,
   parseAssistant,
 } from "../../electron/jarvis/assistants";
-import { activeAssistantId, ASSISTANT_ENTRY } from "../../electron/jarvis/assistants-extension";
+import {
+  activeAssistantId,
+  ASSISTANT_ENTRY,
+  parseAssistantMention,
+  PROPOSE_TOOL,
+  recognitionCatalog,
+} from "../../electron/jarvis/assistants-extension";
+import { isValidSettingValue, recognitionFor } from "../../electron/jarvis/managed-settings";
 
 const BUILTIN_DIR = join(__dirname, "..", "..", "resources", "assistants");
 
@@ -118,5 +125,45 @@ test.describe("assistants (D25, #92)", () => {
     expect(activeAssistantId([entry("serveurs"), { type: "message" }])).toBe("serveurs");
     expect(activeAssistantId([entry("serveurs"), entry("documents")])).toBe("documents");
     expect(activeAssistantId([entry("serveurs"), entry(null)])).toBeUndefined();
+  });
+
+  test("activation (#93) : mention @nom en tête de message", () => {
+    expect(parseAssistantMention("@serveurs vérifie le disque")).toEqual({
+      name: "serveurs",
+      rest: "vérifie le disque",
+    });
+    expect(parseAssistantMention("  @documents  ")).toEqual({ name: "documents", rest: "" });
+    expect(parseAssistantMention("écris à @serveurs")).toBeUndefined();
+    expect(parseAssistantMention("@")).toBeUndefined();
+  });
+
+  test("activation (#93) : mode de reconnaissance par assistant, sinon général", () => {
+    expect(recognitionFor("serveurs", "delegate", [])).toBe("delegate");
+    expect(recognitionFor("serveurs", "delegate", ["serveurs=never"])).toBe("never");
+    expect(recognitionFor("documents", "never", ["serveurs=propose"])).toBe("never");
+    expect(recognitionFor("serveurs", "n'importe quoi", [])).toBe("propose");
+    expect(isValidSettingValue("assistants.recognition", "delegate")).toBe(true);
+    expect(isValidSettingValue("assistants.recognition", "toujours")).toBe(false);
+    expect(
+      isValidSettingValue("assistants.recognitionByAssistant", [
+        "serveurs=never",
+        "tableurs=delegate",
+      ]),
+    ).toBe(true);
+    expect(isValidSettingValue("assistants.recognitionByAssistant", ["Serveurs=never"])).toBe(
+      false,
+    );
+    expect(isValidSettingValue("assistants.recognitionByAssistant", ["serveurs=oui"])).toBe(false);
+  });
+
+  test("activation (#93) : le catalogue présente chaque assistant en une ligne", () => {
+    const store = new AssistantStore(BUILTIN_DIR, join(tmpdir(), "jarvis-assistants-absent"));
+    const assistants = store.list();
+    const catalog = recognitionCatalog(assistants, (assistant) => String(assistant.id));
+    expect(catalog).toContain(PROPOSE_TOOL);
+    for (const assistant of assistants) {
+      expect(catalog).toContain(`- ${assistant.id} (`);
+    }
+    expect(catalog.split("\n")).toHaveLength(2 + assistants.length);
   });
 });

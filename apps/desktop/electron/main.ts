@@ -43,7 +43,11 @@ import { jarvisSystemInstructions } from "./jarvis/system-prompt";
 import { setupJarvisAgentDir } from "./jarvis/agent-dir";
 import { applyDefaultModel, createModelAllowList, parseModelRef } from "./jarvis/model-policy";
 import { syncManagedLlmProvider } from "./jarvis/llm-provider";
-import { ManagedSettings, parseCompactionThreshold } from "./jarvis/managed-settings";
+import {
+  ManagedSettings,
+  parseCompactionThreshold,
+  recognitionFor,
+} from "./jarvis/managed-settings";
 import { InternetTraceLog } from "./jarvis/internet-traces";
 import { VaultService } from "./jarvis/vault-service";
 import {
@@ -59,7 +63,7 @@ import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
 import { SideConversations } from "./jarvis/side-conversations";
 import { AuditLog, DEFAULT_AUDIT_CONFIG, toolTarget } from "./jarvis/audit-log";
-import { AssistantStore } from "./jarvis/assistants";
+import { AssistantStore, summarizeAssistant } from "./jarvis/assistants";
 import { createAssistantsExtension } from "./jarvis/assistants-extension";
 import type { AssistantDefinition } from "../contracts/assistants";
 import { ApprovalModes } from "./jarvis/approval-modes";
@@ -1427,6 +1431,8 @@ const assistantStore = new AssistantStore(
     : path.join(__dirname, "..", "..", "resources", "assistants"),
   path.join(configuredUserDataDir, "assistants"),
 );
+/** Assistant active in each Pi session, as the extension last read it (composer selector). */
+const activeAssistants = new Map<string, string>();
 const assistantDisplayName = (assistant: AssistantDefinition) =>
   typeof assistant.name === "string"
     ? assistant.name
@@ -2080,6 +2086,16 @@ app
             isModelAllowed: modelAllowed,
             t: mainT,
             displayName: assistantDisplayName,
+            recognition: (assistantId) =>
+              recognitionFor(
+                assistantId,
+                managedSettings.getString("assistants.recognition"),
+                managedSettings.getList("assistants.recognitionByAssistant"),
+              ),
+            onActive: (sessionId, assistantId) => {
+              if (assistantId) activeAssistants.set(sessionId, assistantId);
+              else activeAssistants.delete(sessionId);
+            },
             onChanged: (sessionId, assistant) =>
               auditLog.record({
                 type: "assistant-changed",
@@ -2513,6 +2529,15 @@ app
         },
         sandboxStatus: () =>
           sandboxStatus(sandboxConfig().mode, sandboxLauncher ? sandboxProbe : undefined),
+        assistants: (sessionId) => {
+          assistantStore.reload();
+          const activeId = sessionId ? activeAssistants.get(sessionId) : undefined;
+          return {
+            assistants: assistantStore.list().map(summarizeAssistant),
+            ...(activeId ? { activeId } : {}),
+            errors: assistantStore.loadErrors(),
+          };
+        },
         usageReport: () => buildUsageReport(path.join(agentDirSetup.agentDir, "sessions")),
         aboutInfo: () => ({
           version: app.getVersion(),

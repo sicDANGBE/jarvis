@@ -178,6 +178,14 @@
           "$ref": "#/$defs/stringSetting",
           "description": "Programme de la suite bureautique (soffice de LibreOffice), chemin absolu. Défaut de Jarvis : vide, la suite installée sur le poste est utilisée."
         },
+        "assistants.recognition": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Quand une demande correspond à un assistant : propose (le proposer à l'utilisateur), delegate (le lui confier directement ; l'utilisateur le voit et peut revenir à Jarvis) ou never (appel explicite seulement). Défaut de Jarvis : propose."
+        },
+        "assistants.recognitionByAssistant": {
+          "$ref": "#/$defs/stringListSetting",
+          "description": "Le même choix pour un assistant précis, sous la forme identifiant=propose|delegate|never (par exemple serveurs=never). Défaut de Jarvis : vide, le choix général s'applique."
+        },
         "context.compactionThreshold": {
           "$ref": "#/$defs/stringSetting",
           "description": "Taille du contexte, en jetons (nombre entier, au moins 20000), au-delà de laquelle une discussion se résume en arrière-plan. Défaut de Jarvis : 400000. Vide : le déclenchement propre au modèle (fenêtre moins la réserve). Un modèle dont la fenêtre est plus petite se résume avant de la remplir."

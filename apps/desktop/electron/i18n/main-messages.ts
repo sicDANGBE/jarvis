@@ -274,6 +274,10 @@ const en = {
   "sandbox.unavailable":
     "The command sandbox is not available on this computer (Landlock missing or jarvis-sandbox not found): the command was refused.",
   "assistants.status": "Assistant: {name}",
+  "assistants.propose.title": "Hand this request to the {name} assistant?",
+  "assistants.propose.detail":
+    "It follows its own instructions and uses only its tools. You can go back to Jarvis at any time (/assistant off).",
+  "tool.label.proposeAssistant": "Propose an assistant",
   "assistants.toolRefused":
     "The active assistant does not use the {tool} tool. Do the task with its tools, or tell the user to switch back to Jarvis (/assistant off).",
   "assistants.command.description":
@@ -292,6 +296,10 @@ export type MainMessageKey = keyof typeof en;
 
 const fr: Record<MainMessageKey, string> = {
   "assistants.status": "Assistant : {name}",
+  "assistants.propose.title": "Confier cette demande à l'assistant {name} ?",
+  "assistants.propose.detail":
+    "Il suit ses propres consignes et n'utilise que ses outils. Vous pouvez revenir à Jarvis à tout moment (/assistant off).",
+  "tool.label.proposeAssistant": "Proposer un assistant",
   "assistants.toolRefused":
     "L'assistant actif n'utilise pas l'outil {tool}. Fais le travail avec ses outils, ou propose à l'utilisateur de revenir à Jarvis (/assistant off).",
   "assistants.command.description":

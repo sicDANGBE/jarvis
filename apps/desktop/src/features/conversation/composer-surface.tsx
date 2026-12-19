@@ -42,6 +42,7 @@ import { useTranslation } from "../../i18n";
 
 type ExtensionMentionOption = Extract<MentionOption, { kind: "extension" }>;
 type FileMentionOption = Extract<MentionOption, { kind: "file" }>;
+type AssistantMentionOption = Extract<MentionOption, { kind: "assistant" }>;
 
 interface ComposerSurfaceProps {
   readonly lastError?: string;
@@ -444,6 +445,9 @@ function MentionMenuSections({
   readonly onEnableExtension: (option: ExtensionMentionOption) => void;
 }) {
   const { t } = useTranslation();
+  const assistantOptions = options.filter(
+    (option): option is AssistantMentionOption => option.kind === "assistant",
+  );
   const extensionOptions = options.filter(
     (option): option is ExtensionMentionOption => option.kind === "extension",
   );
@@ -453,6 +457,16 @@ function MentionMenuSections({
 
   return (
     <>
+      {assistantOptions.length > 0 ? (
+        <MentionMenuSection
+          title={t("conversation.mention.assistants")}
+          options={assistantOptions}
+          selectedIndex={selectedIndex}
+          allOptions={options}
+          onSelect={onSelect}
+          onEnableExtension={onEnableExtension}
+        />
+      ) : null}
       {extensionOptions.length > 0 ? (
         <MentionMenuSection
           title={t("conversation.mention.extensions")}
@@ -520,6 +534,26 @@ function MentionMenuItem({
   readonly onEnableExtension: (option: ExtensionMentionOption) => void;
 }) {
   const { t } = useTranslation();
+  if (option.kind === "assistant") {
+    return (
+      <button
+        className={`mention-menu__item ${active ? "mention-menu__item--active" : ""}`}
+        data-testid={`mention-${option.id}`}
+        type="button"
+        onClick={() => onSelect(option)}
+      >
+        <span className="mention-menu__icon" aria-hidden="true">
+          {option.icon ?? "✦"}
+        </span>
+        <span className="mention-menu__content">
+          <span className="mention-menu__line">
+            <span className="mention-menu__filename">{option.displayName}</span>
+          </span>
+          <span className="mention-menu__description">{option.description}</span>
+        </span>
+      </button>
+    );
+  }
   if (option.kind === "extension") {
     return (
       <div

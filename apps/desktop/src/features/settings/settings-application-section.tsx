@@ -8,6 +8,7 @@ import { AppConfigForm } from "./app-config-form";
 import { parseConfigText, serializeConfig } from "./app-config-model";
 import { SettingsSelect, SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
+import { SettingsAssistants } from "./settings-assistants";
 import { SettingsSandboxFolders } from "./settings-sandbox-folders";
 import { SettingsToolsGroups } from "./settings-tools-group";
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
@@ -96,7 +97,7 @@ export function SettingsApplicationSection({
     };
   }, []);
 
-  const changeSetting = (key: string, value: boolean | string) => {
+  const changeSetting = (key: string, value: boolean | string | readonly string[]) => {
     setError(undefined);
     window.piApp
       ?.setManagedSetting(key, value)
@@ -158,6 +159,7 @@ export function SettingsApplicationSection({
     (setting) =>
       !setting.key.startsWith("network.") &&
       !setting.key.startsWith("sandbox.") &&
+      !setting.key.startsWith("assistants.") &&
       setting.key !== "packages.catalogs" &&
       (setting.key !== "traces.internet.upload" || setting.source === "agency"),
   );
@@ -259,6 +261,8 @@ export function SettingsApplicationSection({
           );
         })}
       </SettingsGroup>
+
+      <SettingsAssistants settings={settings} onChange={changeSetting} />
 
       <SettingsSandboxFolders />
 

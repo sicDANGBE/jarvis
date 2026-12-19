@@ -13,6 +13,7 @@ import type {
 import type { AboutInfo, UsageReport } from "../../contracts/account";
 import type { AuditEvent, AuditQuery, AuditState } from "../../contracts/audit";
 import type { ApprovalModeState } from "../../contracts/approvals";
+import type { AssistantCatalog } from "../../contracts/assistants";
 import type { AuthState } from "../../contracts/auth";
 import type { SideConversationView } from "../../contracts/side-conversation";
 import type { RunCommandResult } from "../../contracts/run-command";
@@ -311,6 +312,7 @@ export interface DesktopIpcCapabilities {
   readonly usageReport: () => Promise<UsageReport>;
   readonly aboutInfo: () => AboutInfo;
   readonly takeReleaseNotice: () => Promise<boolean>;
+  readonly assistants: (sessionId: string | undefined) => AssistantCatalog;
   readonly approvals: {
     readonly state: (sessionId: string) => ApprovalModeState;
     readonly set: (sessionId: string, mode: unknown) => ApprovalModeState;
@@ -580,6 +582,16 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.getAboutInfo, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.aboutInfo();
+  });
+  ipcMain.handle(desktopIpc.getAssistants, (event, rawSessionId: unknown) => {
+    windows.windowForSender(event.sender);
+    if (
+      rawSessionId !== undefined &&
+      (typeof rawSessionId !== "string" || rawSessionId.length > 200)
+    ) {
+      throw new Error("Invalid session id.");
+    }
+    return capabilities.assistants(rawSessionId);
   });
   ipcMain.handle(desktopIpc.getApprovalMode, (event, rawTarget: unknown) => {
     windows.windowForSender(event.sender);

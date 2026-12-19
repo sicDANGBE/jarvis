@@ -225,6 +225,26 @@ Seuls `id`, `version`, `name`, `business.reason`, `business.mission`, `business.
 discussion. Les restrictions de dossiers, de réseau et de budget de la fiche technique viendront
 avec l'atelier (A3) ; l'export en paquet aussi.
 
+## Activation (A2, livrée)
+
+- **`@nom`** en tête de message (identifiant ou nom, sans casse ni accents) : l'extension cachée
+  `jarvis-assistants` lit la mention à l'entrée (`input`), active l'assistant et transmet le reste
+  du message ; une mention seule active l'assistant sans rien envoyer.
+- **Sélecteur** à côté du modèle : il lit le catalogue et l'assistant actif de la discussion
+  (`getAssistants`, validé dans le process main) et lance `/assistant <id|off>`.
+- **Reconnaissance** : sans assistant actif, le prompt système reçoit le catalogue court
+  (`recognitionCatalog`, une ligne par assistant) et l'outil `propose_assistant { assistant,
+reason }` est offert. En mode « proposer », l'outil ouvre une confirmation ; un refus retire
+  l'assistant des propositions pour la discussion. En mode « déléguer », il active directement.
+  Le résultat de l'outil renvoie les consignes de l'assistant, et ses outils remplacent ceux de
+  Jarvis dès l'appel suivant du même tour. Les assistants en mode « jamais » sont absents du
+  catalogue ; s'ils le sont tous, ni catalogue ni outil.
+- Réglages : `assistants.recognition` (`propose`, `delegate`, `never`) et
+  `assistants.recognitionByAssistant` (liste `identifiant=mode`), dans Réglages › Application ›
+  Assistants, verrouillables par l'agence.
+
+La palette de commandes et les couleurs par assistant dans le fil restent à faire (atelier, A3).
+
 ## Choix arrêtés (19 décembre 2026)
 
 1. **Un seul mot** : « assistant » remplace « profil d'agent » partout, mode développeur compris.

@@ -47,6 +47,13 @@ export const SETTING_DEFINITIONS = {
    * vide : le déclenchement propre au modèle (fenêtre moins la réserve de Pi).
    */
   "context.compactionThreshold": { type: "string", jarvisDefault: "400000" },
+  /**
+   * Quand une demande correspond à un assistant (D25) : le proposer, le lui confier directement,
+   * ou jamais (appel explicite seulement).
+   */
+  "assistants.recognition": { type: "string", jarvisDefault: "propose" },
+  /** Le même choix assistant par assistant : `identifiant=propose|delegate|never`. */
+  "assistants.recognitionByAssistant": { type: "string-list", jarvisDefault: [] },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;
@@ -71,6 +78,15 @@ export function isValidSettingValue(key: SettingKey, value: unknown): value is S
   if (key === "packages.catalogs" || key === "sandbox.readPaths" || key === "sandbox.writePaths") {
     return Array.isArray(value) && value.every((entry) => isAbsolute(String(entry)));
   }
+  if (key === "assistants.recognition") {
+    return isRecognitionMode(value);
+  }
+  if (key === "assistants.recognitionByAssistant") {
+    return (
+      Array.isArray(value) &&
+      value.every((entry) => typeof entry === "string" && RECOGNITION_ENTRY.test(entry))
+    );
+  }
   if (key === "context.compactionThreshold") {
     return (
       value === "" || (typeof value === "string" && parseCompactionThreshold(value) !== undefined)
@@ -84,6 +100,27 @@ export function isValidSettingValue(key: SettingKey, value: unknown): value is S
     case "string-list":
       return Array.isArray(value) && value.every((item) => typeof item === "string");
   }
+}
+
+export const RECOGNITION_MODES = ["propose", "delegate", "never"] as const;
+export type RecognitionMode = (typeof RECOGNITION_MODES)[number];
+const RECOGNITION_ENTRY = /^[a-z0-9][a-z0-9-]{0,47}=(propose|delegate|never)$/;
+
+export function isRecognitionMode(value: unknown): value is RecognitionMode {
+  return RECOGNITION_MODES.includes(value as RecognitionMode);
+}
+
+/** Mode de reconnaissance d'un assistant : son propre choix, sinon le choix général. */
+export function recognitionFor(
+  assistantId: string,
+  general: string,
+  byAssistant: readonly string[],
+): RecognitionMode {
+  for (const entry of byAssistant) {
+    const [id, mode] = entry.split("=");
+    if (id === assistantId && isRecognitionMode(mode)) return mode;
+  }
+  return isRecognitionMode(general) ? general : "propose";
 }
 
 /** Plus petit seuil accepté : en dessous, le résumé reprendrait presque à chaque message. */
