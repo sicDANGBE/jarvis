@@ -11,6 +11,7 @@ import type {
   MissionRun,
   MissionsState,
 } from "../contracts/missions";
+import type { Lesson, LessonUpdate, NotebookState } from "../contracts/notebooks";
 import type { PackagePreview, PackageSource, PackagesState } from "../contracts/packages";
 import type { BuiltinPackageId } from "../contracts/features";
 import type { AppearanceState } from "../contracts/appearance";
@@ -327,6 +328,20 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.on(desktopIpc.missionsChanged, handler);
     return () => {
       ipcRenderer.removeListener(desktopIpc.missionsChanged, handler);
+    };
+  },
+  getNotebook: () => ipcRenderer.invoke(desktopIpc.getNotebook) as Promise<NotebookState>,
+  updateLesson: (update: LessonUpdate) =>
+    ipcRenderer.invoke(desktopIpc.updateLesson, update) as Promise<void>,
+  addLesson: (assistantId: string, text: string) =>
+    ipcRenderer.invoke(desktopIpc.addLesson, { assistantId, text }) as Promise<Lesson>,
+  mergeNotebook: (assistantId: string) =>
+    ipcRenderer.invoke(desktopIpc.mergeNotebook, assistantId) as Promise<void>,
+  onNotebookChanged: (callback: () => void) => {
+    const handler = () => callback();
+    ipcRenderer.on(desktopIpc.notebookChanged, handler);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.notebookChanged, handler);
     };
   },
   getApprovalMode: (target: WorkspaceSessionTarget) =>

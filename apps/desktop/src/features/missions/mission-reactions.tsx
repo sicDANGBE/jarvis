@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from "react";
 
 import type { MissionReactionKind, MissionRun, MissionsState } from "../../../contracts/missions";
 import { useTranslation, type MessageKey } from "../../i18n";
+import { RunLessons } from "../notebooks/notebook";
 
 export const REACTION_KEYS: Record<MissionReactionKind, MessageKey> = {
   validate: "missions.reaction.validate",
@@ -167,6 +168,7 @@ export function MissionRunBar({ sessionId }: { readonly sessionId: string }) {
             : t("missions.bar.ready", { title: mission.title })}
       </span>
       {awaitsReaction(run) ? <MissionReactions run={run} onReacted={reload} /> : null}
+      <RunLessons runId={run.id} />
     </div>
   );
 }

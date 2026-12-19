@@ -322,8 +322,42 @@ Réglages › Missions, aussi dans la barre latérale.
     est rattrapé une fois à l'ouverture. Le fonctionnement application fermée reste dans #37 ;
   - un traitement interrompu (Jarvis fermé pendant le travail) est marqué « échoué » au démarrage ;
   - une demande d'accord **met le traitement en attente** jusqu'à la réponse de l'utilisateur ;
-  - la réflexion et les leçons du carnet après une réaction viennent avec A5 (#96) ; le mode équipe
-    avec A7 (#98).
+  - la réflexion et les leçons du carnet après une réaction : voir « Carnet (A5, livré) » ; le mode
+    équipe viendra avec A7 (#98).
+
+## Carnet (A5, livré)
+
+Chaque assistant a un **carnet** de leçons, propre à la personne : il vit sur son poste
+(`<userData>/notebook.json`, droits 0600) et n'en sort jamais.
+
+- **Réflexion** : après une réaction **Corriger**, **Refaire** ou **Ne plus faire ceci** sur le
+  compte rendu d'une mission, Jarvis pose une question au modèle dans une conversation annexe
+  **sans aucun outil**. Il lui donne la mission, la remarque de l'utilisateur, un extrait du compte
+  rendu, balisé comme simple contexte, et le carnet actuel. Le modèle propose au plus **trois
+  leçons**, chacune rattachée à l'un des assistants de la mission. Une mission sans assistant n'a
+  pas de carnet à remplir. « Valider » ne déclenche pas de réflexion.
+- **Relecture** : les leçons arrivent « à relire », sous le traitement (tableau de bord et barre de
+  la discussion) et dans le carnet. L'utilisateur les **accepte**, les **modifie** avant de les
+  accepter, ou les **refuse**. Le réglage `assistants.lessons.autoAccept` (Réglages › Assistants,
+  verrouillable par l'agence) les accepte d'office ; il est **désactivé par défaut**.
+- **Leçon** : un texte d'une phrase (400 caractères au plus), daté, avec sa source (mission,
+  traitement et réaction, écrite par l'utilisateur, ou fusion) et son état : proposée, acceptée ou
+  retirée. Une leçon retirée peut être rétablie ou supprimée. L'utilisateur peut aussi écrire une
+  leçon lui-même ; elle est acceptée aussitôt.
+- **Contexte** : les leçons acceptées s'ajoutent aux consignes de l'assistant actif, sous un titre
+  « Carnet », des plus récentes aux plus anciennes, jusqu'à un plafond d'environ **2 000 jetons**
+  (estimation : quatre caractères par jeton). Au-delà, les plus anciennes n'entrent plus. Le carnet
+  le signale et propose une **fusion** : le modèle regroupe les leçons proches, et chaque leçon
+  fusionnée arrive « à relire ». Une fois acceptée, elle retire les leçons qu'elle remplace.
+- **Secrets** : toute valeur du coffre est remplacée par sa référence `{{secret:nom}}`. Une leçon
+  qui ressemble encore à un secret (clé privée, jeton, mot de passe en clair, chaîne aléatoire
+  longue) est écartée si elle vient du modèle, et refusée si l'utilisateur la saisit.
+- **Promotion** (administrateur) : « Inscrire dans l'assistant » ajoute la leçon aux consignes de
+  l'assistant dans une nouvelle version (historique de l'atelier, journal d'activité). La leçon
+  quitte alors le carnet, retirée avec le numéro de version.
+- **Sécurité** : une leçon ne naît que d'une remarque de l'utilisateur. Le compte rendu est un
+  contexte, et le modèle a pour consigne de n'obéir à aucune instruction qu'il contient. Rien
+  n'entre dans le contexte sans relecture, sauf si l'utilisateur ou l'agence l'a choisi.
 
 ## Choix arrêtés (19 décembre 2026)
 

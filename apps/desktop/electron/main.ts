@@ -70,6 +70,7 @@ import {
   trialSystemPrompt,
 } from "./jarvis/assistant-workshop";
 import { MissionService } from "./jarvis/missions";
+import { NotebookService } from "./jarvis/notebooks";
 import { MissionError, parseMissionInput } from "../contracts/missions";
 import { assertScheduledTaskSchedule } from "../contracts/scheduled-tasks";
 import { createAssistantsExtension } from "./jarvis/assistants-extension";
@@ -1481,6 +1482,55 @@ async function runAssistantTrial(raw: unknown, request: string) {
     clearTimeout(timer);
   }
 }
+/** A question to the model in a tool-less side conversation, with the assistant's model if allowed. */
+async function askWithoutTools(systemPrompt: string, prompt: string, assistantId: string) {
+  const assistant = assistantStore.list().find((entry) => entry.id === assistantId);
+  const wanted = assistant?.technical.model ? parseModelRef(assistant.technical.model) : undefined;
+  const model =
+    wanted && modelAllowed(wanted.provider, wanted.model)
+      ? { provider: wanted.provider, modelId: wanted.model }
+      : undefined;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 180_000);
+  try {
+    const conversation = await createSideConversation({
+      agentDir: agentDirSetup.agentDir,
+      cwd: sideConversationDir(),
+      systemPrompt,
+      ...(model ? { model } : {}),
+      ...(reviewerCredentialStore ? { credentialStore: reviewerCredentialStore } : {}),
+    });
+    try {
+      return await conversation.ask(prompt, controller.signal);
+    } finally {
+      conversation.dispose();
+    }
+  } finally {
+    clearTimeout(timer);
+  }
+}
+// Notebooks of lessons (A5, issue #96): the user's own, on this computer.
+const notebookService = new NotebookService(path.join(configuredUserDataDir, "notebook.json"), {
+  ask: askWithoutTools,
+  // `[secret:nom]` is how the vault masks a value; a lesson keeps the agent's reference form.
+  redactSecrets: (text) =>
+    vaultService.redact(text).replace(/\[secret:([^\]]+)\]/g, "{{secret:$1}}"),
+  autoAccept: () => managedSettings.getBoolean("assistants.lessons.autoAccept"),
+  promote: (assistantId, text) => {
+    assistantStore.reload();
+    const assistant = assistantStore.get(assistantId);
+    if (!assistant) throw new Error("Unknown assistant.");
+    const saved = assistantWorkshop.save({
+      ...assistant,
+      business: {
+        ...assistant.business,
+        instructions: `${assistant.business.instructions.trimEnd()}\n- ${text}`,
+      },
+    });
+    auditLog.record({ type: "assistant-saved", target: `${saved.id}@${saved.version}` });
+    return Promise.resolve(saved.version);
+  },
+});
 /** Assistant active in each Pi session, as the extension last read it (composer selector). */
 const activeAssistants = new Map<string, string>();
 const assistantDisplayName = (assistant: AssistantDefinition) =>
@@ -2143,6 +2193,7 @@ app
                 managedSettings.getList("assistants.recognitionByAssistant"),
               ),
             saveDraft: (raw) => assistantWorkshop.saveDraft(raw),
+            notebook: (assistantId) => notebookService.promptSection(assistantId),
             onActive: (sessionId, assistantId) => {
               if (assistantId) activeAssistants.set(sessionId, assistantId);
               else activeAssistants.delete(sessionId);
@@ -2388,10 +2439,23 @@ app
       },
       hasAssistant: (id) => assistantStore.list().some((assistant) => assistant.id === id),
     });
+    missionService.onReaction((mission, run) => {
+      notebookService.reflect(mission, run).catch((error: unknown) => {
+        console.error("[notebook] reflection failed", error);
+      });
+    });
+    notebookService.onChange(() => {
+      for (const window of windowOwner.allWindows()) {
+        if (canPublishToWindow(window)) window.webContents.send(desktopIpc.notebookChanged);
+      }
+    });
     missionService.onChange(() => {
       for (const window of windowOwner.allWindows()) {
         if (canPublishToWindow(window)) window.webContents.send(desktopIpc.missionsChanged);
       }
+    });
+    void notebookService.start().catch((error: unknown) => {
+      console.error("[notebook] start failed", error);
     });
     void missionService.start().catch((error: unknown) => {
       console.error("[missions] start failed", error);
@@ -2635,6 +2699,17 @@ app
             });
             return result.canceled ? null : (result.filePaths[0] ?? null);
           },
+        },
+        notebooks: {
+          state: () => notebookService.state(),
+          update: (update) => notebookService.update(update),
+          add: async (assistantId, text) => {
+            if (!assistantStore.list().some((assistant) => assistant.id === assistantId)) {
+              throw new Error("Unknown assistant.");
+            }
+            return notebookService.add(assistantId, text);
+          },
+          merge: (assistantId) => notebookService.merge(assistantId),
         },
         assistantWorkshop: {
           state: () => assistantWorkshop.state(),

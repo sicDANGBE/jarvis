@@ -1,0 +1,127 @@
+/* Notebook of lessons (A5, issue #96): Settings › Assistants and under a reacted mission run. */
+.notebook-lessons {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notebook-lesson {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+}
+
+.notebook-lesson--proposed {
+  border-color: var(--line-strong);
+}
+
+.notebook-lesson--retired .notebook-lesson__text {
+  color: var(--muted);
+  text-decoration: line-through;
+}
+
+.notebook-lesson__text {
+  margin: 0;
+  color: var(--text-strong);
+}
+
+.notebook-lesson__source {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.notebook-lesson__actions,
+.notebook__actions,
+.notebook__summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.notebook__summary meter {
+  flex: 1 1 200px;
+  max-width: 320px;
+}
+
+.notebook__actions,
+.notebook__summary,
+.notebook__add {
+  padding: var(--space-3) var(--space-4);
+}
+
+.notebook__add {
+  display: grid;
+  gap: var(--space-2);
+  justify-items: start;
+}
+
+.notebook__empty {
+  color: var(--muted);
+}
+
+.notebook-lesson .settings-text-input,
+.notebook__add .settings-text-input {
+  width: 100%;
+  border-color: var(--line-strong);
+}
+
+.run-lessons {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-2);
+}
+
+.run-lessons p {
+  margin: 0;
+}
+
+.run-lessons__title {
+  font-weight: var(--font-medium);
+}
+
+/* Outside a settings row, buttons get the settings look. */
+.notebook .button,
+.run-lessons .button {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  background: var(--overlay-hover);
+  font-size: calc(12.5px * var(--ui-scale));
+  font-weight: var(--font-medium);
+}
+
+.notebook .button:hover:not(:disabled),
+.run-lessons .button:hover:not(:disabled) {
+  background: var(--overlay-active);
+}
+
+.notebook .button--primary,
+.run-lessons .button--primary {
+  background: var(--button-primary-bg);
+}
+
+.notebook .button--primary:hover:not(:disabled),
+.run-lessons .button--primary:hover:not(:disabled) {
+  background: var(--button-primary-hover-bg);
+}
+
+.notebook .button--primary:disabled,
+.run-lessons .button--primary:disabled {
+  background: var(--button-primary-disabled-bg);
+}
+
+.notebook {
+  display: grid;
+  gap: var(--space-8);
+}
+
+.settings-group > .notebook-lessons {
+  padding: var(--space-3);
+}

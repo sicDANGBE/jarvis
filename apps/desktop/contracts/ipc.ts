@@ -11,6 +11,7 @@ import type {
   MissionRun,
   MissionsState,
 } from "./missions";
+import type { Lesson, LessonUpdate, NotebookState } from "./notebooks";
 import type { PackagePreview, PackageSource, PackagesState } from "./packages";
 import type { BuiltinPackageId } from "./features";
 import type { AppearanceState } from "./appearance";
@@ -262,6 +263,10 @@ export const desktopIpc = {
   runMission: "jarvis:run-mission",
   reactToMissionRun: "jarvis:react-to-mission-run",
   chooseMissionFolder: "jarvis:choose-mission-folder",
+  getNotebook: "jarvis:get-notebook",
+  updateLesson: "jarvis:update-lesson",
+  addLesson: "jarvis:add-lesson",
+  mergeNotebook: "jarvis:merge-notebook",
   getApprovalMode: "jarvis:get-approval-mode",
   setApprovalMode: "jarvis:set-approval-mode",
   queryAudit: "jarvis:query-audit",
@@ -383,6 +388,7 @@ export const desktopIpc = {
   openSystemNotificationSettings: "jarvis:open-system-notification-settings",
   notificationPermissionStatusChanged: "jarvis:notification-permission-status-changed",
   missionsChanged: "jarvis:missions-changed",
+  notebookChanged: "jarvis:notebook-changed",
   pickComposerAttachments: "jarvis:pick-composer-attachments",
   readClipboardImage: "jarvis:read-clipboard-image",
   addComposerAttachments: "jarvis:add-composer-attachments",
@@ -951,6 +957,15 @@ export interface PiDesktopApi {
   chooseMissionFolder(): Promise<string | null>;
   /** A mission or a run changed (a run started, moved on or ended). */
   onMissionsChanged(callback: () => void): () => void;
+  /** Notebooks of lessons (A5, issue #96), one per assistant, kept on this computer. */
+  getNotebook(): Promise<NotebookState>;
+  /** Accept (optionally edited), refuse, edit, retire, restore, remove, or promote (admin). */
+  updateLesson(update: LessonUpdate): Promise<void>;
+  /** A lesson written by the user: accepted straight away. */
+  addLesson(assistantId: string, text: string): Promise<Lesson>;
+  /** Asks the model to merge an assistant's accepted lessons; the merge comes back proposed. */
+  mergeNotebook(assistantId: string): Promise<void>;
+  onNotebookChanged(callback: () => void): () => void;
   /** Mode de validation d'une discussion (issue #53). */
   getApprovalMode(target: WorkspaceSessionTarget): Promise<ApprovalModeState>;
   setApprovalMode(target: WorkspaceSessionTarget, mode: ApprovalMode): Promise<ApprovalModeState>;

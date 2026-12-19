@@ -44,6 +44,8 @@ export interface AssistantsExtensionDeps {
   readonly onActive?: (sessionId: string, assistantId: string | undefined) => void;
   /** Enregistre le brouillon de l'entretien guidé (A3) ; lève AssistantError s'il est invalide. */
   readonly saveDraft?: (raw: unknown) => AssistantDefinition;
+  /** Leçons acceptées du carnet de l'assistant (A5), ajoutées à ses consignes. */
+  readonly notebook?: (assistantId: string) => string | undefined;
 }
 
 /** Identifiant de l'assistant actif sur la branche courante, ou undefined. */
@@ -96,6 +98,14 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
     let baseline: string[] | undefined;
     // Assistants que l'utilisateur a refusés dans cette discussion : plus proposés.
     const declined = new Set<string>();
+
+    // Les consignes de l'assistant, suivies de son carnet s'il en a un.
+    const instructions = (assistant: AssistantDefinition) => {
+      const notebook = deps.notebook?.(assistant.id);
+      return notebook
+        ? `${assistantInstructions(assistant)}\n\n${notebook}`
+        : assistantInstructions(assistant);
+    };
 
     const active = (ctx: ExtensionContext): AssistantDefinition | undefined => {
       const id = activeAssistantId(ctx.sessionManager.getBranch());
@@ -196,7 +206,7 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
       // Relu à chaque tour : une fiche modifiée s'applique au message suivant.
       const assistant = refresh(ctx);
       if (assistant) {
-        return { systemPrompt: `${event.systemPrompt}\n\n${assistantInstructions(assistant)}` };
+        return { systemPrompt: `${event.systemPrompt}\n\n${instructions(assistant)}` };
       }
       const atelier = atelierState(ctx.sessionManager.getBranch());
       if (atelier && deps.saveDraft) {
@@ -277,7 +287,7 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
         await activate(ctx, assistant);
         return {
           ...text(
-            `The assistant ${name} is now active. Continue the user's request as this assistant, following these instructions:\n\n${assistantInstructions(assistant)}`,
+            `The assistant ${name} is now active. Continue the user's request as this assistant, following these instructions:\n\n${instructions(assistant)}`,
           ),
           details: { accepted: true, assistant: assistant.id },
         };

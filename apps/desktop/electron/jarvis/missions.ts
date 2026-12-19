@@ -77,6 +77,9 @@ export class MissionService {
   private readonly watchers = new Map<string, FSWatcher>();
   private readonly seenFiles = new Map<string, Set<string>>();
   private readonly listeners = new Set<() => void>();
+  private readonly reactionListeners = new Set<
+    (mission: MissionDefinition, run: MissionRun) => void
+  >();
   private timer: NodeJS.Timeout | undefined;
   private writeTail: Promise<void> = Promise.resolve();
   private stopped = false;
@@ -107,6 +110,19 @@ export class MissionService {
   onChange(listener: () => void): () => void {
     this.listeners.add(listener);
     return () => this.listeners.delete(listener);
+  }
+
+  /** Each reaction, once recorded: the notebook reflects on it (A5, issue #96). */
+  onReaction(listener: (mission: MissionDefinition, run: MissionRun) => void): () => void {
+    this.reactionListeners.add(listener);
+    return () => this.reactionListeners.delete(listener);
+  }
+
+  private reacted(missionId: string, runId: string): void {
+    const mission = this.missions.find((entry) => entry.id === missionId);
+    const run = this.runs.find((entry) => entry.id === runId);
+    if (!mission || !run) return;
+    for (const listener of this.reactionListeners) listener(mission, run);
   }
 
   state(): MissionsState {
@@ -203,6 +219,7 @@ export class MissionService {
         error: undefined,
       });
       await this.persist();
+      this.reacted(mission.id, run.id);
       this.chain(mission.id, () =>
         this.followCorrection(updated, note!).catch((error: unknown) =>
           this.fail(updated.id, error),
@@ -212,6 +229,7 @@ export class MissionService {
     }
     this.updateRun(run.id, { reaction });
     await this.persist();
+    this.reacted(mission.id, run.id);
     if (input.kind === "redo") {
       await this.enqueue(this.mission(mission.id), "redo", { file: run.file, redoNote: note });
     }

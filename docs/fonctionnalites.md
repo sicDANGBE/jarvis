@@ -242,6 +242,13 @@ tableau de bord montre les traitements, le taux de validation, le coût et la du
 gardés sur le poste (`<userData>/missions.json`). Les missions tournent tant que Jarvis est ouvert.
 Détails : [assistants.md](assistants.md#missions-a4-livrée).
 
+**Carnet (issue #96).** Après une réaction Corriger, Refaire ou Ne plus faire ceci, Jarvis propose
+au plus trois leçons pour le carnet des assistants de la mission. On les accepte, les modifie ou
+les refuse sous le traitement, ou dans Réglages › Assistants › Carnet, où l'on peut aussi écrire
+une leçon, en retirer une, proposer une fusion au-delà du plafond d'environ 2 000 jetons et, en
+administrateur, inscrire une leçon dans l'assistant. Seules les leçons acceptées entrent dans le
+contexte de l'assistant. Détails : [assistants.md](assistants.md#carnet-a5-livré).
+
 ## Panneau latéral (atelier)
 
 Code : [`src/features/workbench`](../apps/desktop/src/features/workbench).

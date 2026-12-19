@@ -54,6 +54,8 @@ export const SETTING_DEFINITIONS = {
   "assistants.recognition": { type: "string", jarvisDefault: "propose" },
   /** Le même choix assistant par assistant : `identifiant=propose|delegate|never`. */
   "assistants.recognitionByAssistant": { type: "string-list", jarvisDefault: [] },
+  /** Leçons du carnet (A5) acceptées sans relecture ; désactivé : l'utilisateur relit chacune. */
+  "assistants.lessons.autoAccept": { type: "boolean", jarvisDefault: false },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;

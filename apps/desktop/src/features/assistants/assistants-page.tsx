@@ -4,6 +4,7 @@ import type { AssistantDefinition, AssistantWorkshopState } from "../../../contr
 import type { ManagedSettingView } from "../../../contracts/managed-settings";
 import { localizedText } from "../../../contracts/packages";
 import { useTranslation, type MessageKey } from "../../i18n";
+import { NotebookView, useNotebook } from "../notebooks/notebook";
 import { SettingsAssistants } from "../settings/settings-assistants";
 import { SettingsGroup, SettingsRow } from "../settings/settings-utils";
 import { AssistantEditor } from "./assistant-editor";
@@ -42,6 +43,8 @@ export function AssistantsPage({
   const [editing, setEditing] = useState<Editing | undefined>();
   const [notice, setNotice] = useState<string | undefined>();
   const [error, setError] = useState<string | undefined>();
+  const [notebookOf, setNotebookOf] = useState<AssistantDefinition | undefined>();
+  const notebook = useNotebook();
 
   const reload = useCallback(() => {
     window.piApp
@@ -111,6 +114,20 @@ export function AssistantsPage({
           }}
         />
       </>
+    );
+  }
+
+  if (notebookOf) {
+    return (
+      <NotebookView
+        assistantId={notebookOf.id}
+        name={name(notebookOf)}
+        onClose={() => {
+          setNotebookOf(undefined);
+          // A promoted lesson made a new version of the assistant.
+          reload();
+        }}
+      />
     );
   }
 
@@ -212,6 +229,18 @@ export function AssistantsPage({
                   }
                 >
                   {t("assistants.list.edit")}
+                </button>
+                <button
+                  className="button button--secondary"
+                  data-testid={`assistant-notebook-${assistant.id}`}
+                  type="button"
+                  onClick={() => setNotebookOf(assistant)}
+                >
+                  {t("notebook.open", {
+                    count: (notebook?.lessons ?? []).filter(
+                      (lesson) => lesson.assistantId === assistant.id && lesson.state !== "retired",
+                    ).length,
+                  })}
                 </button>
                 {onStartInterview ? (
                   <button

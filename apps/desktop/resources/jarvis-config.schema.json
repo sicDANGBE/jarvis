@@ -186,6 +186,10 @@
           "$ref": "#/$defs/stringListSetting",
           "description": "Le même choix pour un assistant précis, sous la forme identifiant=propose|delegate|never (par exemple serveurs=never). Défaut de Jarvis : vide, le choix général s'applique."
         },
+        "assistants.lessons.autoAccept": {
+          "$ref": "#/$defs/booleanSetting",
+          "description": "Leçons proposées par la réflexion après une réaction (carnet des assistants) acceptées sans relecture. Défaut de Jarvis : false, l'utilisateur relit chaque leçon."
+        },
         "context.compactionThreshold": {
           "$ref": "#/$defs/stringSetting",
           "description": "Taille du contexte, en jetons (nombre entier, au moins 20000), au-delà de laquelle une discussion se résume en arrière-plan. Défaut de Jarvis : 400000. Vide : le déclenchement propre au modèle (fenêtre moins la réserve). Un modèle dont la fenêtre est plus petite se résume avant de la remplir."

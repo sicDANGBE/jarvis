@@ -27,6 +27,12 @@ import type {
   MissionRun,
   MissionsState,
 } from "../../contracts/missions";
+import {
+  MAX_LESSON_TEXT,
+  type Lesson,
+  type LessonUpdate,
+  type NotebookState,
+} from "../../contracts/notebooks";
 import type { SideConversationView } from "../../contracts/side-conversation";
 import type { RunCommandResult } from "../../contracts/run-command";
 import type { ManagedSettingView } from "../../contracts/managed-settings";
@@ -347,6 +353,13 @@ export interface DesktopIpcCapabilities {
     readonly run: (id: string) => Promise<MissionRun>;
     readonly react: (reaction: MissionReactionInput) => Promise<void>;
     readonly chooseFolder: (window: BrowserWindow) => Promise<string | null>;
+  };
+  /** Notebooks (A5, issue #96): lessons are validated and cleaned of secrets in the main process. */
+  readonly notebooks: {
+    readonly state: () => NotebookState;
+    readonly update: (update: LessonUpdate) => Promise<void>;
+    readonly add: (assistantId: string, text: string) => Promise<Lesson>;
+    readonly merge: (assistantId: string) => Promise<void>;
   };
   readonly approvals: {
     readonly state: (sessionId: string) => ApprovalModeState;
@@ -740,6 +753,53 @@ export function registerDesktopIpc({
     () => undefined,
     (_input, request) => missions.chooseFolder(request.window),
   );
+  // Notebooks feed the assistants' context: only the app's own frame may touch them.
+  const notebooks = capabilities.notebooks;
+  const lessonText = (raw: unknown): string => {
+    if (typeof raw !== "string" || raw.length > MAX_LESSON_TEXT * 2) {
+      throw new Error("Invalid lesson text.");
+    }
+    return raw;
+  };
+  const LESSON_ACTIONS = new Set([
+    "accept",
+    "refuse",
+    "retire",
+    "restore",
+    "remove",
+    "promote",
+    "edit",
+  ]);
+  handleMainFrame(
+    desktopIpc.getNotebook,
+    () => undefined,
+    () => notebooks.state(),
+  );
+  handleMainFrame(
+    desktopIpc.updateLesson,
+    (raw): LessonUpdate => {
+      const { id, action, text } = missionRequest(raw);
+      if (typeof action !== "string" || !LESSON_ACTIONS.has(action)) {
+        throw new Error("Invalid lesson action.");
+      }
+      if (action === "promote") requireAdmin();
+      return {
+        id: missionId(id),
+        action: action as LessonUpdate["action"],
+        ...(text === undefined ? {} : { text: lessonText(text) }),
+      };
+    },
+    (update) => notebooks.update(update),
+  );
+  handleMainFrame(
+    desktopIpc.addLesson,
+    (raw) => {
+      const request = missionRequest(raw);
+      return { assistantId: assistantId(request.assistantId), text: lessonText(request.text) };
+    },
+    ({ assistantId: id, text }) => notebooks.add(id, text),
+  );
+  handleMainFrame(desktopIpc.mergeNotebook, assistantId, (id) => notebooks.merge(id));
   ipcMain.handle(desktopIpc.getApprovalMode, (event, rawTarget: unknown) => {
     windows.windowForSender(event.sender);
     return capabilities.approvals.state(expectSessionTarget(rawTarget).sessionId);

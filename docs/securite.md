@@ -208,6 +208,13 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
   missions, comptes rendus, coûts et réactions restent dans `<userData>/missions.json` (0600) et ne
   sortent jamais du poste. Les IPC des missions n'acceptent que la fenêtre principale et valident
   identifiants, réactions et notes dans le process main.
+- Le **carnet** d'un assistant (issue #96) reste sur le poste (`<userData>/notebook.json`, 0600).
+  La réflexion qui propose des leçons se fait dans une conversation annexe **sans aucun outil**.
+  Elle ne tire ses leçons que de la remarque de l'utilisateur ; le compte rendu lui est donné comme
+  contexte balisé. Une leçon proposée n'entre dans le contexte de l'assistant qu'une fois acceptée
+  (acceptation automatique désactivée par défaut). Les valeurs du coffre y sont remplacées par
+  `{{secret:nom}}`, et une leçon qui ressemble à un secret est écartée ou refusée. Inscrire une
+  leçon dans l'assistant est réservé aux administrateurs et noté au journal d'activité.
 
 ### `fetch` gardé des outils — 🧱
 

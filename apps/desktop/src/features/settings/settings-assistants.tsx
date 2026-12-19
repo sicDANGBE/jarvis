@@ -4,7 +4,7 @@ import type { AssistantSummary } from "../../../contracts/assistants";
 import type { ManagedSettingView } from "../../../contracts/managed-settings";
 import { localizedText } from "../../../contracts/packages";
 import { useTranslation, type MessageKey } from "../../i18n";
-import { SettingsSelect } from "./settings-controls";
+import { SettingsSelect, SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
 
 type Mode = "propose" | "delegate" | "never";
@@ -24,7 +24,7 @@ export function SettingsAssistants({
   onChange,
 }: {
   readonly settings: readonly ManagedSettingView[];
-  readonly onChange: (key: string, value: string | readonly string[]) => void;
+  readonly onChange: (key: string, value: boolean | string | readonly string[]) => void;
 }) {
   const { t, locale } = useTranslation();
   const [assistants, setAssistants] = useState<readonly AssistantSummary[]>([]);
@@ -39,6 +39,7 @@ export function SettingsAssistants({
   const byAssistant = settings.find(
     (setting) => setting.key === "assistants.recognitionByAssistant",
   );
+  const autoAccept = settings.find((setting) => setting.key === "assistants.lessons.autoAccept");
   if (!general || !byAssistant) return null;
   const entries = Array.isArray(byAssistant.value) ? (byAssistant.value as readonly string[]) : [];
   const modeOf = (id: string) =>
@@ -69,6 +70,19 @@ export function SettingsAssistants({
           onChange={(value) => onChange("assistants.recognition", value)}
         />
       </SettingsRow>
+      {autoAccept ? (
+        <SettingsRow
+          title={t("assistants.settings.autoAccept")}
+          description={`${t("assistants.settings.autoAcceptHint")}${lockNote(autoAccept)}`}
+        >
+          <SettingsSwitch
+            label={t("assistants.settings.autoAccept")}
+            checked={autoAccept.value === true}
+            disabled={autoAccept.locked}
+            onChange={(value) => onChange("assistants.lessons.autoAccept", value)}
+          />
+        </SettingsRow>
+      ) : null}
       {assistants.map((assistant) => {
         const name = localizedText(assistant.name, locale);
         return (

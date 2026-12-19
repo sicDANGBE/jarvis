@@ -20,6 +20,7 @@ import {
   REACTION_KEYS,
   useMissions,
 } from "./mission-reactions";
+import { RunLessons } from "../notebooks/notebook";
 
 const CAUSE_KEYS: Record<MissionRunCause, MessageKey> = {
   schedule: "missions.cause.schedule",
@@ -297,6 +298,7 @@ export function MissionsPage({
                 </p>
               ) : null}
               {awaitsReaction(run) ? <MissionReactions run={run} onReacted={reload} /> : null}
+              <RunLessons runId={run.id} />
             </div>
           ))}
         </SettingsGroup>
