@@ -69,6 +69,9 @@ import {
   parseEditedAssistant,
   trialSystemPrompt,
 } from "./jarvis/assistant-workshop";
+import { MissionService } from "./jarvis/missions";
+import { MissionError, parseMissionInput } from "../contracts/missions";
+import { assertScheduledTaskSchedule } from "../contracts/scheduled-tasks";
 import { createAssistantsExtension } from "./jarvis/assistants-extension";
 import type { AssistantDefinition } from "../contracts/assistants";
 import { ApprovalModes } from "./jarvis/approval-modes";
@@ -267,6 +270,11 @@ const windowTestMode = appTestMode ?? "foreground";
 const devReloadMarkersEnabled = process.env.PI_APP_DEV_RELOAD_MARKERS === "1";
 const TURN_CAPTURE_BACKSTOP_MS = 10_000;
 let store: DesktopAppStore;
+let missionService: MissionService | undefined;
+function requireMissions(): MissionService {
+  if (!missionService) throw new Error("Missions are not ready yet.");
+  return missionService;
+}
 let extensionViewOwner: DesktopExtensionViewOwner | undefined;
 let windowOwner: WindowOwner;
 const themeManager = new ThemeManager();
@@ -2363,6 +2371,31 @@ app
       },
     );
     stopNotifications = notificationManager.start();
+    // Missions (A4, issue #95): while Jarvis is open; runs are ordinary background threads.
+    const missionStore = store;
+    missionService = new MissionService(path.join(configuredUserDataDir, "missions.json"), {
+      startThread: (workspaceId, title, text) =>
+        missionStore.startMissionThread(workspaceId, title, text),
+      sendToThread: (ref, text) => missionStore.sendMissionMessage(ref, text),
+      threadStatus: (ref) => missionStore.missionThreadStatus(ref),
+      lastReply: (ref) => missionStore.missionLastReply(ref),
+      threadUsage: async (ref) => {
+        const turns = await missionStore.getTurnStats(ref);
+        return {
+          costUsd: turns.reduce((sum, turn) => sum + turn.costUsd, 0),
+          tokens: turns.reduce((sum, turn) => sum + turn.tokens.input + turn.tokens.output, 0),
+        };
+      },
+      hasAssistant: (id) => assistantStore.list().some((assistant) => assistant.id === id),
+    });
+    missionService.onChange(() => {
+      for (const window of windowOwner.allWindows()) {
+        if (canPublishToWindow(window)) window.webContents.send(desktopIpc.missionsChanged);
+      }
+    });
+    void missionService.start().catch((error: unknown) => {
+      console.error("[missions] start failed", error);
+    });
     if (!isDev) {
       stopUpdateChecker = initUpdateChecker({
         // Without permission for the update source, no attempt is made (no silent call).
@@ -2581,6 +2614,28 @@ app
             errors: assistantStore.loadErrors(),
           };
         },
+        missions: {
+          state: () => requireMissions().state(),
+          save: async (id, raw) => {
+            const input = parseMissionInput(raw, (value) => assertScheduledTaskSchedule(value));
+            const { workspaces } = await store.getState();
+            if (!workspaces.some((workspace) => workspace.id === input.workspaceId)) {
+              throw new MissionError("unknown folder");
+            }
+            return id ? requireMissions().update(id, input) : requireMissions().create(input);
+          },
+          setStatus: (id, status) => requireMissions().setStatus(id, status),
+          remove: (id) => requireMissions().remove(id),
+          run: (id) => requireMissions().runNow(id),
+          react: (reaction) => requireMissions().react(reaction),
+          chooseFolder: async (window) => {
+            const result = await dialog.showOpenDialog(window, {
+              title: mainT("missions.folder.title"),
+              properties: ["openDirectory"],
+            });
+            return result.canceled ? null : (result.filePaths[0] ?? null);
+          },
+        },
         assistantWorkshop: {
           state: () => assistantWorkshop.state(),
           history: (id) => assistantWorkshop.history(id),
@@ -2797,6 +2852,7 @@ app.on("window-all-closed", () => {
 
 let auditStopped = false;
 app.on("before-quit", (event) => {
+  missionService?.stop();
   if (!auditStopped) {
     auditStopped = true;
     auditLog.stop();

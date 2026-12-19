@@ -286,6 +286,45 @@ liste des assistants et la reconnaissance (A2).
 Les restrictions de dossiers, de réseau et de budget de la fiche technique, prévues à l'origine
 avec l'atelier, font l'objet d'une issue à part.
 
+## Missions (A4, livrée)
+
+Réglages › Missions, aussi dans la barre latérale.
+
+- **Une mission** a un nom, un dossier (celui de ses discussions, avec ses droits), un déclencheur,
+  une à cinq étapes, un livrable attendu et des règles permanentes :
+  - déclencheurs : **à la main**, **horaire** (chaque jour, certains jours de la semaine, toutes
+    les N minutes ; le fuseau est celui du poste) ou **dossier surveillé** (chaque nouveau fichier
+    lance un traitement, qui reçoit son chemin ; les fichiers déjà présents, cachés ou en cours de
+    téléchargement sont ignorés) ;
+  - étapes : chacune confie une consigne à un assistant ; seule la première peut rester à Jarvis.
+    Toutes les étapes se suivent **dans la même discussion** : chaque message commence par
+    `@assistant`, rappelle le livrable et les règles, et l'étape suivante part du travail
+    précédent.
+- **Un traitement** est une discussion en arrière-plan, « Mission : nom ». Jarvis attend la réponse
+  de chaque étape (3 h au plus) avant d'envoyer la suivante ; deux traitements d'une même mission ne
+  se chevauchent jamais. La dernière réponse est le **compte rendu**. La notification de fin est
+  celle des discussions en arrière-plan.
+- **Réactions**, dans le tableau de bord et dans une barre au-dessus du champ de saisie de la
+  discussion du traitement :
+  - **Valider** ;
+  - **Corriger** : la note est envoyée dans la même discussion, et la réponse devient le nouveau
+    compte rendu, auquel on réagit de nouveau ;
+  - **Refaire** : un nouveau traitement repart du même déclencheur (même fichier), avec la note ;
+  - **Ne plus faire ceci** : la note devient une règle permanente de la mission, rappelée à chaque
+    étape des traitements suivants (modifiable dans la mission).
+- **Tableau de bord** par mission : nombre de traitements, taux de validation (traitements validés
+  sur traitements ayant reçu une réaction), coût et durée moyenne, puis chaque traitement : date,
+  cause, état, durée, coût, réaction, compte rendu et lien vers sa discussion.
+- **Stockage** : `<userData>/missions.json` (droits 0600), 100 traitements gardés par mission au plus.
+  Rien n'est envoyé hors du poste.
+- **Limites** :
+  - les missions tournent **tant que Jarvis est ouvert** ; un horaire manqué pendant la fermeture
+    est rattrapé une fois à l'ouverture. Le fonctionnement application fermée reste dans #37 ;
+  - un traitement interrompu (Jarvis fermé pendant le travail) est marqué « échoué » au démarrage ;
+  - une demande d'accord **met le traitement en attente** jusqu'à la réponse de l'utilisateur ;
+  - la réflexion et les leçons du carnet après une réaction viennent avec A5 (#96) ; le mode équipe
+    avec A7 (#98).
+
 ## Choix arrêtés (19 décembre 2026)
 
 1. **Un seul mot** : « assistant » remplace « profil d'agent » partout, mode développeur compris.

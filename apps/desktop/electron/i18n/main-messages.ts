@@ -285,6 +285,13 @@ const en = {
   "assistants.export.filter": "Jarvis package",
   "assistants.import.title": "Import an assistant",
   "assistants.import.filter": "Assistant or package",
+  "missions.folder.title": "Folder the mission watches",
+  "missions.run.threadTitle": "Mission: {title}",
+  "missions.run.stopped": "Jarvis was closed during the run.",
+  "missions.run.interrupted": "Interrupted: Jarvis was closed during the run.",
+  "missions.run.missing": "The run's thread no longer exists.",
+  "missions.run.threadFailed": "The run's thread stopped on an error.",
+  "missions.run.timeout": "The run, started {since}, took too long and is no longer followed.",
   "assistants.propose.title": "Hand this request to the {name} assistant?",
   "assistants.propose.detail":
     "It follows its own instructions and uses only its tools. You can go back to Jarvis at any time (/assistant off).",
@@ -318,6 +325,14 @@ const fr: Record<MainMessageKey, string> = {
   "assistants.export.filter": "Paquet Jarvis",
   "assistants.import.title": "Importer un assistant",
   "assistants.import.filter": "Assistant ou paquet",
+  "missions.folder.title": "Dossier surveillé par la mission",
+  "missions.run.threadTitle": "Mission : {title}",
+  "missions.run.stopped": "Jarvis a été fermé pendant le traitement.",
+  "missions.run.interrupted": "Interrompu : Jarvis a été fermé pendant le traitement.",
+  "missions.run.missing": "La discussion du traitement n'existe plus.",
+  "missions.run.threadFailed": "La discussion du traitement s'est arrêtée sur une erreur.",
+  "missions.run.timeout":
+    "Le traitement, lancé le {since}, a pris trop de temps et n'est plus suivi.",
   "assistants.propose.title": "Confier cette demande à l'assistant {name} ?",
   "assistants.propose.detail":
     "Il suit ses propres consignes et n'utilise que ses outils. Vous pouvez revenir à Jarvis à tout moment (/assistant off).",

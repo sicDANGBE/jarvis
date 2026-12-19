@@ -61,6 +61,7 @@ import {
   FolderIcon,
   PinIcon,
   PlusIcon,
+  RefreshIcon,
   RestoreIcon,
   SettingsIcon,
   SkillIcon,
@@ -529,6 +530,15 @@ export function Sidebar(props: SidebarProps) {
             >
               <SparkIcon />
               <span>{t("settings.nav.assistants")}</span>
+            </button>
+            <button
+              className="sidebar__nav-item"
+              type="button"
+              data-testid="sidebar-missions"
+              onClick={() => onOpenSettings(undefined, "missions")}
+            >
+              <RefreshIcon />
+              <span>{t("settings.nav.missions")}</span>
             </button>
             <button
               className="sidebar__nav-item"

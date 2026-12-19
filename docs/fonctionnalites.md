@@ -233,6 +233,15 @@ Livrés avec Jarvis (`resources/assistants`) : **Serveurs**, **Documents**, **Ta
 remplace celui livré au même identifiant ; un fichier invalide est ignoré. Format et suite (missions, carnet) :
 [assistants.md](assistants.md).
 
+**Missions (issue #95).** Réglages › Missions (aussi dans la barre latérale) : un travail régulier
+confié à un ou plusieurs assistants, lancé à la main, à heure fixe ou à l'arrivée d'un fichier dans
+un dossier. Chaque traitement est une discussion en arrière-plan qui enchaîne les étapes et se
+termine par un compte rendu. On y réagit (Valider, Corriger, Refaire, Ne plus faire ceci) depuis le
+tableau de bord de la mission ou depuis la barre au-dessus du champ de saisie de la discussion. Le
+tableau de bord montre les traitements, le taux de validation, le coût et la durée, calculés et
+gardés sur le poste (`<userData>/missions.json`). Les missions tournent tant que Jarvis est ouvert.
+Détails : [assistants.md](assistants.md#missions-a4-livrée).
+
 ## Panneau latéral (atelier)
 
 Code : [`src/features/workbench`](../apps/desktop/src/features/workbench).

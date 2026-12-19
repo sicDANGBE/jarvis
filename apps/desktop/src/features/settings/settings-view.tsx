@@ -1,5 +1,6 @@
 import type { PackageFolder } from "../packages/package-install-dialog";
 import { AssistantsPage } from "../assistants/assistants-page";
+import { MissionsPage } from "../missions/missions-page";
 import { PackagesPage } from "../packages/packages-page";
 import type { AppearanceState } from "../../../contracts/appearance";
 import type { ShortcutBindings } from "../../../contracts/shortcuts";
@@ -57,6 +58,8 @@ interface SettingsViewProps {
   readonly folders: readonly PackageFolder[];
   /** Opens a new thread with `/atelier` ready to send (A3, issue #94). */
   readonly onStartAssistantInterview?: (assistantId?: string) => void;
+  /** Settings › Missions: opens a run's thread (A4, issue #95). */
+  readonly onOpenThread?: (target: { workspaceId: string; sessionId: string }) => void;
   readonly onSetAppearance: (appearance: AppearanceState) => void;
   readonly enableTransparency: boolean;
   readonly onSetModelSettingsScopeMode: (mode: ModelSettingsScopeMode) => void;
@@ -101,6 +104,7 @@ export function SettingsView({
   onSetShortcuts,
   folders,
   onStartAssistantInterview,
+  onOpenThread,
   onSetAppearance,
   enableTransparency,
   onSetModelSettingsScopeMode,
@@ -209,6 +213,10 @@ export function SettingsView({
                 ? { onStartInterview: onStartAssistantInterview }
                 : {})}
             />
+          ) : null}
+
+          {section === "missions" ? (
+            <MissionsPage folders={folders} {...(onOpenThread ? { onOpenThread } : {})} />
           ) : null}
 
           {section === "vault" ? <SettingsVaultSection /> : null}

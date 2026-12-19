@@ -5,6 +5,12 @@ import type {
   AssistantVersionInfo,
   AssistantWorkshopState,
 } from "../contracts/assistants";
+import type {
+  MissionDefinition,
+  MissionReactionInput,
+  MissionRun,
+  MissionsState,
+} from "../contracts/missions";
 import type { PackagePreview, PackageSource, PackagesState } from "../contracts/packages";
 import type { BuiltinPackageId } from "../contracts/features";
 import type { AppearanceState } from "../contracts/appearance";
@@ -305,6 +311,24 @@ contextBridge.exposeInMainWorld("piApp", {
       definition,
       request,
     ) as Promise<AssistantTrialResult>,
+  getMissions: () => ipcRenderer.invoke(desktopIpc.getMissions) as Promise<MissionsState>,
+  saveMission: (id: string | null, mission: unknown) =>
+    ipcRenderer.invoke(desktopIpc.saveMission, { id, mission }) as Promise<MissionDefinition>,
+  setMissionStatus: (id: string, status: "active" | "paused") =>
+    ipcRenderer.invoke(desktopIpc.setMissionStatus, { id, status }) as Promise<void>,
+  removeMission: (id: string) => ipcRenderer.invoke(desktopIpc.removeMission, id) as Promise<void>,
+  runMission: (id: string) => ipcRenderer.invoke(desktopIpc.runMission, id) as Promise<MissionRun>,
+  reactToMissionRun: (reaction: MissionReactionInput) =>
+    ipcRenderer.invoke(desktopIpc.reactToMissionRun, reaction) as Promise<void>,
+  chooseMissionFolder: () =>
+    ipcRenderer.invoke(desktopIpc.chooseMissionFolder) as Promise<string | null>,
+  onMissionsChanged: (callback: () => void) => {
+    const handler = () => callback();
+    ipcRenderer.on(desktopIpc.missionsChanged, handler);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.missionsChanged, handler);
+    };
+  },
   getApprovalMode: (target: WorkspaceSessionTarget) =>
     ipcRenderer.invoke(desktopIpc.getApprovalMode, target) as Promise<ApprovalModeState>,
   setApprovalMode: (target: WorkspaceSessionTarget, mode: ApprovalMode) =>

@@ -76,6 +76,8 @@ export interface ScheduledTaskOwner {
     input: CreateScheduledTaskInput,
   ): Promise<AgentToolResult<CreateScheduledTaskToolDetails>>;
   listScheduledTasksToolResult(): Promise<AgentToolResult<ListScheduledTasksToolDetails>>;
+  /** A new thread in the background, as a scheduled run makes it; used by missions (#95). */
+  startBackgroundThread(workspaceId: string, title: string, text: string): Promise<SessionRef>;
   updateScheduledTaskToolResult(
     input: ScheduledTaskToolUpdate,
   ): Promise<AgentToolResult<UpdateScheduledTaskToolDetails>>;
@@ -207,6 +209,11 @@ export function createScheduledTaskOwner(store: ScheduledTaskOwnerHost): Schedul
     deleteScheduledTask: (id) => enqueueMutation(() => deleteScheduledTask(store, id)),
     beginScheduledTaskInterview: () => enqueueMutation(() => beginScheduledTaskInterview(store)),
     fireDueScheduledTasks: (now) => fireDueScheduledTasks(store, now ?? new Date()),
+    startBackgroundThread: async (workspaceId, title, text) => {
+      const sessionRef = await createBackgroundSession(store, workspaceId, title);
+      await store.deliverBackgroundInstruction(sessionRef, text);
+      return sessionRef;
+    },
     createScheduledTaskToolResult: (parentRef, input) =>
       enqueueMutation(() => createScheduledTaskToolResult(store, parentRef, input)),
     listScheduledTasksToolResult: () => enqueueMutation(() => listScheduledTasksToolResult(store)),

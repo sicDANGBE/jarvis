@@ -488,6 +488,11 @@ export function SecondarySurfaces({
           }
           folders={rootWorkspaceOptions.filter(({ path }) => path.startsWith("/"))}
           onStartAssistantInterview={onStartAssistantInterview}
+          onOpenThread={(target) => {
+            void updateSnapshot(setSnapshot, () => api.selectSession(target))
+              .then(onBack)
+              .catch((error: unknown) => console.error("[renderer] selectSession failed", error));
+          }}
           onSetAppearance={(appearance) => {
             void updateSnapshot(setSnapshot, () => api.setAppearance(appearance)).catch(
               (error: unknown) => console.error("[renderer] setAppearance failed", error),

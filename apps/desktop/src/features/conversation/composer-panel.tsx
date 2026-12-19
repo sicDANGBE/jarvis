@@ -1,4 +1,5 @@
 import { useTranslation } from "../../i18n";
+import { MissionRunBar } from "../missions/mission-reactions";
 import {
   type ClipboardEvent,
   type Dispatch,
@@ -171,6 +172,7 @@ export function ComposerPanel({
     <footer className="composer" aria-busy={preparingTaskDraft}>
       <div className="conversation conversation--composer" inert={preparingTaskDraft}>
         <ExtensionNotices notices={extensionNotices} />
+        <MissionRunBar sessionId={selectedSession.id} />
         <ComposerSurface
           lastError={lastError}
           activeSlashCommand={activeSlashCommand}

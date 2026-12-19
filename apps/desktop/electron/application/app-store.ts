@@ -1394,6 +1394,32 @@ export class DesktopAppStore {
     return result;
   }
 
+  /* Missions (A4, issue #95): one background thread per run, followed from the main process. */
+  async startMissionThread(workspaceId: string, title: string, text: string): Promise<SessionRef> {
+    await this.initialize();
+    return this.scheduledTaskOwner.startBackgroundThread(workspaceId, title, text);
+  }
+
+  async sendMissionMessage(sessionRef: SessionRef, text: string): Promise<void> {
+    await this.conversationOwner.deliverBackgroundInstruction(sessionRef, text);
+  }
+
+  missionThreadStatus(sessionRef: SessionRef): "idle" | "running" | "failed" | "missing" {
+    const session = this.sessionFromState(sessionRef);
+    return session && !session.archivedAt ? session.status : "missing";
+  }
+
+  missionLastReply(sessionRef: SessionRef): { id: string; text: string } | undefined {
+    const transcript = this.sessionState.transcriptCache.get(sessionKey(sessionRef)) ?? [];
+    for (let index = transcript.length - 1; index >= 0; index -= 1) {
+      const item = transcript[index];
+      if (item?.kind === "message" && item.role === "assistant" && item.text.trim()) {
+        return { id: item.sourceMessageId ?? item.id, text: item.text };
+      }
+    }
+    return undefined;
+  }
+
   async listScheduledTasksToolResult() {
     await this.initialize();
     return this.scheduledTaskOwner.listScheduledTasksToolResult();

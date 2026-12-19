@@ -21,6 +21,12 @@ import type {
   AssistantWorkshopState,
 } from "../../contracts/assistants";
 import type { AuthState } from "../../contracts/auth";
+import type {
+  MissionDefinition,
+  MissionReactionInput,
+  MissionRun,
+  MissionsState,
+} from "../../contracts/missions";
 import type { SideConversationView } from "../../contracts/side-conversation";
 import type { RunCommandResult } from "../../contracts/run-command";
 import type { ManagedSettingView } from "../../contracts/managed-settings";
@@ -331,6 +337,16 @@ export interface DesktopIpcCapabilities {
     readonly exportPackage: (window: BrowserWindow, id: string) => Promise<string | null>;
     readonly importFile: (window: BrowserWindow) => Promise<readonly AssistantDefinition[]>;
     readonly trial: (definition: unknown, request: string) => Promise<AssistantTrialResult>;
+  };
+  /** Missions (A4, issue #95): the main process validates every mission and reaction. */
+  readonly missions: {
+    readonly state: () => MissionsState;
+    readonly save: (id: string | null, mission: unknown) => Promise<MissionDefinition>;
+    readonly setStatus: (id: string, status: "active" | "paused") => Promise<void>;
+    readonly remove: (id: string) => Promise<void>;
+    readonly run: (id: string) => Promise<MissionRun>;
+    readonly react: (reaction: MissionReactionInput) => Promise<void>;
+    readonly chooseFolder: (window: BrowserWindow) => Promise<string | null>;
   };
   readonly approvals: {
     readonly state: (sessionId: string) => ApprovalModeState;
@@ -668,6 +684,62 @@ export function registerDesktopIpc({
     }
     return workshop.trial(definition, request);
   });
+  // Missions start the agent: only the app's own frame may touch them.
+  const missions = capabilities.missions;
+  const missionId = (raw: unknown): string => {
+    if (typeof raw !== "string" || !/^[0-9a-f-]{36}$/.test(raw)) {
+      throw new Error("Invalid mission id.");
+    }
+    return raw;
+  };
+  const missionRequest = (raw: unknown): Record<string, unknown> => {
+    if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new Error("Invalid request.");
+    return raw as Record<string, unknown>;
+  };
+  handleMainFrame(
+    desktopIpc.getMissions,
+    () => undefined,
+    () => missions.state(),
+  );
+  handleMainFrame(
+    desktopIpc.saveMission,
+    (raw) => {
+      const { id, mission } = missionRequest(raw);
+      return { id: id === null ? null : missionId(id), mission };
+    },
+    ({ id, mission }) => missions.save(id, mission),
+  );
+  handleMainFrame(
+    desktopIpc.setMissionStatus,
+    (raw) => {
+      const { id, status } = missionRequest(raw);
+      if (status !== "active" && status !== "paused") throw new Error("Invalid mission status.");
+      const valid: "active" | "paused" = status;
+      return { id: missionId(id), status: valid };
+    },
+    ({ id, status }) => missions.setStatus(id, status),
+  );
+  handleMainFrame(desktopIpc.removeMission, missionId, (id) => missions.remove(id));
+  handleMainFrame(desktopIpc.runMission, missionId, (id) => missions.run(id));
+  handleMainFrame(
+    desktopIpc.reactToMissionRun,
+    (raw): MissionReactionInput => {
+      const { runId, kind, note } = missionRequest(raw);
+      if (kind !== "validate" && kind !== "correct" && kind !== "redo" && kind !== "never") {
+        throw new Error("Invalid reaction.");
+      }
+      if (note !== undefined && (typeof note !== "string" || note.length > 4000)) {
+        throw new Error("Invalid reaction note.");
+      }
+      return { runId: missionId(runId), kind, ...(note ? { note } : {}) };
+    },
+    (reaction) => missions.react(reaction),
+  );
+  handleMainFrame(
+    desktopIpc.chooseMissionFolder,
+    () => undefined,
+    (_input, request) => missions.chooseFolder(request.window),
+  );
   ipcMain.handle(desktopIpc.getApprovalMode, (event, rawTarget: unknown) => {
     windows.windowForSender(event.sender);
     return capabilities.approvals.state(expectSessionTarget(rawTarget).sessionId);

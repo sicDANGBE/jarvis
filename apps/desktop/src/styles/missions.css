@@ -1,0 +1,211 @@
+/* Settings › Missions and the run bar above the composer (A4, issue #95). */
+.mission-editor,
+.mission-dashboard {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.mission-editor__days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.mission-editor__days legend {
+  margin-bottom: var(--space-1);
+}
+
+.mission-editor__days label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.mission-editor__folder {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--space-2);
+}
+
+.mission-editor__step {
+  display: grid;
+  gap: var(--space-2);
+  padding-bottom: var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.mission-editor__step > .button,
+.mission-editor .assistant-editor__fields > .button {
+  justify-self: start;
+}
+
+.mission-dashboard__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+}
+
+.mission-tile {
+  display: grid;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.mission-tile__value {
+  color: var(--text-strong);
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.mission-tile__label,
+.mission-dashboard__local {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.mission-dashboard__local,
+.mission-dashboard__line,
+.mission-dashboard__chain {
+  margin: 0;
+  padding: var(--space-2) var(--space-4);
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.mission-dashboard__chain {
+  padding-left: calc(var(--space-4) + 18px);
+}
+
+.mission-dashboard__line ul {
+  margin: var(--space-1) 0 0;
+}
+
+.mission-run {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+}
+
+.mission-run:last-child {
+  border-bottom: 0;
+}
+
+.mission-run__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  color: var(--text-strong);
+}
+
+.mission-run__line {
+  margin: 0;
+  color: var(--muted-strong);
+}
+
+.mission-run__line--error {
+  color: var(--error);
+}
+
+.mission-run__report summary {
+  cursor: pointer;
+  color: var(--muted-strong);
+}
+
+.mission-run__text {
+  margin-top: var(--space-2);
+  max-height: 320px;
+  overflow: auto;
+  white-space: pre-wrap;
+  color: var(--text-strong);
+  line-height: 1.5;
+}
+
+.mission-reactions {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.mission-reactions__buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.mission-reactions__buttons .button[aria-pressed="true"] {
+  outline: 2px solid var(--accent);
+}
+
+.mission-reactions__note {
+  display: grid;
+  gap: var(--space-1);
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+.mission-reactions__note .button {
+  justify-self: start;
+}
+
+.mission-run-bar {
+  display: grid;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-strong);
+  font-size: 13px;
+}
+
+/* Outside a settings row, buttons and fields get the settings look. */
+.mission-run .button,
+.mission-run-bar .button,
+.mission-editor__step .button,
+.mission-editor .assistant-editor__fields > .button {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+  background: var(--overlay-hover);
+  font-size: calc(12.5px * var(--ui-scale));
+  font-weight: var(--font-medium);
+}
+
+.mission-run .button:hover:not(:disabled),
+.mission-run-bar .button:hover:not(:disabled),
+.mission-editor__step .button:hover:not(:disabled),
+.mission-editor .assistant-editor__fields > .button:hover:not(:disabled) {
+  background: var(--overlay-active);
+}
+
+.mission-run .button--primary,
+.mission-run-bar .button--primary {
+  background: var(--button-primary-bg);
+}
+
+.mission-run .button--primary:hover:not(:disabled),
+.mission-run-bar .button--primary:hover:not(:disabled) {
+  background: var(--button-primary-hover-bg);
+}
+
+.mission-run .button--primary:disabled,
+.mission-run-bar .button--primary:disabled {
+  background: var(--button-primary-disabled-bg);
+}
+
+.mission-reactions .settings-text-input {
+  width: 100%;
+  border-color: var(--line-strong);
+}

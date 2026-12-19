@@ -10,6 +10,7 @@ import {
   ModelIcon,
   PackageIcon,
   PlugIcon,
+  RefreshIcon,
   SettingsIcon,
   SkillIcon,
   SlidersIcon,
@@ -162,6 +163,15 @@ export const SETTINGS_SECTIONS = [
     icon: <SparkIcon />,
     keywords: ["assistants", "agents", "atelier", "workshop", "interview", "trials", "versions"],
     descriptionKey: "settings.section.assistants.description",
+    needsWorkspace: false,
+  },
+  {
+    id: "missions",
+    titleKey: "settings.nav.missions",
+    groupKey: "settings.group.customize",
+    icon: <RefreshIcon />,
+    keywords: ["missions", "tasks", "schedule", "watch", "folder", "reports", "dashboard"],
+    descriptionKey: "settings.section.missions.description",
     needsWorkspace: false,
   },
   {

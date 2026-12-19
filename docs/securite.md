@@ -201,6 +201,13 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
   l'atelier se font dans une conversation **sans aucun outil**. L'outil `draft_assistant` n'existe
   que pendant l'entretien `/atelier`, et il n'écrit qu'un brouillon : rien n'entre en service sans
   la relecture de l'utilisateur.
+- Une **mission** (issue #95) ne donne aucun droit de plus : chaque traitement est une discussion
+  ordinaire du dossier choisi, avec ses accès, ses accords, la passerelle réseau et les règles
+  plancher. Une demande d'accord met le traitement en attente. Le dossier surveillé est choisi par
+  l'utilisateur ; Jarvis n'y lit que le nom des nouveaux fichiers, qu'il transmet à l'agent. Les
+  missions, comptes rendus, coûts et réactions restent dans `<userData>/missions.json` (0600) et ne
+  sortent jamais du poste. Les IPC des missions n'acceptent que la fenêtre principale et valident
+  identifiants, réactions et notes dans le process main.
 
 ### `fetch` gardé des outils — 🧱
 

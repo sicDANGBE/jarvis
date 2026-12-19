@@ -5,6 +5,12 @@ import type {
   AssistantVersionInfo,
   AssistantWorkshopState,
 } from "./assistants";
+import type {
+  MissionDefinition,
+  MissionReactionInput,
+  MissionRun,
+  MissionsState,
+} from "./missions";
 import type { PackagePreview, PackageSource, PackagesState } from "./packages";
 import type { BuiltinPackageId } from "./features";
 import type { AppearanceState } from "./appearance";
@@ -249,6 +255,13 @@ export const desktopIpc = {
   exportAssistant: "jarvis:export-assistant",
   importAssistants: "jarvis:import-assistants",
   runAssistantTrial: "jarvis:run-assistant-trial",
+  getMissions: "jarvis:get-missions",
+  saveMission: "jarvis:save-mission",
+  setMissionStatus: "jarvis:set-mission-status",
+  removeMission: "jarvis:remove-mission",
+  runMission: "jarvis:run-mission",
+  reactToMissionRun: "jarvis:react-to-mission-run",
+  chooseMissionFolder: "jarvis:choose-mission-folder",
   getApprovalMode: "jarvis:get-approval-mode",
   setApprovalMode: "jarvis:set-approval-mode",
   queryAudit: "jarvis:query-audit",
@@ -369,6 +382,7 @@ export const desktopIpc = {
   requestNotificationPermission: "jarvis:request-notification-permission",
   openSystemNotificationSettings: "jarvis:open-system-notification-settings",
   notificationPermissionStatusChanged: "jarvis:notification-permission-status-changed",
+  missionsChanged: "jarvis:missions-changed",
   pickComposerAttachments: "jarvis:pick-composer-attachments",
   readClipboardImage: "jarvis:read-clipboard-image",
   addComposerAttachments: "jarvis:add-composer-attachments",
@@ -924,6 +938,19 @@ export interface PiDesktopApi {
   importAssistants(): Promise<readonly AssistantDefinition[]>;
   /** The first answer of a version (unsaved edits included) to a trial request, without tools. */
   runAssistantTrial(definition: unknown, request: string): Promise<AssistantTrialResult>;
+  /** Missions (A4, issue #95): definitions and run history, all on this computer. */
+  getMissions(): Promise<MissionsState>;
+  /** Creates (id null) or replaces a mission; the main process validates it. */
+  saveMission(id: string | null, mission: unknown): Promise<MissionDefinition>;
+  setMissionStatus(id: string, status: "active" | "paused"): Promise<void>;
+  removeMission(id: string): Promise<void>;
+  /** "Lancer maintenant": the run recorded, before it ends. */
+  runMission(id: string): Promise<MissionRun>;
+  reactToMissionRun(reaction: MissionReactionInput): Promise<void>;
+  /** Asks for the folder a mission watches; null when cancelled. */
+  chooseMissionFolder(): Promise<string | null>;
+  /** A mission or a run changed (a run started, moved on or ended). */
+  onMissionsChanged(callback: () => void): () => void;
   /** Mode de validation d'une discussion (issue #53). */
   getApprovalMode(target: WorkspaceSessionTarget): Promise<ApprovalModeState>;
   setApprovalMode(target: WorkspaceSessionTarget, mode: ApprovalMode): Promise<ApprovalModeState>;
