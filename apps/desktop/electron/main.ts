@@ -63,7 +63,12 @@ import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
 import { SideConversations } from "./jarvis/side-conversations";
 import { AuditLog, DEFAULT_AUDIT_CONFIG, toolTarget } from "./jarvis/audit-log";
-import { AssistantStore, summarizeAssistant } from "./jarvis/assistants";
+import { AssistantStore, packageAssistantDirs, summarizeAssistant } from "./jarvis/assistants";
+import {
+  AssistantWorkshop,
+  parseEditedAssistant,
+  trialSystemPrompt,
+} from "./jarvis/assistant-workshop";
 import { createAssistantsExtension } from "./jarvis/assistants-extension";
 import type { AssistantDefinition } from "../contracts/assistants";
 import { ApprovalModes } from "./jarvis/approval-modes";
@@ -1430,7 +1435,44 @@ const assistantStore = new AssistantStore(
     ? path.join(process.resourcesPath, "assistants")
     : path.join(__dirname, "..", "..", "resources", "assistants"),
   path.join(configuredUserDataDir, "assistants"),
+  // Assistants brought by packages switched on everywhere (A3, issue #94).
+  () => packageAssistantDirs(path.join(agentDirSetup.agentDir, "settings.json")),
 );
+const assistantWorkshop = new AssistantWorkshop(assistantStore);
+/** A trial (A3): the first answer of an assistant version, in a tool-less side conversation. */
+async function runAssistantTrial(raw: unknown, request: string) {
+  let assistant: AssistantDefinition;
+  try {
+    assistant = parseEditedAssistant(raw);
+  } catch (error) {
+    return { text: "", error: error instanceof Error ? error.message : String(error) };
+  }
+  const wanted = assistant.technical.model ? parseModelRef(assistant.technical.model) : undefined;
+  const model =
+    wanted && modelAllowed(wanted.provider, wanted.model)
+      ? { provider: wanted.provider, modelId: wanted.model }
+      : undefined;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 180_000);
+  try {
+    const conversation = await createSideConversation({
+      agentDir: agentDirSetup.agentDir,
+      cwd: sideConversationDir(),
+      systemPrompt: trialSystemPrompt(assistant),
+      ...(model ? { model } : {}),
+      ...(reviewerCredentialStore ? { credentialStore: reviewerCredentialStore } : {}),
+    });
+    try {
+      return { text: await conversation.ask(request, controller.signal) };
+    } finally {
+      conversation.dispose();
+    }
+  } catch (error) {
+    return { text: "", error: error instanceof Error ? error.message : String(error) };
+  } finally {
+    clearTimeout(timer);
+  }
+}
 /** Assistant active in each Pi session, as the extension last read it (composer selector). */
 const activeAssistants = new Map<string, string>();
 const assistantDisplayName = (assistant: AssistantDefinition) =>
@@ -2092,6 +2134,7 @@ app
                 managedSettings.getString("assistants.recognition"),
                 managedSettings.getList("assistants.recognitionByAssistant"),
               ),
+            saveDraft: (raw) => assistantWorkshop.saveDraft(raw),
             onActive: (sessionId, assistantId) => {
               if (assistantId) activeAssistants.set(sessionId, assistantId);
               else activeAssistants.delete(sessionId);
@@ -2537,6 +2580,50 @@ app
             ...(activeId ? { activeId } : {}),
             errors: assistantStore.loadErrors(),
           };
+        },
+        assistantWorkshop: {
+          state: () => assistantWorkshop.state(),
+          history: (id) => assistantWorkshop.history(id),
+          version: (id, version) => assistantWorkshop.version(id, version),
+          save: (definition) => {
+            const saved = assistantWorkshop.save(definition);
+            auditLog.record({
+              type: "assistant-saved",
+              target: `${saved.id}@${saved.version}`,
+            });
+            return saved;
+          },
+          remove: (id) => assistantWorkshop.remove(id),
+          discardDraft: (id) => assistantWorkshop.discardDraft(id),
+          restore: (id, version) => assistantWorkshop.restore(id, version),
+          exportPackage: async (window, id) => {
+            const result = await dialog.showSaveDialog(window, {
+              title: mainT("assistants.export.title"),
+              defaultPath: path.join(app.getPath("documents"), `jarvis-assistant-${id}.tgz`),
+              filters: [{ name: mainT("assistants.export.filter"), extensions: ["tgz"] }],
+            });
+            if (result.canceled || !result.filePath) return null;
+            await assistantWorkshop.exportPackage(id, result.filePath);
+            return result.filePath;
+          },
+          importFile: async (window) => {
+            const result = await dialog.showOpenDialog(window, {
+              title: mainT("assistants.import.title"),
+              properties: ["openFile"],
+              filters: [{ name: mainT("assistants.import.filter"), extensions: ["json", "tgz"] }],
+            });
+            const chosen = result.canceled ? undefined : result.filePaths[0];
+            if (!chosen) return [];
+            const imported = await assistantWorkshop.importFile(chosen);
+            for (const assistant of imported) {
+              auditLog.record({
+                type: "assistant-saved",
+                target: `${assistant.id}@${assistant.version}`,
+              });
+            }
+            return imported;
+          },
+          trial: (definition, request) => runAssistantTrial(definition, request),
         },
         usageReport: () => buildUsageReport(path.join(agentDirSetup.agentDir, "sessions")),
         aboutInfo: () => ({

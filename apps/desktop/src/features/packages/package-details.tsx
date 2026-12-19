@@ -4,7 +4,7 @@ import { useTranslation } from "../../i18n";
 /** What a package adds and reaches, the same words before and after the installation. */
 export function PackageDetails({ manifest }: { readonly manifest: PackageManifest }) {
   const { t } = useTranslation();
-  const adds = (["extensions", "skills", "prompts", "themes"] as const).filter(
+  const adds = (["extensions", "skills", "prompts", "themes", "assistants"] as const).filter(
     (kind) => manifest.adds[kind].length > 0,
   );
   return (

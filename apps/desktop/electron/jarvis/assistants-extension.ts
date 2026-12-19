@@ -18,7 +18,8 @@ import type {
 import type { AssistantDefinition } from "../../contracts/assistants";
 import type { MainMessageKey } from "../i18n/main-messages";
 import type { RecognitionMode } from "./managed-settings";
-import { assistantInstructions, findAssistant, frenchText } from "./assistants";
+import { ATELIER_ENTRY, atelierInstructions, atelierState, DRAFT_TOOL } from "./assistant-atelier";
+import { AssistantError, assistantInstructions, findAssistant, frenchText } from "./assistants";
 
 export const ASSISTANT_ENTRY = "jarvis-assistant";
 const STATUS_KEY = "assistant";
@@ -41,6 +42,8 @@ export interface AssistantsExtensionDeps {
   readonly onChanged?: (sessionId: string, assistant: AssistantDefinition | undefined) => void;
   /** Assistant actif de la session, à chaque relecture (sélecteur du champ de saisie). */
   readonly onActive?: (sessionId: string, assistantId: string | undefined) => void;
+  /** Enregistre le brouillon de l'entretien guidé (A3) ; lève AssistantError s'il est invalide. */
+  readonly saveDraft?: (raw: unknown) => AssistantDefinition;
 }
 
 /** Identifiant de l'assistant actif sur la branche courante, ou undefined. */
@@ -106,6 +109,9 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
           (assistant) => deps.recognition(assistant.id) !== "never" && !declined.has(assistant.id),
         );
 
+    // Entretien de l'atelier ouvert sur la branche courante (relu à chaque `refresh`).
+    let atelierOpen = false;
+
     const applyTools = (assistant: AssistantDefinition | undefined) => {
       const allowed = assistant?.technical.tools;
       if (allowed) {
@@ -117,17 +123,25 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
         pi.setActiveTools(baseline);
         baseline = undefined;
       }
-      // L'outil de proposition n'est offert que sans assistant actif, et s'il y a de quoi proposer.
+      // L'outil de proposition n'est offert que sans assistant actif, et s'il y a de quoi proposer ;
+      // celui du brouillon, pendant l'entretien de l'atelier seulement.
+      const wanted = new Map([
+        [PROPOSE_TOOL, !assistant && !atelierOpen && candidates().length > 0],
+        [DRAFT_TOOL, !assistant && atelierOpen && deps.saveDraft !== undefined],
+      ]);
       const current = pi.getActiveTools();
-      const wanted = !assistant && candidates().length > 0;
-      if (wanted && !current.includes(PROPOSE_TOOL)) pi.setActiveTools([...current, PROPOSE_TOOL]);
-      if (!wanted && current.includes(PROPOSE_TOOL)) {
-        pi.setActiveTools(current.filter((tool) => tool !== PROPOSE_TOOL));
+      const next = [
+        ...current.filter((tool) => wanted.get(tool) !== false),
+        ...[...wanted].filter(([tool, on]) => on && !current.includes(tool)).map(([tool]) => tool),
+      ];
+      if (next.length !== current.length || next.some((tool, i) => tool !== current[i])) {
+        pi.setActiveTools(next);
       }
     };
 
     const refresh = (ctx: ExtensionContext) => {
       const assistant = active(ctx);
+      atelierOpen = atelierState(ctx.sessionManager.getBranch()) !== undefined;
       applyTools(assistant);
       ctx.ui.setStatus(
         STATUS_KEY,
@@ -183,6 +197,18 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
       const assistant = refresh(ctx);
       if (assistant) {
         return { systemPrompt: `${event.systemPrompt}\n\n${assistantInstructions(assistant)}` };
+      }
+      const atelier = atelierState(ctx.sessionManager.getBranch());
+      if (atelier && deps.saveDraft) {
+        const base = atelier.base
+          ? deps.assistants().find((candidate) => candidate.id === atelier.base)
+          : undefined;
+        const tools = pi
+          .getAllTools()
+          .filter((tool) => tool.name !== DRAFT_TOOL && tool.name !== PROPOSE_TOOL);
+        return {
+          systemPrompt: `${event.systemPrompt}\n\n${atelierInstructions(tools, base)}`,
+        };
       }
       const offered = candidates();
       if (offered.length === 0) return undefined;
@@ -255,6 +281,87 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
           ),
           details: { accepted: true, assistant: assistant.id },
         };
+      },
+    });
+
+    pi.registerTool({
+      name: DRAFT_TOOL,
+      label: deps.t("tool.label.draftAssistant"),
+      description:
+        "Save the assistant designed in the guided interview as a draft, once the user has agreed to the summary. The draft is not in service: the user reviews, tries and saves it in Settings › Assistants.",
+      promptSnippet: `${DRAFT_TOOL}: save the assistant designed in the interview as a draft.`,
+      parameters: {
+        type: "object",
+        properties: {
+          assistant: {
+            type: "object",
+            description:
+              "The complete assistant definition, in the format given in the system prompt.",
+          },
+        },
+        required: ["assistant"],
+      },
+      async execute(_id, params, _signal, _onUpdate, ctx) {
+        const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] });
+        if (!deps.saveDraft || !atelierState(ctx.sessionManager.getBranch())) {
+          return { ...text("No assistant interview is open."), details: {} };
+        }
+        const raw = (params as { assistant?: unknown } | null)?.assistant;
+        try {
+          const draft = deps.saveDraft(raw);
+          pi.appendEntry(ATELIER_ENTRY, { open: false });
+          refresh(ctx);
+          ctx.ui.notify(
+            deps.t("assistants.atelier.saved", { name: deps.displayName(draft) }),
+            "info",
+          );
+          return {
+            ...text(
+              `Draft "${draft.id}" saved. Tell the user, in one or two sentences, that it waits in Settings › Assistants, where they can review it, try it on its test set and save it.`,
+            ),
+            details: { draft: draft.id },
+          };
+        } catch (error) {
+          if (!(error instanceof AssistantError)) throw error;
+          return {
+            ...text(
+              `The definition is invalid: ${error.message} Fix it and call ${DRAFT_TOOL} again.`,
+            ),
+            details: { error: error.message },
+          };
+        }
+      },
+    });
+
+    pi.registerCommand("atelier", {
+      description: deps.t("assistants.atelier.command.description"),
+      getArgumentCompletions: (prefix) => {
+        const wanted = prefix.trim().toLowerCase();
+        const items = deps
+          .assistants()
+          .filter((assistant) => assistant.id.startsWith(wanted))
+          .map((assistant) => ({ value: assistant.id, label: deps.displayName(assistant) }));
+        return items.length > 0 ? items : null;
+      },
+      handler: async (args, ctx) => {
+        if (!deps.saveDraft) return;
+        const query = args.trim();
+        const base = query ? findAssistant(deps.assistants(), query) : undefined;
+        if (query && !base) {
+          ctx.ui.notify(deps.t("assistants.unknown", { name: query }), "warning");
+          return;
+        }
+        // L'entretien se fait avec Jarvis lui-même, pas avec un assistant.
+        if (active(ctx)) {
+          pi.appendEntry<AssistantEntryData>(ASSISTANT_ENTRY, { id: null });
+        }
+        pi.appendEntry(ATELIER_ENTRY, { open: true, ...(base ? { base: base.id } : {}) });
+        refresh(ctx);
+        pi.sendUserMessage(
+          base
+            ? deps.t("assistants.atelier.kickoffImprove", { name: deps.displayName(base) })
+            : deps.t("assistants.atelier.kickoff"),
+        );
       },
     });
 

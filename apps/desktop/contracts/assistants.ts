@@ -18,6 +18,13 @@ export interface AssistantBusinessSheet {
   readonly deliverables: readonly string[];
   readonly tone?: string;
   readonly successCriteria: readonly string[];
+  /** Test set (A3, issue #94): typical requests and what a good answer does, 5 at most. */
+  readonly trials?: readonly AssistantTrialCase[];
+}
+
+export interface AssistantTrialCase {
+  readonly request: string;
+  readonly expected?: string;
 }
 
 /** How it runs. It can only narrow what the conversation already allows. */
@@ -32,8 +39,8 @@ export interface AssistantTechnicalSheet {
 export interface AssistantDefinition {
   readonly id: string;
   readonly version: number;
-  /** Shipped with Jarvis, or written by the user. */
-  readonly origin: "builtin" | "user";
+  /** Shipped with Jarvis, brought by an installed package, or written by the user. */
+  readonly origin: "builtin" | "package" | "user";
   readonly name: LocalizedText;
   readonly icon?: string;
   readonly business: AssistantBusinessSheet;
@@ -59,4 +66,27 @@ export interface AssistantCatalog {
   readonly activeId?: string;
   /** Files that could not be read, with why. */
   readonly errors: readonly { readonly file: string; readonly error: string }[];
+}
+
+/** A saved version of a user assistant (A3): every save is kept, a restore saves anew. */
+export interface AssistantVersionInfo {
+  readonly version: number;
+  /** ISO date of the save. */
+  readonly savedAt: string;
+}
+
+/** Everything the workshop (Settings › Assistants) shows. */
+export interface AssistantWorkshopState {
+  readonly assistants: readonly AssistantDefinition[];
+  /** Drafts written by the guided interview, waiting for review. */
+  readonly drafts: readonly AssistantDefinition[];
+  /** The version Jarvis or a package ships, for assistants the user replaced. */
+  readonly shipped: Readonly<Record<string, number>>;
+  readonly errors: readonly { readonly file: string; readonly error: string }[];
+}
+
+/** The first answer of one assistant version to one trial request, without tools. */
+export interface AssistantTrialResult {
+  readonly text: string;
+  readonly error?: string;
 }

@@ -21,6 +21,7 @@ export type AuditEventType =
   | "command-run"
   | "setting-changed"
   | "assistant-changed"
+  | "assistant-saved"
   | "unreadable";
 
 export type AuditDecision = "allowed" | "denied";

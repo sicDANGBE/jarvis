@@ -1,4 +1,10 @@
-import type { AssistantCatalog } from "../contracts/assistants";
+import type {
+  AssistantCatalog,
+  AssistantDefinition,
+  AssistantTrialResult,
+  AssistantVersionInfo,
+  AssistantWorkshopState,
+} from "../contracts/assistants";
 import type { PackagePreview, PackageSource, PackagesState } from "../contracts/packages";
 import type { BuiltinPackageId } from "../contracts/features";
 import type { AppearanceState } from "../contracts/appearance";
@@ -269,6 +275,36 @@ contextBridge.exposeInMainWorld("piApp", {
   getAuditState: () => ipcRenderer.invoke(desktopIpc.getAuditState) as Promise<AuditState>,
   getAssistants: (sessionId?: string) =>
     ipcRenderer.invoke(desktopIpc.getAssistants, sessionId) as Promise<AssistantCatalog>,
+  getAssistantWorkshop: () =>
+    ipcRenderer.invoke(desktopIpc.getAssistantWorkshop) as Promise<AssistantWorkshopState>,
+  getAssistantHistory: (id: string) =>
+    ipcRenderer.invoke(desktopIpc.getAssistantHistory, id) as Promise<
+      readonly AssistantVersionInfo[]
+    >,
+  getAssistantVersion: (id: string, version: number) =>
+    ipcRenderer.invoke(desktopIpc.getAssistantVersion, id, version) as Promise<AssistantDefinition>,
+  saveAssistant: (definition: unknown) =>
+    ipcRenderer.invoke(desktopIpc.saveAssistant, definition) as Promise<AssistantDefinition>,
+  removeAssistant: (id: string) =>
+    ipcRenderer.invoke(desktopIpc.removeAssistant, id) as Promise<void>,
+  discardAssistantDraft: (id: string) =>
+    ipcRenderer.invoke(desktopIpc.discardAssistantDraft, id) as Promise<void>,
+  restoreAssistantVersion: (id: string, version: number) =>
+    ipcRenderer.invoke(
+      desktopIpc.restoreAssistantVersion,
+      id,
+      version,
+    ) as Promise<AssistantDefinition>,
+  exportAssistant: (id: string) =>
+    ipcRenderer.invoke(desktopIpc.exportAssistant, id) as Promise<string | null>,
+  importAssistants: () =>
+    ipcRenderer.invoke(desktopIpc.importAssistants) as Promise<readonly AssistantDefinition[]>,
+  runAssistantTrial: (definition: unknown, request: string) =>
+    ipcRenderer.invoke(
+      desktopIpc.runAssistantTrial,
+      definition,
+      request,
+    ) as Promise<AssistantTrialResult>,
   getApprovalMode: (target: WorkspaceSessionTarget) =>
     ipcRenderer.invoke(desktopIpc.getApprovalMode, target) as Promise<ApprovalModeState>,
   setApprovalMode: (target: WorkspaceSessionTarget, mode: ApprovalMode) =>

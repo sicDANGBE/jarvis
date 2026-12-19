@@ -13,6 +13,7 @@ import {
   SettingsIcon,
   SkillIcon,
   SlidersIcon,
+  SparkIcon,
   SunIcon,
   TerminalIcon,
 } from "../../ui/icons";
@@ -153,6 +154,15 @@ export const SETTINGS_SECTIONS = [
     keywords: ["mcp", "mcp.json", "model context protocol", "servers", "code mode", "codemode"],
     descriptionKey: "settings.section.mcp.description",
     needsWorkspace: true,
+  },
+  {
+    id: "assistants",
+    titleKey: "settings.nav.assistants",
+    groupKey: "settings.group.customize",
+    icon: <SparkIcon />,
+    keywords: ["assistants", "agents", "atelier", "workshop", "interview", "trials", "versions"],
+    descriptionKey: "settings.section.assistants.description",
+    needsWorkspace: false,
   },
   {
     id: "packages",

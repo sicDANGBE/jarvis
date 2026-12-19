@@ -12,6 +12,7 @@
 @import "./styles/appearance.css";
 @import "./styles/usage.css";
 @import "./styles/packages.css";
+@import "./styles/assistants.css";
 @import "./styles/workbench.css";
 @import "./styles/review.css";
 @import "./styles/extension-views.css";

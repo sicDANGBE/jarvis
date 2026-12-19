@@ -274,6 +274,17 @@ const en = {
   "sandbox.unavailable":
     "The command sandbox is not available on this computer (Landlock missing or jarvis-sandbox not found): the command was refused.",
   "assistants.status": "Assistant: {name}",
+  "assistants.atelier.command.description":
+    "Create or improve an assistant through a guided interview",
+  "assistants.atelier.kickoff": "I want to create an assistant.",
+  "assistants.atelier.kickoffImprove": "I want to improve the {name} assistant.",
+  "assistants.atelier.saved":
+    "Draft of the {name} assistant saved: review, try and save it in Settings › Assistants.",
+  "tool.label.draftAssistant": "Assistant draft",
+  "assistants.export.title": "Export the assistant as a package",
+  "assistants.export.filter": "Jarvis package",
+  "assistants.import.title": "Import an assistant",
+  "assistants.import.filter": "Assistant or package",
   "assistants.propose.title": "Hand this request to the {name} assistant?",
   "assistants.propose.detail":
     "It follows its own instructions and uses only its tools. You can go back to Jarvis at any time (/assistant off).",
@@ -296,6 +307,17 @@ export type MainMessageKey = keyof typeof en;
 
 const fr: Record<MainMessageKey, string> = {
   "assistants.status": "Assistant : {name}",
+  "assistants.atelier.command.description":
+    "Créer ou améliorer un assistant par un entretien guidé",
+  "assistants.atelier.kickoff": "Je veux créer un assistant.",
+  "assistants.atelier.kickoffImprove": "Je veux améliorer l'assistant {name}.",
+  "assistants.atelier.saved":
+    "Brouillon de l'assistant {name} enregistré : relisez-le, essayez-le et enregistrez-le dans Réglages › Assistants.",
+  "tool.label.draftAssistant": "Brouillon d'assistant",
+  "assistants.export.title": "Exporter l'assistant en paquet",
+  "assistants.export.filter": "Paquet Jarvis",
+  "assistants.import.title": "Importer un assistant",
+  "assistants.import.filter": "Assistant ou paquet",
   "assistants.propose.title": "Confier cette demande à l'assistant {name} ?",
   "assistants.propose.detail":
     "Il suit ses propres consignes et n'utilise que ses outils. Vous pouvez revenir à Jarvis à tout moment (/assistant off).",

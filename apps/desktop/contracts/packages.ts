@@ -32,6 +32,8 @@ export interface PackageManifest {
     readonly skills: readonly string[];
     readonly prompts: readonly string[];
     readonly themes: readonly string[];
+    /** Assistants (A3, issue #94), from the folder `jarvis.assistants` names. */
+    readonly assistants: readonly string[];
   };
 }
 

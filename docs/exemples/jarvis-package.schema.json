@@ -29,6 +29,10 @@
           "pattern": "^\\d+\\.\\d+\\.\\d+$",
           "description": "Version de Jarvis la plus ancienne acceptée."
         },
+        "assistants": {
+          "type": "string",
+          "description": "Dossier du paquet qui contient des assistants (un fichier JSON chacun, voir docs/assistants.md)."
+        },
         "access": {
           "type": "object",
           "additionalProperties": false,

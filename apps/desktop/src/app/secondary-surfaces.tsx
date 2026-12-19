@@ -47,6 +47,8 @@ interface SecondarySurfacesProps {
   /** Settings and the Skills and extensions page are separate app views. */
   readonly onSelectView: (view: Extract<AppView, "settings" | "skills" | "extensions">) => void;
   readonly onTrySkill: (command: string) => void;
+  /** Settings › Assistants: a new thread with `/atelier` ready to send (A3, issue #94). */
+  readonly onStartAssistantInterview: (assistantId?: string) => void;
 }
 
 export function SecondarySurfaces({
@@ -66,6 +68,7 @@ export function SecondarySurfaces({
   onBack,
   onSelectView,
   onTrySkill,
+  onStartAssistantInterview,
 }: SecondarySurfacesProps) {
   const { t } = useTranslation();
   // Rebuilt only when the locale changes, so the nav list keeps a stable identity.
@@ -484,6 +487,7 @@ export function SecondarySurfaces({
             updateSnapshot(setSnapshot, () => api.setShortcuts(shortcuts))
           }
           folders={rootWorkspaceOptions.filter(({ path }) => path.startsWith("/"))}
+          onStartAssistantInterview={onStartAssistantInterview}
           onSetAppearance={(appearance) => {
             void updateSnapshot(setSnapshot, () => api.setAppearance(appearance)).catch(
               (error: unknown) => console.error("[renderer] setAppearance failed", error),

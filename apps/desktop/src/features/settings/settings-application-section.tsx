@@ -8,7 +8,6 @@ import { AppConfigForm } from "./app-config-form";
 import { parseConfigText, serializeConfig } from "./app-config-model";
 import { SettingsSelect, SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
-import { SettingsAssistants } from "./settings-assistants";
 import { SettingsSandboxFolders } from "./settings-sandbox-folders";
 import { SettingsToolsGroups } from "./settings-tools-group";
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
@@ -261,8 +260,6 @@ export function SettingsApplicationSection({
           );
         })}
       </SettingsGroup>
-
-      <SettingsAssistants settings={settings} onChange={changeSetting} />
 
       <SettingsSandboxFolders />
 

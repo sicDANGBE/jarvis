@@ -861,6 +861,11 @@ export default function App() {
     slashMenu.fillComposerFromSlash(command);
   };
 
+  const handleStartAssistantInterview = (assistantId?: string) => {
+    newThread.openSurface();
+    newThread.setPrompt(`/atelier${assistantId ? ` ${assistantId}` : ""}`);
+  };
+
   const handleSelectSession = (target: { workspaceId: string; sessionId: string }) => {
     // Flush any debounced draft write before the active session changes, otherwise the pending
     // write for the current session is lost (and would land on the wrong session if deferred).
@@ -1007,6 +1012,7 @@ export default function App() {
           onBack={() => setActiveView("threads")}
           onSelectView={setActiveView}
           onTrySkill={handleTrySkill}
+          onStartAssistantInterview={handleStartAssistantInterview}
         />
         {commandPalette}
       </>

@@ -26,6 +26,7 @@ const TYPE_LABELS: Readonly<Record<string, MessageKey>> = {
   "secret-access": "activity.kind.secret",
   "setting-changed": "activity.kind.setting",
   "assistant-changed": "activity.type.assistant",
+  "assistant-saved": "activity.type.assistantSaved",
   "audit-started": "activity.type.started",
   "audit-stopped": "activity.type.stopped",
   "audit-purged": "activity.type.purged",

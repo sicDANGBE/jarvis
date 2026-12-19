@@ -194,6 +194,13 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
 - **Limite** : un paquet activé exécute du code dans le process main, avec les droits de
   l'utilisateur. Ses accès déclarés informent, ils ne contraignent pas. Ses connexions passent par la
   passerelle ; les programmes qu'il lance n'y passent pas.
+- Un **assistant** (issue #94) n'est que du JSON validé, jamais du code. Tout utilisateur peut
+  l'importer ou le créer dans l'atelier : sa fiche technique ne peut que **restreindre** les outils
+  de la discussion. L'import d'un `.tgz` l'extrait dans un dossier temporaire et n'y lit que
+  `package.json` et les fichiers d'assistants, qui doivent rester dans le paquet. Les essais de
+  l'atelier se font dans une conversation **sans aucun outil**. L'outil `draft_assistant` n'existe
+  que pendant l'entretien `/atelier`, et il n'écrit qu'un brouillon : rien n'entre en service sans
+  la relecture de l'utilisateur.
 
 ### `fetch` gardé des outils — 🧱
 

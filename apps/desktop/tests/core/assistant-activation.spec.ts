@@ -187,7 +187,7 @@ test("assistants are called by mention, chosen in the selector, or recognised", 
     // The settings show the choice, in general and per assistant.
     await window.keyboard.press(desktopShortcut(","));
     const surface = window.getByTestId("settings-surface");
-    await surface.getByRole("button", { name: "Application", exact: true }).click();
+    await surface.getByRole("button", { name: "Assistants", exact: true }).click();
     await expect(surface.getByRole("combobox", { name: "Recognition", exact: true })).toHaveValue(
       "never",
     );

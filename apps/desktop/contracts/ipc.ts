@@ -1,4 +1,10 @@
-import type { AssistantCatalog } from "./assistants";
+import type {
+  AssistantCatalog,
+  AssistantDefinition,
+  AssistantTrialResult,
+  AssistantVersionInfo,
+  AssistantWorkshopState,
+} from "./assistants";
 import type { PackagePreview, PackageSource, PackagesState } from "./packages";
 import type { BuiltinPackageId } from "./features";
 import type { AppearanceState } from "./appearance";
@@ -233,6 +239,16 @@ export const desktopIpc = {
   takeReleaseNotice: "jarvis:take-release-notice",
   getAuditState: "jarvis:get-audit-state",
   getAssistants: "jarvis:get-assistants",
+  getAssistantWorkshop: "jarvis:get-assistant-workshop",
+  getAssistantHistory: "jarvis:get-assistant-history",
+  getAssistantVersion: "jarvis:get-assistant-version",
+  saveAssistant: "jarvis:save-assistant",
+  removeAssistant: "jarvis:remove-assistant",
+  discardAssistantDraft: "jarvis:discard-assistant-draft",
+  restoreAssistantVersion: "jarvis:restore-assistant-version",
+  exportAssistant: "jarvis:export-assistant",
+  importAssistants: "jarvis:import-assistants",
+  runAssistantTrial: "jarvis:run-assistant-trial",
   getApprovalMode: "jarvis:get-approval-mode",
   setApprovalMode: "jarvis:set-approval-mode",
   queryAudit: "jarvis:query-audit",
@@ -893,6 +909,21 @@ export interface PiDesktopApi {
   getAuditState(): Promise<AuditState>;
   /** Assistants (D25) ; avec une discussion, l'assistant qui y est actif. */
   getAssistants(sessionId?: string): Promise<AssistantCatalog>;
+  /** Atelier d'assistants (A3, issue #94). */
+  getAssistantWorkshop(): Promise<AssistantWorkshopState>;
+  getAssistantHistory(id: string): Promise<readonly AssistantVersionInfo[]>;
+  getAssistantVersion(id: string, version: number): Promise<AssistantDefinition>;
+  /** Saves a new version; the main process numbers it. */
+  saveAssistant(definition: unknown): Promise<AssistantDefinition>;
+  removeAssistant(id: string): Promise<void>;
+  discardAssistantDraft(id: string): Promise<void>;
+  restoreAssistantVersion(id: string, version: number): Promise<AssistantDefinition>;
+  /** Asks where to write the package; the path written, or null when cancelled. */
+  exportAssistant(id: string): Promise<string | null>;
+  /** Asks for a `.json` or `.tgz`; the assistants imported. */
+  importAssistants(): Promise<readonly AssistantDefinition[]>;
+  /** The first answer of a version (unsaved edits included) to a trial request, without tools. */
+  runAssistantTrial(definition: unknown, request: string): Promise<AssistantTrialResult>;
   /** Mode de validation d'une discussion (issue #53). */
   getApprovalMode(target: WorkspaceSessionTarget): Promise<ApprovalModeState>;
   setApprovalMode(target: WorkspaceSessionTarget, mode: ApprovalMode): Promise<ApprovalModeState>;

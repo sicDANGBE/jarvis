@@ -1,6 +1,6 @@
 /** Lit et valide la description d'un paquet (décision D22, issue #72). N'exécute rien. */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { basename, join, relative, resolve, sep } from "node:path";
+import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import {
   packageCategories,
@@ -16,7 +16,7 @@ export class PackageError extends Error {}
 const MAX_MANIFEST_BYTES = 256 * 1024;
 const NAME = /^(?:@[a-z0-9-~][a-z0-9-._~]*\/)?[a-z0-9-~][a-z0-9-._~]*$/;
 const RESOURCES = ["extensions", "skills", "prompts", "themes"] as const;
-const JARVIS_KEYS = ["title", "description", "category", "access", "minVersion"];
+const JARVIS_KEYS = ["title", "description", "category", "access", "minVersion", "assistants"];
 const ACCESS_KEYS = ["files", "network", "programs", "secrets"];
 
 type Json = Record<string, unknown>;
@@ -58,10 +58,13 @@ export function readPackageManifest(dir: string, jarvisVersion?: string): Packag
       `« jarvis.category » doit être l'une de ces valeurs : ${packageCategories.join(", ")}.`,
     );
   }
-  const adds = readResources(dir, json.pi);
-  if (RESOURCES.every((kind) => adds[kind].length === 0)) {
+  const adds = {
+    ...readResources(dir, json.pi),
+    assistants: readAssistants(dir, jarvis.assistants),
+  };
+  if ([...RESOURCES, "assistants" as const].every((kind) => adds[kind].length === 0)) {
     throw new PackageError(
-      "Ce paquet n'ajoute rien à Pi : ni extension, ni compétence, ni modèle de prompt, ni thème.",
+      "Ce paquet n'ajoute rien : ni extension, ni compétence, ni modèle de prompt, ni thème, ni assistant.",
     );
   }
   return {
@@ -116,7 +119,26 @@ function readAccess(value: unknown): PackageAccess {
 }
 
 /** Same rules as Pi: the `pi` key when there is one, else the conventional folders. */
-function readResources(dir: string, pi: unknown): PackageManifest["adds"] {
+/** Les assistants d'un paquet (A3, issue #94) : un dossier de fichiers JSON dans le paquet. */
+function readAssistants(dir: string, declared: unknown): readonly string[] {
+  if (declared === undefined) return [];
+  if (typeof declared !== "string") {
+    throw new PackageError("« jarvis.assistants » doit être le chemin d'un dossier du paquet.");
+  }
+  const target = resolve(dir, declared);
+  const inside = relative(dir, target);
+  if (inside === "" || inside === ".." || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
+    throw new PackageError(`« jarvis.assistants » sort du dossier du paquet : ${declared}`);
+  }
+  if (!existsSync(target) || !statSync(target).isDirectory()) {
+    throw new PackageError(`« jarvis.assistants » désigne un dossier absent : ${declared}`);
+  }
+  return readdirSync(target)
+    .filter((name) => name.endsWith(".json"))
+    .map((name) => name.replace(/\.json$/, ""));
+}
+
+function readResources(dir: string, pi: unknown): Omit<PackageManifest["adds"], "assistants"> {
   if (pi !== undefined && !isRecord(pi)) throw new PackageError("« pi » doit être un objet.");
   const read = (kind: (typeof RESOURCES)[number]): readonly string[] => {
     const declared = pi?.[kind];

@@ -1,4 +1,5 @@
 import type { PackageFolder } from "../packages/package-install-dialog";
+import { AssistantsPage } from "../assistants/assistants-page";
 import { PackagesPage } from "../packages/packages-page";
 import type { AppearanceState } from "../../../contracts/appearance";
 import type { ShortcutBindings } from "../../../contracts/shortcuts";
@@ -54,6 +55,8 @@ interface SettingsViewProps {
   readonly onSetShortcuts: (shortcuts: ShortcutBindings) => Promise<unknown>;
   /** The folders a package can be turned on in. */
   readonly folders: readonly PackageFolder[];
+  /** Opens a new thread with `/atelier` ready to send (A3, issue #94). */
+  readonly onStartAssistantInterview?: (assistantId?: string) => void;
   readonly onSetAppearance: (appearance: AppearanceState) => void;
   readonly enableTransparency: boolean;
   readonly onSetModelSettingsScopeMode: (mode: ModelSettingsScopeMode) => void;
@@ -97,6 +100,7 @@ export function SettingsView({
   shortcuts,
   onSetShortcuts,
   folders,
+  onStartAssistantInterview,
   onSetAppearance,
   enableTransparency,
   onSetModelSettingsScopeMode,
@@ -198,6 +202,14 @@ export function SettingsView({
           {section === "network" ? <SettingsNetworkSection /> : null}
 
           {section === "packages" ? <PackagesPage folders={folders} /> : null}
+
+          {section === "assistants" ? (
+            <AssistantsPage
+              {...(onStartAssistantInterview
+                ? { onStartInterview: onStartAssistantInterview }
+                : {})}
+            />
+          ) : null}
 
           {section === "vault" ? <SettingsVaultSection /> : null}
 

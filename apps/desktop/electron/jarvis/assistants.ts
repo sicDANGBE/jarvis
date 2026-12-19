@@ -7,17 +7,20 @@
  * - une **fiche technique** : modèle, raisonnement, outils. Elle ne peut que **restreindre** ce que
  *   la discussion permet déjà : un outil absent de la liste n'est ni proposé au modèle ni exécuté.
  *
- * Les assistants livrés avec Jarvis sont dans `resources/assistants`, ceux de l'utilisateur dans
- * `<userData>/assistants`. Un fichier de l'utilisateur au même identifiant remplace celui livré.
+ * Les assistants livrés avec Jarvis sont dans `resources/assistants`, ceux des paquets installés
+ * dans le dossier que nomme leur clé `jarvis.assistants`, ceux de l'utilisateur dans
+ * `<userData>/assistants`. Au même identifiant, un paquet remplace Jarvis et l'utilisateur remplace
+ * les deux.
  * Ce module n'exécute rien : il lit et valide.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import type {
   AssistantDefinition,
   AssistantSummary,
   AssistantThinking,
+  AssistantTrialCase,
 } from "../../contracts/assistants";
 import { assistantThinkingLevels } from "../../contracts/assistants";
 import type { LocalizedText } from "../../contracts/packages";
@@ -45,7 +48,10 @@ const BUSINESS_KEYS = [
   "deliverables",
   "tone",
   "successCriteria",
+  "trials",
 ];
+const TRIAL_KEYS = ["request", "expected"];
+export const MAX_TRIALS = 5;
 const TECHNICAL_KEYS = ["model", "thinking", "tools"];
 
 /** Valide une définition d'assistant ; toute clé inconnue est refusée. */
@@ -98,6 +104,7 @@ export function parseAssistant(raw: unknown, origin: AssistantDefinition["origin
       deliverables: readList(business.deliverables, "business.deliverables"),
       ...(business.tone === undefined ? {} : { tone: readText(business.tone, "business.tone") }),
       successCriteria: readList(business.successCriteria, "business.successCriteria"),
+      ...(business.trials === undefined ? {} : { trials: readTrials(business.trials) }),
     },
     technical: {
       ...(typeof model === "string" ? { model } : {}),
@@ -149,38 +156,42 @@ export interface AssistantLoadError {
   readonly error: string;
 }
 
-/** Assistants livrés et assistants de l'utilisateur, relus à chaque appel de `reload()`. */
+/** Assistants livrés, des paquets et de l'utilisateur, relus à chaque appel de `reload()`. */
 export class AssistantStore {
   private assistants = new Map<string, AssistantDefinition>();
+  private shippedVersions = new Map<string, number>();
   private errors: AssistantLoadError[] = [];
 
   constructor(
     private readonly builtinDir: string,
-    private readonly userDir: string,
+    readonly userDir: string,
+    private readonly packageDirs: () => readonly string[] = () => [],
   ) {
     this.reload();
   }
 
   reload(): void {
     const next = new Map<string, AssistantDefinition>();
+    const shipped = new Map<string, number>();
     const errors: AssistantLoadError[] = [];
-    for (const [dir, origin] of [
+    const sources: [string, AssistantDefinition["origin"]][] = [
       [this.builtinDir, "builtin"],
+      ...this.packageDirs().map((dir): [string, AssistantDefinition["origin"]] => [dir, "package"]),
       [this.userDir, "user"],
-    ] as const) {
+    ];
+    for (const [dir, origin] of sources) {
       for (const file of jsonFiles(dir)) {
         try {
-          if (statSync(file).size > MAX_FILE_BYTES) {
-            throw new AssistantError("Le fichier est trop volumineux.");
-          }
-          const assistant = parseAssistant(JSON.parse(readFileSync(file, "utf8")), origin);
+          const assistant = readAssistantFile(file, origin);
           next.set(assistant.id, assistant);
+          if (origin !== "user") shipped.set(assistant.id, assistant.version);
         } catch (error) {
           errors.push({ file, error: error instanceof Error ? error.message : String(error) });
         }
       }
     }
     this.assistants = next;
+    this.shippedVersions = shipped;
     this.errors = errors;
   }
 
@@ -194,8 +205,79 @@ export class AssistantStore {
     return this.assistants.get(id);
   }
 
+  /** La version que Jarvis ou un paquet livre, que l'utilisateur l'ait remplacée ou non. */
+  shipped(id: string): number | undefined {
+    return this.shippedVersions.get(id);
+  }
+
+  shippedAll(): Readonly<Record<string, number>> {
+    return Object.fromEntries(this.shippedVersions);
+  }
+
   loadErrors(): readonly AssistantLoadError[] {
     return this.errors;
+  }
+}
+
+/** Lit et valide un fichier d'assistant. */
+export function readAssistantFile(
+  file: string,
+  origin: AssistantDefinition["origin"],
+): AssistantDefinition {
+  if (statSync(file).size > MAX_FILE_BYTES) {
+    throw new AssistantError("Le fichier est trop volumineux.");
+  }
+  let raw: unknown;
+  try {
+    raw = JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    throw new AssistantError("Le fichier n'est pas un JSON valide.");
+  }
+  return parseAssistant(raw, origin);
+}
+
+/** Le fichier JSON d'un assistant : la définition sans son origine, qui dépend d'où il est lu. */
+export function serializeAssistant(assistant: AssistantDefinition): string {
+  const { origin: _origin, ...rest } = assistant;
+  return `${JSON.stringify(rest, null, 2)}\n`;
+}
+
+/**
+ * Dossiers d'assistants des paquets activés partout (`packages` des réglages de Pi, chemins
+ * locaux) : la clé `jarvis.assistants` d'un paquet nomme un dossier à l'intérieur du paquet.
+ */
+export function packageAssistantDirs(piSettingsFile: string): string[] {
+  let packages: unknown;
+  try {
+    packages = (JSON.parse(readFileSync(piSettingsFile, "utf8")) as { packages?: unknown })
+      ?.packages;
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(packages)) return [];
+  return packages.flatMap((entry: unknown) => {
+    const source = typeof entry === "string" ? entry : (entry as { source?: unknown })?.source;
+    if (typeof source !== "string" || /^(?:npm:|git:|https?:|ssh:|git@)/.test(source)) return [];
+    const dir = resolve(dirname(piSettingsFile), source);
+    const assistantsDir = packageAssistantsDir(dir);
+    return assistantsDir ? [assistantsDir] : [];
+  });
+}
+
+/** Le dossier d'assistants d'un paquet, s'il en déclare un, toujours à l'intérieur du paquet. */
+export function packageAssistantsDir(packageDir: string): string | undefined {
+  try {
+    const json = JSON.parse(readFileSync(join(packageDir, "package.json"), "utf8")) as {
+      jarvis?: { assistants?: unknown };
+    };
+    const declared = json.jarvis?.assistants;
+    if (typeof declared !== "string") return undefined;
+    const dir = resolve(packageDir, declared);
+    const inside = relative(packageDir, dir);
+    if (inside === "" || inside.startsWith("..") || isAbsolute(inside)) return undefined;
+    return existsSync(dir) ? dir : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -268,6 +350,22 @@ function readLocalized(value: unknown, field: string, max: number): LocalizedTex
       : { fr: value.fr.trim() };
   }
   throw new AssistantError(`« ${field} » doit être un texte, ou { "fr": …, "en": … }.`);
+}
+
+function readTrials(value: unknown): readonly AssistantTrialCase[] {
+  if (!Array.isArray(value) || value.length > MAX_TRIALS) {
+    throw new AssistantError(`« business.trials » : ${MAX_TRIALS} cas d'essai au plus.`);
+  }
+  return value.map((item: unknown, index) => {
+    if (!isRecord(item)) throw new AssistantError(`« business.trials[${index}] » : objet attendu.`);
+    rejectUnknown(item, TRIAL_KEYS, `business.trials[${index}].`);
+    const request = readText(item.request, `business.trials[${index}].request`);
+    const expected =
+      item.expected === undefined || item.expected === ""
+        ? undefined
+        : readText(item.expected, `business.trials[${index}].expected`);
+    return expected ? { request, expected } : { request };
+  });
 }
 
 function readList(value: unknown, field: string, required = false): readonly string[] {

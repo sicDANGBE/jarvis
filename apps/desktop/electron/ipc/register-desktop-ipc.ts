@@ -13,7 +13,13 @@ import type {
 import type { AboutInfo, UsageReport } from "../../contracts/account";
 import type { AuditEvent, AuditQuery, AuditState } from "../../contracts/audit";
 import type { ApprovalModeState } from "../../contracts/approvals";
-import type { AssistantCatalog } from "../../contracts/assistants";
+import type {
+  AssistantCatalog,
+  AssistantDefinition,
+  AssistantTrialResult,
+  AssistantVersionInfo,
+  AssistantWorkshopState,
+} from "../../contracts/assistants";
 import type { AuthState } from "../../contracts/auth";
 import type { SideConversationView } from "../../contracts/side-conversation";
 import type { RunCommandResult } from "../../contracts/run-command";
@@ -313,6 +319,19 @@ export interface DesktopIpcCapabilities {
   readonly aboutInfo: () => AboutInfo;
   readonly takeReleaseNotice: () => Promise<boolean>;
   readonly assistants: (sessionId: string | undefined) => AssistantCatalog;
+  /** Atelier d'assistants (A3, issue #94): the main process validates every definition. */
+  readonly assistantWorkshop: {
+    readonly state: () => AssistantWorkshopState;
+    readonly history: (id: string) => readonly AssistantVersionInfo[];
+    readonly version: (id: string, version: number) => AssistantDefinition;
+    readonly save: (definition: unknown) => AssistantDefinition;
+    readonly remove: (id: string) => void;
+    readonly discardDraft: (id: string) => void;
+    readonly restore: (id: string, version: number) => AssistantDefinition;
+    readonly exportPackage: (window: BrowserWindow, id: string) => Promise<string | null>;
+    readonly importFile: (window: BrowserWindow) => Promise<readonly AssistantDefinition[]>;
+    readonly trial: (definition: unknown, request: string) => Promise<AssistantTrialResult>;
+  };
   readonly approvals: {
     readonly state: (sessionId: string) => ApprovalModeState;
     readonly set: (sessionId: string, mode: unknown) => ApprovalModeState;
@@ -592,6 +611,62 @@ export function registerDesktopIpc({
       throw new Error("Invalid session id.");
     }
     return capabilities.assistants(rawSessionId);
+  });
+  const workshop = capabilities.assistantWorkshop;
+  const assistantId = (raw: unknown): string => {
+    if (typeof raw !== "string" || !/^[a-z0-9][a-z0-9-]{0,47}$/.test(raw)) {
+      throw new Error("Invalid assistant id.");
+    }
+    return raw;
+  };
+  const assistantVersion = (raw: unknown): number => {
+    if (typeof raw !== "number" || !Number.isSafeInteger(raw) || raw < 1) {
+      throw new Error("Invalid assistant version.");
+    }
+    return raw;
+  };
+  ipcMain.handle(desktopIpc.getAssistantWorkshop, (event) => {
+    windows.windowForSender(event.sender);
+    return workshop.state();
+  });
+  ipcMain.handle(desktopIpc.getAssistantHistory, (event, id: unknown) => {
+    windows.windowForSender(event.sender);
+    return workshop.history(assistantId(id));
+  });
+  ipcMain.handle(desktopIpc.getAssistantVersion, (event, id: unknown, version: unknown) => {
+    windows.windowForSender(event.sender);
+    return workshop.version(assistantId(id), assistantVersion(version));
+  });
+  ipcMain.handle(desktopIpc.saveAssistant, (event, definition: unknown) => {
+    windows.windowForSender(event.sender);
+    return workshop.save(definition);
+  });
+  ipcMain.handle(desktopIpc.removeAssistant, (event, id: unknown) => {
+    windows.windowForSender(event.sender);
+    workshop.remove(assistantId(id));
+  });
+  ipcMain.handle(desktopIpc.discardAssistantDraft, (event, id: unknown) => {
+    windows.windowForSender(event.sender);
+    workshop.discardDraft(assistantId(id));
+  });
+  ipcMain.handle(desktopIpc.restoreAssistantVersion, (event, id: unknown, version: unknown) => {
+    windows.windowForSender(event.sender);
+    return workshop.restore(assistantId(id), assistantVersion(version));
+  });
+  ipcMain.handle(desktopIpc.exportAssistant, (event, id: unknown) => {
+    const window = windows.windowForSender(event.sender);
+    return workshop.exportPackage(window, assistantId(id));
+  });
+  ipcMain.handle(desktopIpc.importAssistants, (event) => {
+    const window = windows.windowForSender(event.sender);
+    return workshop.importFile(window);
+  });
+  ipcMain.handle(desktopIpc.runAssistantTrial, (event, definition: unknown, request: unknown) => {
+    windows.windowForSender(event.sender);
+    if (typeof request !== "string" || request.trim() === "" || request.length > 8000) {
+      throw new Error("Invalid trial request.");
+    }
+    return workshop.trial(definition, request);
   });
   ipcMain.handle(desktopIpc.getApprovalMode, (event, rawTarget: unknown) => {
     windows.windowForSender(event.sender);

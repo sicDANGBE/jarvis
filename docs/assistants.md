@@ -222,8 +222,8 @@ Toute clé inconnue rend le fichier invalide ; il est alors ignoré.
 
 Seuls `id`, `version`, `name`, `business.reason`, `business.mission`, `business.whenToCall` et
 `business.instructions` sont requis. Sans `technical.tools`, l'assistant garde les outils de la
-discussion. Les restrictions de dossiers, de réseau et de budget de la fiche technique viendront
-avec l'atelier (A3) ; l'export en paquet aussi.
+discussion. `business.trials` (5 au plus, `{ request, expected? }`) est le jeu d'essai de
+l'atelier.
 
 ## Activation (A2, livrée)
 
@@ -243,7 +243,48 @@ reason }` est offert. En mode « proposer », l'outil ouvre une confirmation ; u
   `assistants.recognitionByAssistant` (liste `identifiant=mode`), dans Réglages › Application ›
   Assistants, verrouillables par l'agence.
 
-La palette de commandes et les couleurs par assistant dans le fil restent à faire (atelier, A3).
+La palette de commandes et les couleurs par assistant dans le fil restent à faire.
+
+## Atelier (A3, livré)
+
+Réglages › Assistants, aussi dans la barre latérale. On y trouve l'atelier, les brouillons, la
+liste des assistants et la reconnaissance (A2).
+
+- **Créer avec Jarvis** ouvre une nouvelle discussion avec `/atelier` prêt à envoyer
+  (`/atelier <id>` pour améliorer un assistant existant). Jarvis mène l'entretien une question à la
+  fois :
+  1. raison d'être et nom ;
+  2. tâches et exemples ;
+  3. hors périmètre ;
+  4. livrables, ton et critères de réussite ;
+  5. outils, chacun expliqué ;
+  6. jeu d'essai.
+
+  Il résume ensuite les deux fiches, et seulement après l'accord de l'utilisateur, il appelle
+  `draft_assistant`. Cet outil n'existe que pendant l'entretien. Il valide la définition comme un
+  fichier ; en cas d'erreur, il renvoie l'erreur au modèle. La définition est enregistrée en
+  **brouillon** : elle n'est pas en service tant que l'utilisateur ne l'a pas relue et enregistrée.
+
+- **Assistant vierge** et **Modifier** ouvrent l'éditeur : les deux fiches en champs simples, une
+  ligne par élément de liste, les outils en pastilles.
+- **Jeu d'essai** : 3 à 5 demandes types (`business.trials`) avec ce qu'une bonne réponse doit faire.
+  « Essayer le jeu d'essai » montre côte à côte la réponse de la version en cours d'édition et
+  celle de la version en service. L'essai se fait **à sec**, dans une conversation annexe sans
+  aucun outil : rien n'est ouvert, écrit ni envoyé. Il passe par la passerelle réseau comme tout
+  appel de modèle. Le modèle de l'assistant n'est utilisé que si l'agence l'autorise.
+- **Versions** : chaque enregistrement crée une nouvelle version (`history/<id>/<n>.json`, jamais
+  réécrit). « Revenir à cette version » l'enregistre de nouveau sous un numéro neuf. Supprimer un
+  assistant personnel, ou revenir à la version livrée, garde l'historique.
+  Chaque enregistrement est noté au journal d'activité.
+- **Partage** :
+  - « Exporter » écrit un paquet `.tgz` au format de `npm pack`, qui ne contient que l'assistant
+    (`jarvis.assistants`). Il s'installe depuis la page Paquets, ou s'importe dans l'atelier.
+  - « Importer… » accepte un fichier `.json` ou un paquet `.tgz` : seuls des fichiers JSON sont
+    lus et validés, aucun code n'est exécuté.
+  - Un paquet installé et activé partout fournit ses assistants à tous les dossiers.
+
+Les restrictions de dossiers, de réseau et de budget de la fiche technique, prévues à l'origine
+avec l'atelier, font l'objet d'une issue à part.
 
 ## Choix arrêtés (19 décembre 2026)
 

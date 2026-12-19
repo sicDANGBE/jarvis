@@ -57,6 +57,7 @@ import {
   ChevronRightIcon,
   CustomizeSidebarIcon,
   PackageIcon,
+  SparkIcon,
   FolderIcon,
   PinIcon,
   PlusIcon,
@@ -519,6 +520,15 @@ export function Sidebar(props: SidebarProps) {
             >
               <SkillIcon />
               <span>{t("nav.skills")}</span>
+            </button>
+            <button
+              className="sidebar__nav-item"
+              type="button"
+              data-testid="sidebar-assistants"
+              onClick={() => onOpenSettings(undefined, "assistants")}
+            >
+              <SparkIcon />
+              <span>{t("settings.nav.assistants")}</span>
             </button>
             <button
               className="sidebar__nav-item"

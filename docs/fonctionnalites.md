@@ -217,10 +217,20 @@ l'assistant, `/assistant off` rend la main à Jarvis. Tant qu'il est actif :
   `identifiant=mode`). Une fois l'assistant accepté, ses consignes et ses outils s'appliquent dès
   l'appel suivant du même tour.
 
+**Atelier (issue #94).** Réglages › Assistants (aussi dans la barre latérale) :
+
+- « Créer avec Jarvis » ouvre un entretien guidé (`/atelier`) qui produit un brouillon des deux
+  fiches ;
+- l'éditeur modifie les deux fiches et le jeu d'essai (5 cas au plus) ;
+- « Essayer le jeu d'essai » montre côte à côte la nouvelle version et celle en service, sans aucun
+  outil ;
+- chaque enregistrement crée une version, toutes sont gardées et peuvent être restaurées ;
+- « Exporter » produit un paquet `.tgz`, et « Importer… » lit un `.json` ou un `.tgz` sans rien
+  exécuter. Un paquet peut livrer des assistants (`jarvis.assistants`).
+
 Livrés avec Jarvis (`resources/assistants`) : **Serveurs**, **Documents**, **Tableurs**,
 **Développement**. Un fichier JSON déposé dans `<userData>/assistants` ajoute un assistant, ou
-remplace celui livré au même identifiant ; un fichier invalide est ignoré. Format et suite
-(atelier, missions, carnet) :
+remplace celui livré au même identifiant ; un fichier invalide est ignoré. Format et suite (missions, carnet) :
 [assistants.md](assistants.md).
 
 ## Panneau latéral (atelier)

@@ -68,6 +68,11 @@ Partez du [paquet modèle](../examples/packages/modele) : une extension, une com
 - **`category`** : `code`, `documents`, `data`, `tracking` ou `other`.
 - **`access`** : `files` vaut `none`, `read` ou `write` ; `network` liste des hôtes (`*.exemple.fr`
   accepté) ; `programs` les commandes lancées ; `secrets` les noms attendus dans le coffre-fort.
+- **`assistants`** nomme un dossier du paquet qui contient des assistants, un fichier JSON chacun
+  ([format](assistants.md#format-a1-livré)). Un paquet peut ne livrer que des assistants : c'est ce
+  que produit l'export de l'atelier (Réglages › Assistants). Activé partout, il les ajoute à ceux de
+  Jarvis ; au même identifiant, celui du paquet remplace celui de Jarvis et celui de l'utilisateur
+  remplace les deux.
 - Le [schéma JSON](exemples/jarvis-package.schema.json) décrit le fichier ; une clé `jarvis` inconnue ou
   mal typée est refusée, avec la raison.
 
