@@ -213,6 +213,7 @@ export interface DesktopAppStoreOptions {
     | "openUrl"
     | "mcpSecrets"
     | "turnCaptureTimeoutMs"
+    | "compactionThreshold"
   >;
   readonly generateThreadTitleOverride?: (
     workspace: WorkspaceRef,
