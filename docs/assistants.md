@@ -85,7 +85,7 @@ delà, Jarvis propose de fusionner les leçons proches. Rien n'est appris en sil
    modèle, ou la palette de commandes.
 2. **Reconnaissance** : Jarvis ne voit que le **catalogue court** (nom + « quand m'appeler » + « hors
    périmètre », environ 50 jetons par assistant). Quand une demande correspond, selon le réglage :
-   - **proposer** (par défaut) : « Je confie cela à l'assistant Serveurs ? » avec Oui / Non / Toujours
+   - **proposer** (par défaut, réglable par l'utilisateur et par assistant) : « Je confie cela à l'assistant Serveurs ? » avec Oui / Non / Toujours
      pour ce type de demande ;
    - **déléguer directement** : l'assistant prend la demande, un bandeau l'indique et permet de
      revenir ;
@@ -190,11 +190,13 @@ Les assistants marqués ★ forment le premier lot : ils s'appuient sur des capa
 | A6 (#97) | Premier lot du catalogue (★) avec leurs jeux d'essai                                           | A1, A3            |
 | A7 (#98) | Mode équipe : orchestration de plusieurs assistants, relecture finale (#54)                    | A2, #88           |
 
-## Questions ouvertes
+## Choix arrêtés (19 décembre 2026)
 
-1. Le mot « assistant » remplace-t-il « profil d'agent » partout (D17), y compris pour le mode
-   développeur ?
-2. Par défaut, la reconnaissance **propose** ou **délègue directement** ?
-3. Les leçons s'appliquent-elles à **tous** les utilisateurs d'un assistant de l'agence, ou chacun
-   a-t-il son carnet ?
-4. Quels assistants du premier lot en priorité ?
+1. **Un seul mot** : « assistant » remplace « profil d'agent » partout, mode développeur compris.
+2. **Reconnaissance configurable** : proposer, déléguer directement ou jamais, réglable pour
+   l'utilisateur (réglage `assistants.recognition`, défaut « proposer », verrouillable par
+   l'agence) et, plus finement, assistant par assistant.
+3. **Un carnet par personne** : les leçons d'un utilisateur ne s'appliquent qu'à lui ; un
+   administrateur peut promouvoir une leçon dans l'assistant de l'agence (nouvelle version).
+4. **Premier lot, dans l'ordre** : Serveurs, Documents, Tableurs, Développement ; puis Schémas et
+   Recherche documentaire.

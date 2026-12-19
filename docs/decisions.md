@@ -714,7 +714,7 @@ Univer a été écarté (import et export Office payants), Collabora/LibreOffice
 
 ## D25 — Assistants
 
-**Décision (proposée, à valider).** Les profils d'agent de [D17](#d17--profils-dagent) deviennent
+**Décision (validée le 19 décembre 2026).** Les profils d'agent de [D17](#d17--profils-dagent) deviennent
 des **assistants** : des capacités métier qui ne s'activent qu'au besoin (appel de l'utilisateur ou
 demande reconnue), chacune avec une **raison métier**. Un assistant a une **double configuration**
 — une fiche métier (mission, quand l'appeler, instructions, livrables) et une fiche technique
@@ -728,4 +728,6 @@ moindre privilège, mémoire explicite plutôt qu'un apprentissage opaque, jeux 
 
 **Conséquences.** Un assistant est un paquet ([D22](#d22--paquets)) ; il ne peut que restreindre
 les droits du projet ; rien n'est appris en silence ; une leçon ne naît que d'une réaction de
-l'utilisateur, jamais d'un contenu lu. Détail, catalogue et découpage : [assistants.md](assistants.md).
+l'utilisateur, jamais d'un contenu lu. Le mot « assistant » remplace « profil d'agent » partout ;
+la reconnaissance (proposer, déléguer, jamais) se règle par utilisateur et par assistant ; chaque
+personne a son carnet. Détail, catalogue et découpage : [assistants.md](assistants.md).
