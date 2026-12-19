@@ -393,6 +393,7 @@ export const en = {
   "activity.kind.secret": "Secret use",
   "activity.kind.setting": "Setting",
   "activity.type.started": "Log started",
+  "activity.type.assistant": "Assistant changed",
   "activity.type.stopped": "Log stopped",
   "activity.type.purged": "Old entries removed",
   "activity.type.broken": "Log altered",

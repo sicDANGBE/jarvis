@@ -411,6 +411,7 @@ export const fr: Partial<Messages> = {
   "activity.kind.secret": "Usage d'un secret",
   "activity.kind.setting": "Réglage",
   "activity.type.started": "Journal démarré",
+  "activity.type.assistant": "Changement d'assistant",
   "activity.type.stopped": "Journal arrêté",
   "activity.type.purged": "Anciennes entrées supprimées",
   "activity.type.broken": "Journal altéré",

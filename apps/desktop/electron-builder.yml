@@ -33,6 +33,9 @@ extraResources:
     to: icon.png
   - from: resources/jarvis-config.schema.json
     to: jarvis-config.schema.json
+  # Assistants shipped with Jarvis (decision D25, issue #92).
+  - from: resources/assistants
+    to: assistants
   # Empty documents the office suite starts new files from (issue #81).
   - from: resources/office-templates
     to: office-templates

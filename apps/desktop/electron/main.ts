@@ -59,6 +59,9 @@ import { createRequestAuthExtension } from "./jarvis/request-auth";
 import { TurnLog } from "./jarvis/turn-log";
 import { SideConversations } from "./jarvis/side-conversations";
 import { AuditLog, DEFAULT_AUDIT_CONFIG, toolTarget } from "./jarvis/audit-log";
+import { AssistantStore } from "./jarvis/assistants";
+import { createAssistantsExtension } from "./jarvis/assistants-extension";
+import type { AssistantDefinition } from "../contracts/assistants";
 import { ApprovalModes } from "./jarvis/approval-modes";
 import { createApprovalsExtension } from "./jarvis/approvals-extension";
 import {
@@ -1416,6 +1419,20 @@ try {
   console.error("jarvis: fournisseur de modèles de l'agence non appliqué", error);
 }
 const modelAllowed = createModelAllowList(agencyConfig?.models?.allowed);
+
+// Assistants (decision D25, issue #92): those shipped with Jarvis, then the user's own.
+const assistantStore = new AssistantStore(
+  app.isPackaged
+    ? path.join(process.resourcesPath, "assistants")
+    : path.join(__dirname, "..", "..", "resources", "assistants"),
+  path.join(configuredUserDataDir, "assistants"),
+);
+const assistantDisplayName = (assistant: AssistantDefinition) =>
+  typeof assistant.name === "string"
+    ? assistant.name
+    : mainLocale() === "fr"
+      ? assistant.name.fr
+      : (assistant.name.en ?? assistant.name.fr);
 try {
   applyDefaultModel({
     agentDir: agentDirSetup.agentDir,
@@ -2052,6 +2069,25 @@ app
       ...(credentialStore ? { credentialStore } : {}),
       // Secrets in tools (issue #14): always loaded, never listed, so masking cannot be turned off.
       hiddenExtensions: [
+        // The active assistant's sheets applied to the session (decision D25, issue #92).
+        {
+          name: "jarvis-assistants",
+          factory: createAssistantsExtension({
+            assistants: () => {
+              assistantStore.reload();
+              return assistantStore.list();
+            },
+            isModelAllowed: modelAllowed,
+            t: mainT,
+            displayName: assistantDisplayName,
+            onChanged: (sessionId, assistant) =>
+              auditLog.record({
+                type: "assistant-changed",
+                sessionId,
+                target: assistant ? `${assistant.id}@${assistant.version}` : "jarvis",
+              }),
+          }),
+        },
         // Commands on the computer itself, each approved by the user (issue #79).
         {
           name: "jarvis-host-command",

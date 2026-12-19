@@ -273,11 +273,39 @@ const en = {
     "Automatic approval is suspended for this turn after five refusals: you will be asked.",
   "sandbox.unavailable":
     "The command sandbox is not available on this computer (Landlock missing or jarvis-sandbox not found): the command was refused.",
+  "assistants.status": "Assistant: {name}",
+  "assistants.toolRefused":
+    "The active assistant does not use the {tool} tool. Do the task with its tools, or tell the user to switch back to Jarvis (/assistant off).",
+  "assistants.command.description":
+    "Hand the conversation to an assistant (/assistant name, /assistant off)",
+  "assistants.current": "Active assistant: {name}. /assistant off to go back to Jarvis.",
+  "assistants.none": "No assistant is active. Available assistants:",
+  "assistants.deactivated": "Back to Jarvis: no assistant is active.",
+  "assistants.unknown": "No assistant is called « {name} ». Type /assistant to list them.",
+  "assistants.activated":
+    "Assistant {name} active: it follows its instructions and uses only its tools.",
+  "assistants.modelSet": "Model switched to {model}.",
+  "assistants.modelUnavailable": "The model {model} is not available: the current model is kept.",
 } as const;
 
 export type MainMessageKey = keyof typeof en;
 
 const fr: Record<MainMessageKey, string> = {
+  "assistants.status": "Assistant : {name}",
+  "assistants.toolRefused":
+    "L'assistant actif n'utilise pas l'outil {tool}. Fais le travail avec ses outils, ou propose à l'utilisateur de revenir à Jarvis (/assistant off).",
+  "assistants.command.description":
+    "Confier la discussion à un assistant (/assistant nom, /assistant off)",
+  "assistants.current": "Assistant actif : {name}. /assistant off pour revenir à Jarvis.",
+  "assistants.none": "Aucun assistant n'est actif. Assistants disponibles :",
+  "assistants.deactivated": "Retour à Jarvis : aucun assistant n'est actif.",
+  "assistants.unknown":
+    "Aucun assistant ne s'appelle « {name} ». Tapez /assistant pour les lister.",
+  "assistants.activated":
+    "Assistant {name} actif : il suit ses consignes et n'utilise que ses outils.",
+  "assistants.modelSet": "Modèle changé pour {model}.",
+  "assistants.modelUnavailable":
+    "Le modèle {model} n'est pas disponible : le modèle actuel est conservé.",
   "packages.chooseFolder": "Choisir le dossier du paquet",
   "packages.chooseArchive": "Choisir l'archive du paquet (.tgz)",
   "session.modelSet": "Modèle choisi : {model}",

@@ -182,6 +182,27 @@ Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 
 Ces extensions se désactivent pour toute l'application dans **Skills and extensions**.
 
+### Assistants (décision D25, issue #92)
+
+Un assistant prend la discussion en main pour un métier précis. `/assistant` liste les assistants
+disponibles ; `/assistant serveurs` (identifiant ou nom, sans casse ni accents) active
+l'assistant, `/assistant off` rend la main à Jarvis. Tant qu'il est actif :
+
+- son nom reste affiché au-dessus du champ de saisie (« Assistant : Serveurs ») ;
+- sa **fiche métier** (raison, mission, quand l'appeler, hors périmètre, consignes, livrables, ton,
+  critères de réussite) s'ajoute au prompt système à chaque tour ;
+- sa **fiche technique** restreint les outils proposés au modèle, et tout autre appel est refusé ;
+  elle choisit le modèle et le niveau de raisonnement si l'agence les permet ; elle n'ajoute
+  jamais d'outil ni de droit ;
+- le choix est enregistré dans la discussion : il suit la branche, survit à la réouverture et à la
+  compaction, et chaque changement est noté dans le journal d'activité.
+
+Livrés avec Jarvis (`resources/assistants`) : **Serveurs**, **Documents**, **Tableurs**,
+**Développement**. Un fichier JSON déposé dans `<userData>/assistants` ajoute un assistant, ou
+remplace celui livré au même identifiant ; un fichier invalide est ignoré. Format et suite
+(activation par `@nom` et reconnaissance, atelier, missions, carnet) :
+[assistants.md](assistants.md).
+
 ## Panneau latéral (atelier)
 
 Code : [`src/features/workbench`](../apps/desktop/src/features/workbench).

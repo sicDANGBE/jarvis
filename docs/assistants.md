@@ -190,6 +190,41 @@ Les assistants marqués ★ forment le premier lot : ils s'appuient sur des capa
 | A6 (#97) | Premier lot du catalogue (★) avec leurs jeux d'essai                                           | A1, A3            |
 | A7 (#98) | Mode équipe : orchestration de plusieurs assistants, relecture finale (#54)                    | A2, #88           |
 
+## Format (A1, livré)
+
+Un assistant est un fichier JSON : livré avec Jarvis dans `apps/desktop/resources/assistants`, ou
+écrit par l'utilisateur dans `<userData>/assistants` (même identifiant : il remplace celui livré).
+Toute clé inconnue rend le fichier invalide ; il est alors ignoré.
+
+```json
+{
+  "id": "serveurs",
+  "version": 1,
+  "name": { "fr": "Serveurs", "en": "Servers" },
+  "icon": "🖥️",
+  "business": {
+    "reason": "Garder les serveurs de l'agence disponibles…",
+    "mission": "…",
+    "whenToCall": ["Un service ne répond plus", "…"],
+    "outOfScope": ["…"],
+    "instructions": "…",
+    "deliverables": ["…"],
+    "tone": "…",
+    "successCriteria": ["…"]
+  },
+  "technical": {
+    "model": "fournisseur/modèle",
+    "thinking": "off | minimal | low | medium | high",
+    "tools": ["read", "grep", "bash", "host_command"]
+  }
+}
+```
+
+Seuls `id`, `version`, `name`, `business.reason`, `business.mission`, `business.whenToCall` et
+`business.instructions` sont requis. Sans `technical.tools`, l'assistant garde les outils de la
+discussion. Les restrictions de dossiers, de réseau et de budget de la fiche technique viendront
+avec l'atelier (A3) ; l'export en paquet aussi.
+
 ## Choix arrêtés (19 décembre 2026)
 
 1. **Un seul mot** : « assistant » remplace « profil d'agent » partout, mode développeur compris.

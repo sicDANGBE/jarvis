@@ -20,6 +20,7 @@ export type AuditEventType =
   | "sandbox-denied"
   | "command-run"
   | "setting-changed"
+  | "assistant-changed"
   | "unreadable";
 
 export type AuditDecision = "allowed" | "denied";
