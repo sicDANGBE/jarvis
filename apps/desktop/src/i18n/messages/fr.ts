@@ -526,6 +526,11 @@ export const fr: Partial<Messages> = {
   "application.setting.officePath.auto": "Automatique",
   "application.setting.officePath.choose": "Choisir…",
   "application.setting.officePath.reset": "Automatique",
+  "application.setting.compaction.title": "Résumer la discussion au-delà de",
+  "application.setting.compaction.description":
+    "Quand le contexte dépasse cette taille, Jarvis résume les messages anciens en arrière-plan pour que la discussion continue. Un modèle à la fenêtre plus petite se résume avant de la remplir.",
+  "application.setting.compaction.model": "La limite propre au modèle",
+  "application.setting.compaction.tokens": "{tokens} jetons",
   "sandboxFolders.hostCommands": "Commandes sur le poste lui-même",
   "sandboxFolders.hostCommandsDescription":
     "Quand une commande a besoin de ce que le bac à sable cache (services, Docker, autres dossiers), Jarvis peut demander à l'exécuter sur le poste. Vous voyez chaque commande et l'acceptez ou non, à chaque fois.",

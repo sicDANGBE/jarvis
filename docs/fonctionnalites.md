@@ -135,6 +135,13 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 > (instructions, outils déclarés, messages ; images résumées) et export JSON, les valeurs du
 > coffre masquées ; **Compacter en arrière-plan** : un message envoyé pendant la compaction part
 > dès qu'elle se termine, au lieu d'être refusé.
+>
+> **Compaction automatique.** Une discussion se résume d'elle-même, en arrière-plan, dès que son
+> contexte dépasse **400 000 jetons** (réglage `context.compactionThreshold`, Réglages › Application
+> › « Résumer la discussion au-delà de » : 100k, 200k, 400k, 800k ou la limite propre au modèle) ;
+> un modèle à la fenêtre plus petite se résume avant de la remplir, comme le prévoit Pi. Une réserve
+> par modèle écrite dans les réglages de Pi (`compaction.modelOverrides`) reste prioritaire, et
+> l'agence peut imposer le seuil. La jauge indique le seuil effectif.
 
 Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 

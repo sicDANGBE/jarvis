@@ -180,15 +180,15 @@ Les assistants marqués ★ forment le premier lot : ils s'appuient sur des capa
 
 ## Découpage
 
-| Issue | Contenu                                                                                        | Dépend de         |
-| ----- | ---------------------------------------------------------------------------------------------- | ----------------- |
-| A1    | Modèle d'assistant : paquet, double fiche, versions, application à la session Pi (reprend #44) | D17, D22          |
-| A2    | Activation : `@assistant`, sélecteur, catalogue court, proposition / délégation / jamais       | A1                |
-| A3    | Atelier : entretien guidé, brouillon des fiches, jeu d'essai, comparaison de versions          | A1                |
-| A4    | Missions : déclencheurs, enchaînements, comptes rendus, réactions, tableau de bord             | A1, #37, #84, #88 |
-| A5    | Carnet : réflexion après réaction, leçons proposées, relecture, plafond et fusion              | A4                |
-| A6    | Premier lot du catalogue (★) avec leurs jeux d'essai                                           | A1, A3            |
-| A7    | Mode équipe : orchestration de plusieurs assistants, relecture finale (#54)                    | A2, #88           |
+| Issue    | Contenu                                                                                        | Dépend de         |
+| -------- | ---------------------------------------------------------------------------------------------- | ----------------- |
+| A1 (#92) | Modèle d'assistant : paquet, double fiche, versions, application à la session Pi (reprend #44) | D17, D22          |
+| A2 (#93) | Activation : `@assistant`, sélecteur, catalogue court, proposition / délégation / jamais       | A1                |
+| A3 (#94) | Atelier : entretien guidé, brouillon des fiches, jeu d'essai, comparaison de versions          | A1                |
+| A4 (#95) | Missions : déclencheurs, enchaînements, comptes rendus, réactions, tableau de bord             | A1, #37, #84, #88 |
+| A5 (#96) | Carnet : réflexion après réaction, leçons proposées, relecture, plafond et fusion              | A4                |
+| A6 (#97) | Premier lot du catalogue (★) avec leurs jeux d'essai                                           | A1, A3            |
+| A7 (#98) | Mode équipe : orchestration de plusieurs assistants, relecture finale (#54)                    | A2, #88           |
 
 ## Questions ouvertes
 

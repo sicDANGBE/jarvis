@@ -65,11 +65,13 @@ export function SettingsSelect<T extends string>({
   options,
   value,
   onChange,
+  disabled,
 }: {
   readonly label: string;
   readonly options: readonly SettingsSegmentedOption<T>[];
   readonly value: T | undefined;
   readonly onChange: (value: T) => void;
+  readonly disabled?: boolean;
 }) {
   const { t } = useTranslation();
   // Without a matching option Chromium shows the first one as chosen, and choosing it
@@ -79,6 +81,7 @@ export function SettingsSelect<T extends string>({
     <span className="settings-select-control">
       <select
         aria-label={label}
+        disabled={disabled}
         value={hasValue ? value : ""}
         onChange={(event) => {
           const selected = options.find((option) => option.value === event.currentTarget.value);

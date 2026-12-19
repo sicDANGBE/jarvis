@@ -136,6 +136,7 @@ import {
   createDesktopExtensionBridge,
   type PiDesktopExtensionObserver,
 } from "./desktop-extension-bridge.js";
+import { applyCompactionThreshold, type CompactionThreshold } from "./compaction-threshold.js";
 import {
   createAgentSessionRuntimeWithNpmFallback,
   type PiCreateAgentSessionOptions,
@@ -196,6 +197,11 @@ export interface PiSdkDriverOptions {
    * APPEND_SYSTEM.md). Read each time a session is created or reloaded.
    */
   readonly appendSystemPrompt?: () => readonly string[];
+  /**
+   * Context size, in tokens, past which a session compacts (read at every check), unless pi's own
+   * trigger comes first or the user set a per-model reserve in pi's settings.
+   */
+  readonly compactionThreshold?: CompactionThreshold;
   /** Host policy on models; a refused model cannot be selected for a session. */
   readonly isModelAllowed?: (provider: string, modelId: string) => boolean;
   /**
@@ -372,6 +378,7 @@ export class SessionSupervisor {
   private readonly onTurnCaptureBoundary: PiSdkDriverOptions["onTurnCaptureBoundary"];
   private readonly turnCaptureTimeoutMs: number | undefined;
   private readonly appendSystemPrompt: (() => readonly string[]) | undefined;
+  private readonly compactionThreshold: CompactionThreshold | undefined;
   private readonly isModelAllowed: ((provider: string, modelId: string) => boolean) | undefined;
   private readonly records = new Map<string, ManagedSessionRecord>();
   private readonly streamedContentLengths = new WeakMap<
@@ -414,6 +421,7 @@ export class SessionSupervisor {
     this.onTurnCaptureBoundary = options.onTurnCaptureBoundary;
     this.turnCaptureTimeoutMs = options.turnCaptureTimeoutMs;
     this.appendSystemPrompt = options.appendSystemPrompt;
+    this.compactionThreshold = options.compactionThreshold;
     this.isModelAllowed = options.isModelAllowed;
     this.agentDir = options.agentDir;
     this.credentialStore = options.credentialStore;
@@ -427,14 +435,18 @@ export class SessionSupervisor {
   private async createSessionRuntime(
     options: PiCreateAgentSessionOptions,
   ): Promise<AgentSessionRuntime> {
+    let runtime: AgentSessionRuntime;
     if (!this.credentialStore || options.modelRuntime) {
-      return this.createAgentSessionRuntimeImpl(options);
+      runtime = await this.createAgentSessionRuntimeImpl(options);
+    } else {
+      const modelRuntime = await ModelRuntime.create({
+        credentials: this.credentialStore,
+        modelsPath: join(this.agentDir ?? getAgentDir(), "models.json"),
+      });
+      runtime = await this.createAgentSessionRuntimeImpl({ ...options, modelRuntime });
     }
-    const modelRuntime = await ModelRuntime.create({
-      credentials: this.credentialStore,
-      modelsPath: join(this.agentDir ?? getAgentDir(), "models.json"),
-    });
-    return this.createAgentSessionRuntimeImpl({ ...options, modelRuntime });
+    applyCompactionThreshold(runtime.session.settingsManager, this.compactionThreshold);
+    return runtime;
   }
 
   /**
@@ -2135,6 +2147,7 @@ export class SessionSupervisor {
     record: ManagedSessionRecord,
     session: AgentSession,
   ): Promise<void> {
+    applyCompactionThreshold(session.settingsManager, this.compactionThreshold);
     const previousKey = sessionKey(record.ref);
     const nextRef = {
       workspaceId: record.workspace.workspaceId,

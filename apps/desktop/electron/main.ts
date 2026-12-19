@@ -43,7 +43,7 @@ import { jarvisSystemInstructions } from "./jarvis/system-prompt";
 import { setupJarvisAgentDir } from "./jarvis/agent-dir";
 import { applyDefaultModel, createModelAllowList, parseModelRef } from "./jarvis/model-policy";
 import { syncManagedLlmProvider } from "./jarvis/llm-provider";
-import { ManagedSettings } from "./jarvis/managed-settings";
+import { ManagedSettings, parseCompactionThreshold } from "./jarvis/managed-settings";
 import { InternetTraceLog } from "./jarvis/internet-traces";
 import { VaultService } from "./jarvis/vault-service";
 import {
@@ -2044,6 +2044,9 @@ app
       // Jarvis's own instructions (French answers by default), issue #10.
       appendSystemPrompt: () =>
         jarvisSystemInstructions(agencyConfig?.systemPrompt, vaultService.knownNames()),
+      // Background compaction past 400k tokens by default, or the user's or agency's threshold.
+      compactionThreshold: () =>
+        parseCompactionThreshold(managedSettings.getString("context.compactionThreshold")),
       // Models the agency allows (issue #4); every model when the configuration lists none.
       isModelAllowed: modelAllowed,
       ...(credentialStore ? { credentialStore } : {}),

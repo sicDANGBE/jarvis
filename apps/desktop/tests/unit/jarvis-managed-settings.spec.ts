@@ -8,6 +8,7 @@ import { networkPolicyFromConfig, parseLocalDevConfig } from "../../electron/jar
 import {
   ManagedSettings,
   parseAgencySettings,
+  parseCompactionThreshold,
   resolveSetting,
 } from "../../electron/jarvis/managed-settings";
 
@@ -97,5 +98,20 @@ test.describe("réglages administrés", () => {
     const denyAll = parseLocalDevConfig({ egress: { mode: "deny-all" } });
     expect(networkPolicyFromConfig(denyAll, true)).toEqual({ mode: "deny-all", hosts: [] });
     expect(networkPolicyFromConfig(undefined, true)).toEqual({ mode: "open", hosts: [] });
+  });
+
+  test("seuil de compaction : 400 000 par défaut, nombre entier d'au moins 20 000, vide permis", () => {
+    const settings = new ManagedSettings({});
+    expect(settings.getString("context.compactionThreshold")).toBe("400000");
+    expect(parseCompactionThreshold("400000")).toBe(400_000);
+    expect(parseCompactionThreshold("")).toBeUndefined();
+    expect(parseCompactionThreshold("1000")).toBeUndefined();
+    expect(parseCompactionThreshold("4e5")).toBeUndefined();
+    expect(() =>
+      parseAgencySettings({ "context.compactionThreshold": { value: "beaucoup" } }),
+    ).toThrow(/type/);
+    expect(
+      parseAgencySettings({ "context.compactionThreshold": { default: "", locked: true } }),
+    ).toEqual({ "context.compactionThreshold": { default: "", locked: true } });
   });
 });

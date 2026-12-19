@@ -42,6 +42,11 @@ export const SETTING_DEFINITIONS = {
   "traces.internet.upload": { type: "boolean", jarvisDefault: false },
   /** Programme de la suite bureautique (issue #30) ; vide : détection sur le poste. */
   "office.path": { type: "string", jarvisDefault: "" },
+  /**
+   * Taille du contexte, en jetons, au-delà de laquelle une discussion se résume en arrière-plan ;
+   * vide : le déclenchement propre au modèle (fenêtre moins la réserve de Pi).
+   */
+  "context.compactionThreshold": { type: "string", jarvisDefault: "400000" },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;
@@ -66,6 +71,11 @@ export function isValidSettingValue(key: SettingKey, value: unknown): value is S
   if (key === "packages.catalogs" || key === "sandbox.readPaths" || key === "sandbox.writePaths") {
     return Array.isArray(value) && value.every((entry) => isAbsolute(String(entry)));
   }
+  if (key === "context.compactionThreshold") {
+    return (
+      value === "" || (typeof value === "string" && parseCompactionThreshold(value) !== undefined)
+    );
+  }
   switch (DEFINITIONS[key].type) {
     case "boolean":
       return typeof value === "boolean";
@@ -74,6 +84,16 @@ export function isValidSettingValue(key: SettingKey, value: unknown): value is S
     case "string-list":
       return Array.isArray(value) && value.every((item) => typeof item === "string");
   }
+}
+
+/** Plus petit seuil accepté : en dessous, le résumé reprendrait presque à chaque message. */
+export const MIN_COMPACTION_THRESHOLD = 20_000;
+
+/** Seuil de compaction en jetons ; undefined pour le déclenchement propre au modèle. */
+export function parseCompactionThreshold(value: string): number | undefined {
+  if (!/^\d{1,10}$/.test(value)) return undefined;
+  const tokens = Number(value);
+  return tokens >= MIN_COMPACTION_THRESHOLD ? tokens : undefined;
 }
 
 /** Valide le bloc `settings` de la configuration ; une clé inconnue ou mal typée est refusée. */

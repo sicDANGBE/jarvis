@@ -6,7 +6,7 @@ import { useTranslation, type MessageKey } from "../../i18n";
 import { useAuthState } from "../auth/auth-gate";
 import { AppConfigForm } from "./app-config-form";
 import { parseConfigText, serializeConfig } from "./app-config-model";
-import { SettingsSwitch } from "./settings-controls";
+import { SettingsSelect, SettingsSwitch } from "./settings-controls";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
 import { SettingsSandboxFolders } from "./settings-sandbox-folders";
 import { SettingsToolsGroups } from "./settings-tools-group";
@@ -25,7 +25,24 @@ const SETTING_COPY: Record<
     title: "application.setting.officePath.title",
     description: "application.setting.officePath.description",
   },
+  "context.compactionThreshold": {
+    title: "application.setting.compaction.title",
+    description: "application.setting.compaction.description",
+  },
 };
+
+/** Thresholds offered for background compaction; "" keeps the model's own trigger. */
+const COMPACTION_THRESHOLDS: readonly string[] = ["100000", "200000", "400000", "800000", ""];
+
+/** 400000 → "400k", 1000000 → "1M": the unit the context meter uses. */
+function formatThreshold(value: string): string {
+  const tokens = Number(value);
+  return tokens >= 1_000_000 && tokens % 1_000_000 === 0
+    ? `${tokens / 1_000_000}M`
+    : tokens % 1000 === 0
+      ? `${tokens / 1000}k`
+      : String(tokens);
+}
 
 const SOURCE_KEYS: Record<ManagedSettingView["source"], MessageKey> = {
   agency: "application.source.agency",
@@ -124,6 +141,17 @@ export function SettingsApplicationSection({
     }
   };
 
+  const compactionOptions = (current: string) =>
+    [...COMPACTION_THRESHOLDS, ...(COMPACTION_THRESHOLDS.includes(current) ? [] : [current])].map(
+      (value) => ({
+        value,
+        label:
+          value === ""
+            ? t("application.setting.compaction.model")
+            : t("application.setting.compaction.tokens", { tokens: formatThreshold(value) }),
+      }),
+    );
+
   const auth = useAuthState();
   // The network has its own page; sending traces needs an agency's server (issue #62).
   const visibleSettings = settings.filter(
@@ -187,6 +215,14 @@ export function SettingsApplicationSection({
                 <SettingsSwitch
                   label={title}
                   checked={setting.value}
+                  disabled={setting.locked}
+                  onChange={(value) => changeSetting(setting.key, value)}
+                />
+              ) : setting.key === "context.compactionThreshold" ? (
+                <SettingsSelect
+                  label={title}
+                  value={String(setting.value)}
+                  options={compactionOptions(String(setting.value))}
                   disabled={setting.locked}
                   onChange={(value) => changeSetting(setting.key, value)}
                 />

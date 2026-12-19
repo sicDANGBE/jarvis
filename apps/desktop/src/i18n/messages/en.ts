@@ -505,6 +505,11 @@ export const en = {
   "application.setting.officePath.auto": "Automatic",
   "application.setting.officePath.choose": "Choose…",
   "application.setting.officePath.reset": "Automatic",
+  "application.setting.compaction.title": "Summarize the conversation past",
+  "application.setting.compaction.description":
+    "When the context grows past this size, Jarvis summarizes older messages in the background so the conversation can continue. A model with a smaller window is summarized before it fills up.",
+  "application.setting.compaction.model": "The model's own limit",
+  "application.setting.compaction.tokens": "{tokens} tokens",
   "sandboxFolders.hostCommands": "Commands on the computer itself",
   "sandboxFolders.hostCommandsDescription":
     "When a command needs what the sandbox hides (services, Docker, other folders), Jarvis can ask to run it on the computer. You see each command and approve it or not, every time.",

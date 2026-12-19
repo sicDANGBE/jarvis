@@ -177,6 +177,10 @@
         "office.path": {
           "$ref": "#/$defs/stringSetting",
           "description": "Programme de la suite bureautique (soffice de LibreOffice), chemin absolu. Défaut de Jarvis : vide, la suite installée sur le poste est utilisée."
+        },
+        "context.compactionThreshold": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Taille du contexte, en jetons (nombre entier, au moins 20000), au-delà de laquelle une discussion se résume en arrière-plan. Défaut de Jarvis : 400000. Vide : le déclenchement propre au modèle (fenêtre moins la réserve). Un modèle dont la fenêtre est plus petite se résume avant de la remplir."
         }
       }
     },
