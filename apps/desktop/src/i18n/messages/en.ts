@@ -213,6 +213,8 @@ export const en = {
   "conversation.runEnd.error.action": "Try again",
   "conversation.runEnd.error.prompt": "Your last reply failed. Please try again.",
   "conversation.rail.label": "Messages in this thread",
+  "conversation.rail.previous": "Previous message",
+  "conversation.rail.next": "Next message",
   "conversation.rail.goTo": "Go to message {number}",
   "conversation.rail.message": "Message {number}",
   "conversation.rail.model": "Model",

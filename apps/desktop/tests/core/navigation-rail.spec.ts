@@ -98,6 +98,18 @@ test("navigation markers follow the messages and show turn statistics", async ()
 
     await markers.first().click();
     await expect(pane.getByText("Question numéro 1", { exact: true })).toBeInViewport();
+    // The message being read is marked, and the step buttons move one message at a time.
+    await expect(markers.first()).toHaveAttribute("aria-current", "location");
+    await expect(window.getByTestId("navigation-window")).toBeVisible();
+    await window.getByTestId("navigation-next").click();
+    await expect(pane.getByText("Question numéro 2", { exact: true })).toBeInViewport();
+    await expect(markers.nth(1)).toHaveAttribute("aria-current", "location");
+    await window.getByTestId("navigation-previous").click();
+    await expect(markers.first()).toHaveAttribute("aria-current", "location");
+    // The arrow keys go from mark to mark.
+    await markers.first().focus();
+    await window.keyboard.press("ArrowDown");
+    await expect(markers.nth(1)).toBeFocused();
   } finally {
     await harness.close();
     await server.close();

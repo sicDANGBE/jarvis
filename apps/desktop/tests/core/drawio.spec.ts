@@ -100,6 +100,32 @@ test("the agent draws a diagram in the offline draw.io editor", async () => {
     const frame = host!.frameLocator("#editor");
     await expect(frame.getByText("Serveur intranet").first()).toBeVisible({ timeout: 30_000 });
 
+    // The editor is a native view above the page: it starts after the panel's resize handle, so
+    // the whole edge can be dragged, and it steps aside while the panel is being resized.
+    const nativeViews = () =>
+      harness.electronApp.evaluate(({ BrowserWindow }) =>
+        BrowserWindow.getAllWindows().flatMap((owner) =>
+          owner.contentView.children.map((child) => child.getBounds()),
+        ),
+      );
+    const handle = window.locator(".workbench__resize-handle");
+    const handleBox = (await handle.boundingBox())!;
+    await expect
+      .poll(async () => (await nativeViews())[0]?.x ?? 0)
+      .toBeGreaterThanOrEqual(Math.floor(handleBox.x + handleBox.width));
+    const panelWidth = async () =>
+      (await window.locator("#task-workbench").boundingBox())?.width ?? 0;
+    const before = await panelWidth();
+    const middle = handleBox.y + handleBox.height / 2;
+    await window.mouse.move(handleBox.x + 2, middle);
+    await window.mouse.down();
+    await window.mouse.move(handleBox.x - 60, middle, { steps: 4 });
+    await expect.poll(nativeViews).toEqual([]);
+    await window.mouse.move(handleBox.x - 120, middle, { steps: 4 });
+    await window.mouse.up();
+    await expect.poll(panelWidth).toBeGreaterThan(before + 100);
+    await expect.poll(async () => (await nativeViews()).length).toBe(1);
+
     // The export sits next to the diagram.
     expect(outputs[2]).toContain("schema.svg");
     const svg = await readFile(join(workspace, "schema.svg"), "utf8");

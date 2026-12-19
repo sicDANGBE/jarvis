@@ -223,6 +223,8 @@ export const fr: Partial<Messages> = {
   "conversation.runEnd.error.action": "Réessayer",
   "conversation.runEnd.error.prompt": "Ta dernière réponse a échoué. Réessaie, s'il te plaît.",
   "conversation.rail.label": "Messages de cette conversation",
+  "conversation.rail.previous": "Message précédent",
+  "conversation.rail.next": "Message suivant",
   "conversation.rail.goTo": "Aller au message {number}",
   "conversation.rail.message": "Message {number}",
   "conversation.rail.model": "Modèle",

@@ -96,7 +96,9 @@ Code : [`new-thread-view.tsx`](../apps/desktop/src/features/threads/new-thread-v
 > début du message et les statistiques du tour (modèle, durée jusqu'à la dernière réponse, jetons
 > en entrée et en sortie, cache lu et écrit, appels d'outils, coût s'il est connu). Les chiffres
 > sont relus dans la session Pi à chaque survol, donc à jour pendant un tour en cours. Un clic
-> ramène le fil sur le message.
+> ramène le fil sur le message. Les traits sont posés sur une piste où une bande montre la partie
+> du fil à l'écran ; le message en cours de lecture est surligné, deux boutons vont au message
+> précédent ou suivant, et les flèches du clavier passent d'un trait à l'autre.
 
 > **Exécuter une commande proposée (issue #23, mode développeur).** Un bloc `bash`, `sh` ou
 > `shell` d'une réponse porte un bouton **Exécuter**. Jarvis demande confirmation (commande et
@@ -188,7 +190,7 @@ Code : [`src/features/workbench`](../apps/desktop/src/features/workbench).
 | Diagramme          | Éditeur draw.io embarqué et hors ligne (#29) : diagramme `.drawio` du dossier de la discussion, enregistré à chaque modification, export SVG et PNG à côté ; s'ouvre quand l'agent ouvre un diagramme ; pour tous                                                                      | ✅   |
 | Document           | Suite bureautique ONLYOFFICE embarquée et hors ligne (#81) : documents Word, Excel, PowerPoint et OpenDocument, enregistrés à chaque modification au même format, export PDF ; s'ouvre quand l'agent ouvre un document                                                                 | ✅   |
 | Vues d'extension   | Panneaux fournis par une extension Pi, isolés dans une iframe sans réseau                                                                                                                                                                                                              | ✅   |
-| Disposition        | Onglets, largeur réglable, disposition mémorisée par tâche                                                                                                                                                                                                                             | ✅   |
+| Disposition        | Onglets, largeur réglable sur toute la hauteur du bord (les vues natives — navigateur, diagramme, document — laissent la poignée libre et s'effacent pendant le glisser), disposition mémorisée par tâche                                                                              | ✅   |
 
 Les limites de la revue et des captures (nombre de fichiers, tailles, délais) sont détaillées dans
 [architecture-ownership.en.md](architecture-ownership.en.md#review-and-captured-turns).

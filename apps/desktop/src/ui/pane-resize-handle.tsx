@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 
+/**
+ * Sent on `window` when a pane drag starts (`detail: true`) and ends (`false`). Native views
+ * (browser, draw.io, office) sit above the page and would take the pointer: they hide meanwhile.
+ */
+export const PANE_RESIZING_EVENT = "jarvis:pane-resizing";
+
+function announceResizing(resizing: boolean): void {
+  window.dispatchEvent(new CustomEvent<boolean>(PANE_RESIZING_EVENT, { detail: resizing }));
+}
+
 export interface PaneWidthBounds {
   readonly min: number;
   readonly max: number;
@@ -79,6 +89,7 @@ export function PaneResizeHandle({
         event.currentTarget.setPointerCapture(event.pointerId);
         drag.current = { pointerId: event.pointerId, x: event.clientX, width: currentWidth() };
         setResizing(true);
+        announceResizing(true);
       }}
       onPointerMove={(event) => {
         const start = drag.current;
@@ -92,6 +103,7 @@ export function PaneResizeHandle({
       onLostPointerCapture={() => {
         drag.current = null;
         setResizing(false);
+        announceResizing(false);
       }}
       onDoubleClick={onReset}
       onKeyDown={(event) => {
