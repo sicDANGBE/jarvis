@@ -293,6 +293,54 @@ export function AssistantEditor({
       </SettingsGroup>
 
       <SettingsGroup
+        title={t("assistants.editor.limits")}
+        description={t("assistants.editor.limitsHelp")}
+      >
+        <div className="assistant-editor__fields">
+          <Field label={t("assistants.field.folders")} help={t("assistants.field.foldersHelp")}>
+            {() => (
+              <ConfigChipList
+                label={t("assistants.field.folders")}
+                placeholder={t("assistants.field.foldersPlaceholder")}
+                values={form.folders}
+                onChange={(folders) => update({ folders })}
+              />
+            )}
+          </Field>
+          <Field label={t("assistants.field.network")} help={t("assistants.field.networkHelp")}>
+            {() => (
+              <ConfigChipList
+                label={t("assistants.field.network")}
+                placeholder={t("assistants.field.networkPlaceholder")}
+                values={form.network}
+                onChange={(network) => update({ network })}
+              />
+            )}
+          </Field>
+          <div className="assistant-editor__budget">
+            <TextField
+              label={t("assistants.field.turnTokens")}
+              help={t("assistants.field.turnTokensHelp")}
+              value={form.turnTokens}
+              onChange={(turnTokens) => update({ turnTokens })}
+            />
+            <TextField
+              label={t("assistants.field.turnCost")}
+              help={t("assistants.field.turnCostHelp")}
+              value={form.turnCost}
+              onChange={(turnCost) => update({ turnCost })}
+            />
+            <TextField
+              label={t("assistants.field.conversationCost")}
+              help={t("assistants.field.conversationCostHelp")}
+              value={form.conversationCost}
+              onChange={(conversationCost) => update({ conversationCost })}
+            />
+          </div>
+        </div>
+      </SettingsGroup>
+
+      <SettingsGroup
         title={t("assistants.editor.trials")}
         description={t("assistants.editor.trialsHelp")}
       >

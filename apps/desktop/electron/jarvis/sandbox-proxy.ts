@@ -9,10 +9,15 @@ import { createServer, request as httpRequest, type IncomingMessage, type Server
 import { connect, isIP, type Socket } from "node:net";
 import { lookup } from "node:dns/promises";
 
-import { PRE_CHECKED, type NetworkDecision, type NetworkTarget } from "./network-gateway";
+import {
+  PRE_CHECKED,
+  type NetworkDecision,
+  type NetworkLimit,
+  type NetworkTarget,
+} from "./network-gateway";
 
 export interface SandboxProxyGateway {
-  check(source: "sandbox", target: NetworkTarget): NetworkDecision;
+  check(source: "sandbox", target: NetworkTarget, limit?: NetworkLimit): NetworkDecision;
 }
 
 async function resolve(host: string): Promise<string[]> {
@@ -34,7 +39,11 @@ export class SandboxProxy {
   private server: Server | undefined;
   private listeningPort = 0;
 
-  constructor(private readonly gateway: SandboxProxyGateway) {}
+  /** `limit` : hôtes restreints par un assistant (issue #99), en plus de la politique. */
+  constructor(
+    private readonly gateway: SandboxProxyGateway,
+    private readonly limit?: NetworkLimit,
+  ) {}
 
   get port(): number {
     return this.listeningPort;
@@ -93,7 +102,7 @@ export class SandboxProxy {
     const host = match[1]!;
     const port = Number(match[2]);
     const addresses = await resolve(host);
-    const decision = this.gateway.check("sandbox", { host, port, addresses });
+    const decision = this.gateway.check("sandbox", { host, port, addresses }, this.limit);
     if (!decision.allowed || addresses.length === 0) {
       return deny(client, 403, decision.allowed ? "Host not found" : decision.reason);
     }
@@ -120,7 +129,7 @@ export class SandboxProxy {
     const host = url.hostname.replace(/^\[|\]$/g, "");
     const port = url.port ? Number(url.port) : 80;
     const addresses = await resolve(host);
-    const decision = this.gateway.check("sandbox", { host, port, addresses });
+    const decision = this.gateway.check("sandbox", { host, port, addresses }, this.limit);
     if (!decision.allowed || addresses.length === 0) return undefined;
     const headers = { ...request.headers };
     delete headers["proxy-connection"];

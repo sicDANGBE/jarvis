@@ -14,6 +14,16 @@ export interface SandboxRefusal {
   readonly reason: string;
 }
 
+/** Ce qu'un assistant actif restreint pour `bash` (issue #99). */
+export interface SandboxRestriction {
+  /** Seuls dossiers en écriture, ou undefined : ceux de la discussion. */
+  readonly folders?: readonly string[];
+  /** Port d'un proxy qui ne laisse passer que les hôtes de l'assistant, ou undefined. */
+  readonly proxyPort?: number;
+  /** Message quand la commande ne peut pas être confinée (bac à sable indisponible). */
+  readonly unconfinable: string;
+}
+
 export interface SandboxExtensionDeps {
   readonly config: () => SandboxConfig;
   /** Chemin du lanceur, ou undefined s'il n'est pas disponible. */
@@ -24,18 +34,30 @@ export interface SandboxExtensionDeps {
   readonly labels: () => { readonly unavailable: string; readonly refused: string };
   readonly onRefused?: (refusal: SandboxRefusal) => void;
   readonly onUnsandboxed?: (refusal: SandboxRefusal) => void;
+  /** Restriction de l'assistant actif de la session, s'il en a une. */
+  readonly restriction?: (
+    sessionId: string,
+    cwd: string,
+  ) => Promise<SandboxRestriction | undefined>;
 }
 
 export function createSandboxExtension(deps: SandboxExtensionDeps): ExtensionFactory {
   return (pi) => {
-    pi.on("tool_call", (event, ctx) => {
+    pi.on("tool_call", async (event, ctx) => {
       if (event.toolName !== "bash") return undefined;
       const input = event.input as { command?: unknown };
       if (typeof input.command !== "string") return undefined;
       const config = deps.config();
-      if (config.mode === "off") return undefined;
       const sessionId = ctx.sessionManager.getSessionId();
+      const restriction = await deps.restriction?.(sessionId, ctx.cwd);
       const launcher = deps.launcher();
+      // Un assistant qui restreint ne peut être tenu que par le bac à sable.
+      if (restriction && (config.mode === "off" || !launcher || !deps.available())) {
+        const refusal = { sessionId, tool: event.toolName, reason: restriction.unconfinable };
+        deps.onRefused?.(refusal);
+        return { block: true, reason: refusal.reason };
+      }
+      if (config.mode === "off") return undefined;
       if (!launcher || !deps.available()) {
         const refusal = { sessionId, tool: event.toolName, reason: deps.labels().unavailable };
         if (config.mode === "required") {
@@ -45,7 +67,12 @@ export function createSandboxExtension(deps: SandboxExtensionDeps): ExtensionFac
         deps.onUnsandboxed?.(refusal);
         return undefined;
       }
-      const policy = sandboxPolicy({ config, folders: [ctx.cwd], proxyPort: deps.proxyPort() });
+      const policy = sandboxPolicy({
+        config,
+        folders: restriction?.folders ?? [ctx.cwd],
+        proxyPort: restriction?.proxyPort ?? deps.proxyPort(),
+        ...(restriction?.folders ? { readOnlyFolders: [ctx.cwd, ...config.writePaths] } : {}),
+      });
       input.command = sandboxShellCommand(launcher, policy, input.command);
       return undefined;
     });

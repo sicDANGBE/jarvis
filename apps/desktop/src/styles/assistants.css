@@ -23,7 +23,16 @@
   gap: var(--space-3);
 }
 
-.assistant-editor__pair > * {
+/* Budget caps (#99): three short numbers side by side. */
+.assistant-editor__budget {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-3);
+  align-items: start;
+}
+
+.assistant-editor__pair > *,
+.assistant-editor__budget > * {
   min-width: 0;
 }
 

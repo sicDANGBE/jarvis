@@ -34,6 +34,24 @@ export interface AssistantTechnicalSheet {
   readonly thinking?: AssistantThinking;
   /** Tools it may use; absent: the conversation's tools. */
   readonly tools?: readonly string[];
+  /**
+   * Folders it may write in, relative to the conversation's folder or absolute (issue #99). Only
+   * those inside a folder the conversation already grants count; absent: the conversation's.
+   */
+  readonly folders?: readonly string[];
+  /** Hosts its tools may reach (`example.com`, `*.example.com`); absent: the conversation's. */
+  readonly network?: readonly string[];
+  readonly budget?: AssistantBudget;
+}
+
+/** Spending caps; reaching one stops the turn and tells the user (issue #99). */
+export interface AssistantBudget {
+  /** Tokens of one turn: the request and everything the agent does for it. */
+  readonly turnTokens?: number;
+  /** Cost of one turn, in dollars as the model catalogue prices it. */
+  readonly turnCost?: number;
+  /** Cost since the assistant was activated in the conversation, in dollars. */
+  readonly conversationCost?: number;
 }
 
 export interface AssistantDefinition {

@@ -56,7 +56,7 @@ export function atelierInstructions(
     `Résume ensuite les deux fiches en langage courant et demande confirmation. Après l'accord de l'utilisateur seulement, appelle l'outil ${DRAFT_TOOL} avec la définition complète. Si l'outil signale une erreur, corrige la définition et rappelle-le. Le brouillon s'ouvre ensuite dans Réglages › Assistants, où l'utilisateur le relit, l'essaie et l'enregistre.`,
     "Ne mets jamais de secret (mot de passe, clé, jeton) dans un assistant ; un secret s'écrit {{secret:nom}}.",
     "Format de la définition (JSON) :",
-    "{ id: minuscules, chiffres et tirets ; name: { fr, en? } ; icon?: un émoji ; business: { reason: { fr, en? } (une phrase) ; mission ; whenToCall: [3 à 6 cas] ; outOfScope: [] ; instructions: consignes détaillées, à la deuxième personne ; deliverables: [] ; tone? ; successCriteria: [] ; trials: [{ request, expected }] } ; technical: { thinking?: off|minimal|low|medium|high ; tools?: [noms d'outils] } }",
+    "{ id: minuscules, chiffres et tirets ; name: { fr, en? } ; icon?: un émoji ; business: { reason: { fr, en? } (une phrase) ; mission ; whenToCall: [3 à 6 cas] ; outOfScope: [] ; instructions: consignes détaillées, à la deuxième personne ; deliverables: [] ; tone? ; successCriteria: [] ; trials: [{ request, expected }] } ; technical: { thinking?: off|minimal|low|medium|high ; tools?: [noms d'outils] ; folders?: [dossiers où il écrit, relatifs au dossier de la discussion] ; network?: [hôtes joignables, exemple.fr ou *.exemple.fr] ; budget?: { turnTokens?, turnCost?, conversationCost? } } }",
     "Outils disponibles dans cette discussion :",
     ...tools.map((tool) => `- ${tool.name} : ${firstSentence(tool.description)}`),
     ...(base ? ["Définition actuelle :", serializeAssistant(base)] : []),

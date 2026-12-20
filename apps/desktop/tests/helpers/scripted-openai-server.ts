@@ -25,7 +25,11 @@ export type ScriptedReply =
       /** Waits this long before answering, to hold the request open. */
       readonly delayMs?: number;
     }
-  | { readonly tool: string; readonly args: Readonly<Record<string, unknown>> };
+  | {
+      readonly tool: string;
+      readonly args: Readonly<Record<string, unknown>>;
+      readonly usage?: { readonly prompt: number; readonly completion: number };
+    };
 
 export interface ScriptedOpenAiServer {
   readonly baseUrl: string;
@@ -99,21 +103,21 @@ export async function startScriptedOpenAiServer(
       } else {
         if (next.text) chunk({ role: "assistant", content: next.text }, null);
         chunk(next.text ? {} : { role: "assistant" }, next.finishReason ?? "stop");
-        if (next.usage) {
-          response.write(
-            `data: ${JSON.stringify({
-              id: "scripted",
-              object: "chat.completion.chunk",
-              model: "scripted",
-              choices: [],
-              usage: {
-                prompt_tokens: next.usage.prompt,
-                completion_tokens: next.usage.completion,
-                total_tokens: next.usage.prompt + next.usage.completion,
-              },
-            })}\n\n`,
-          );
-        }
+      }
+      if (next.usage) {
+        response.write(
+          `data: ${JSON.stringify({
+            id: "scripted",
+            object: "chat.completion.chunk",
+            model: "scripted",
+            choices: [],
+            usage: {
+              prompt_tokens: next.usage.prompt,
+              completion_tokens: next.usage.completion,
+              total_tokens: next.usage.prompt + next.usage.completion,
+            },
+          })}\n\n`,
+        );
       }
       response.end("data: [DONE]\n\n");
     };

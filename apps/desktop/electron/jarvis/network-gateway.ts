@@ -80,6 +80,15 @@ export interface NetworkDecision {
   readonly local: boolean;
 }
 
+/**
+ * Restriction ajoutée à une demande (assistant actif, issue #99) : elle ne fait que refuser
+ * davantage, jamais autoriser. La boucle locale n'est pas concernée.
+ */
+export interface NetworkLimit {
+  allows(host: string): boolean;
+  readonly reason: string;
+}
+
 export function decideNetworkAccess(policy: NetworkPolicy, target: NetworkTarget): NetworkDecision {
   const scopes = target.addresses.map(classifyAddress);
   if (scopes.length > 0 && scopes.every((scope) => scope === "loopback")) {
@@ -187,9 +196,17 @@ export class NetworkGateway {
   }
 
   /** Décide, enregistre et signale. La boucle locale n'est ni enregistrée ni signalée. */
-  check(source: NetworkActivityEvent["source"], target: NetworkTarget): NetworkDecision {
-    const decision = this.decide(target);
-    if (decision.local) return decision;
+  check(
+    source: NetworkActivityEvent["source"],
+    target: NetworkTarget,
+    limit?: NetworkLimit,
+  ): NetworkDecision {
+    const decided = this.decide(target);
+    if (decided.local) return decided;
+    const decision =
+      limit && !limit.allows(target.host)
+        ? { allowed: false, reason: limit.reason, local: false }
+        : decided;
     const event: NetworkActivityEvent = {
       id: this.nextId++,
       at: this.now().toISOString(),

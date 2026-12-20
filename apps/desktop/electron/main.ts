@@ -112,6 +112,7 @@ import {
 } from "./jarvis/office-suite";
 import { liteLlmRoute, parseLiteLlmKeyInfo, parseLiteLlmModelInfo } from "./jarvis/litellm";
 import { SandboxProxy } from "./jarvis/sandbox-proxy";
+import { hostAllowed, restrictionOf } from "./jarvis/assistant-limits";
 import { reviewAction } from "./jarvis/reviewer";
 import { isApprovalMode, type ApprovalsConfig } from "../contracts/approvals";
 import { detectDesktopTools } from "./jarvis/desktop-tools";
@@ -1900,6 +1901,41 @@ async function probeSandbox(): Promise<void> {
 }
 const sandboxProxy = new SandboxProxy(networkGateway);
 
+/** Ce que la passerelle refuse en plus pour un assistant qui limite ses hôtes (issue #99). */
+function assistantNetworkLimit(assistant: AssistantDefinition, hosts: readonly string[]) {
+  return {
+    allows: (host: string) => hostAllowed(host, hosts),
+    get reason() {
+      return mainT("assistants.networkLimit", { name: assistantDisplayName(assistant) });
+    },
+  };
+}
+
+/** Proxies du bac à sable restreints aux hôtes d'un assistant, démarrés à la première commande. */
+const restrictedProxies = new Map<string, SandboxProxy>();
+function restrictedProxyPort(
+  assistant: AssistantDefinition,
+  hosts: readonly string[],
+): Promise<number> {
+  const key = `${assistant.id}\n${[...hosts].sort().join(",")}`;
+  let proxy = restrictedProxies.get(key);
+  if (!proxy) {
+    proxy = new SandboxProxy(networkGateway, assistantNetworkLimit(assistant, hosts));
+    restrictedProxies.set(key, proxy);
+  }
+  return proxy.start();
+}
+
+/** Hôte refusé par l'assistant actif : noté et signalé comme toute tentative d'accès réseau. */
+function refuseAssistantHost(host: string, assistant: AssistantDefinition) {
+  const hosts = assistant.technical.network ?? [];
+  networkGateway.check(
+    "chromium",
+    { host, port: undefined, addresses: [] },
+    assistantNetworkLimit(assistant, hosts),
+  );
+}
+
 // Built-in browser the agent drives (issue #28): shown in the side panel, behind the gateway.
 const agentBrowser = new AgentBrowser({
   onState: (state) => broadcastToWindows(desktopIpc.browserState, state),
@@ -2007,6 +2043,21 @@ const sandboxExtension = createSandboxExtension({
   available: sandboxReady,
   proxyPort: () => sandboxProxy.port || undefined,
   labels: () => ({ unavailable: mainT("sandbox.unavailable"), refused: mainT("sandbox.refused") }),
+  restriction: async (sessionId, cwd) => {
+    const assistantId = activeAssistants.get(sessionId);
+    const assistant = assistantId ? assistantStore.get(assistantId) : undefined;
+    if (!assistant) return undefined;
+    const restriction = restrictionOf(assistant, { cwd, granted: sandboxConfig().writePaths });
+    if (!restriction) return undefined;
+    const name = assistantDisplayName(assistant);
+    return {
+      ...(restriction.folders ? { folders: restriction.folders } : {}),
+      ...(restriction.network
+        ? { proxyPort: await restrictedProxyPort(assistant, restriction.network) }
+        : {}),
+      unconfinable: mainT("assistants.unconfinable", { name, tool: "bash" }),
+    };
+  },
   onRefused: (refusal) =>
     auditLog.record({
       type: "sandbox-denied",
@@ -2445,6 +2496,9 @@ app
               }),
             teamProgress: (state) => teamProgressText(state, mainT),
             teamResult: teamResultText,
+            grantedFolders: () => sandboxConfig().writePaths,
+            onNetworkRefused: (host, assistant) => refuseAssistantHost(host, assistant),
+            limitBrowser: (allows) => agentBrowser.limitAgent(allows),
             onActive: (sessionId, assistantId) => {
               if (assistantId) activeAssistants.set(sessionId, assistantId);
               else activeAssistants.delete(sessionId);

@@ -27,6 +27,12 @@ export interface AssistantForm {
   readonly model: string;
   readonly thinking: AssistantThinking | "";
   readonly tools: readonly string[];
+  /** Restrictions (issue #99) : dossiers d'écriture, hôtes, plafonds (texte du champ). */
+  readonly folders: readonly string[];
+  readonly network: readonly string[];
+  readonly turnTokens: string;
+  readonly turnCost: string;
+  readonly conversationCost: string;
   readonly trials: readonly AssistantTrialRow[];
 }
 
@@ -49,6 +55,11 @@ export const emptyAssistantForm: AssistantForm = {
   model: "",
   thinking: "",
   tools: [],
+  folders: [],
+  network: [],
+  turnTokens: "",
+  turnCost: "",
+  conversationCost: "",
   trials: [],
 };
 
@@ -75,6 +86,11 @@ export function assistantToForm(assistant: AssistantDefinition): AssistantForm {
     model: technical.model ?? "",
     thinking: technical.thinking ?? "",
     tools: technical.tools ?? [],
+    folders: technical.folders ?? [],
+    network: technical.network ?? [],
+    turnTokens: technical.budget?.turnTokens?.toString() ?? "",
+    turnCost: technical.budget?.turnCost?.toString() ?? "",
+    conversationCost: technical.budget?.conversationCost?.toString() ?? "",
     trials: (business.trials ?? []).map((trial) => ({
       request: trial.request,
       expected: trial.expected ?? "",
@@ -99,7 +115,17 @@ export function formToAssistant(form: AssistantForm): Record<string, unknown> {
         ? { request: trial.request.trim(), expected: trial.expected.trim() }
         : { request: trial.request.trim() },
     );
-  const tools = form.tools.map((tool) => tool.trim()).filter(Boolean);
+  const clean = (items: readonly string[]) => items.map((item) => item.trim()).filter(Boolean);
+  const tools = clean(form.tools);
+  const folders = clean(form.folders);
+  const network = clean(form.network);
+  // A comma is accepted as the decimal separator; the main process rejects what is not a number.
+  const amount = (text: string) => Number(text.trim().replace(",", "."));
+  const budget = Object.fromEntries(
+    (["turnTokens", "turnCost", "conversationCost"] as const)
+      .filter((key) => form[key].trim())
+      .map((key) => [key, amount(form[key])]),
+  );
   return {
     id: form.id.trim(),
     version: 1,
@@ -120,6 +146,9 @@ export function formToAssistant(form: AssistantForm): Record<string, unknown> {
       ...(form.model.trim() ? { model: form.model.trim() } : {}),
       ...(form.thinking ? { thinking: form.thinking } : {}),
       ...(tools.length > 0 ? { tools } : {}),
+      ...(folders.length > 0 ? { folders } : {}),
+      ...(network.length > 0 ? { network } : {}),
+      ...(Object.keys(budget).length > 0 ? { budget } : {}),
     },
   };
 }

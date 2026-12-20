@@ -135,6 +135,11 @@ export function sandboxPolicy(options: {
   readonly config: SandboxConfig;
   readonly folders: readonly string[];
   readonly proxyPort: number | undefined;
+  /**
+   * Dossiers remplacés par ceux d'un assistant (issue #99) : ils restent lisibles, et seuls
+   * `folders` (avec le dossier temporaire) sont en écriture, pas ceux de la configuration.
+   */
+  readonly readOnlyFolders?: readonly string[];
   readonly home?: string;
   readonly temp?: string;
 }): SandboxPolicy {
@@ -146,8 +151,14 @@ export function sandboxPolicy(options: {
       ...SYSTEM_READ,
       ...HOME_TOOLS.map((path) => join(home, path)),
       ...options.config.readPaths,
+      ...(options.readOnlyFolders ?? []),
     ],
-    write: [...options.folders, temp, ...DEVICES_WRITE, ...options.config.writePaths],
+    write: [
+      ...options.folders,
+      temp,
+      ...DEVICES_WRITE,
+      ...(options.readOnlyFolders ? [] : options.config.writePaths),
+    ],
     // `ls ~` works; reading a file there still needs the folder to be opened (#79).
     list: [home],
     ...(options.proxyPort ? { proxyPort: options.proxyPort } : {}),

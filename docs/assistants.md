@@ -190,6 +190,7 @@ ils s'appuient sur des capacités déjà présentes. Les autres restent des prop
 | A5 (#96) | Carnet : réflexion après réaction, leçons proposées, relecture, plafond et fusion              | A4                |
 | A6 (#97) | Premier lot du catalogue (★) avec leurs jeux d'essai                                           | A1, A3            |
 | A7 (#98) | Mode équipe : orchestration de plusieurs assistants, relecture finale (#54) — livré            | A2, #88           |
+| #99      | Restrictions de la fiche technique : dossiers, réseau, budget — livré                          | A1, A3            |
 
 ## Format (A1, livré)
 
@@ -216,7 +217,10 @@ Toute clé inconnue rend le fichier invalide ; il est alors ignoré.
   "technical": {
     "model": "fournisseur/modèle",
     "thinking": "off | minimal | low | medium | high",
-    "tools": ["read", "grep", "bash", "host_command"]
+    "tools": ["read", "grep", "bash", "host_command"],
+    "folders": ["rapports", "~/Documents/exploitation"],
+    "network": ["intranet.agence.fr", "*.agence.fr"],
+    "budget": { "turnTokens": 50000, "turnCost": 0.5, "conversationCost": 5 }
   }
 }
 ```
@@ -284,8 +288,44 @@ liste des assistants et la reconnaissance (A2).
     lus et validés, aucun code n'est exécuté.
   - Un paquet installé et activé partout fournit ses assistants à tous les dossiers.
 
-Les restrictions de dossiers, de réseau et de budget de la fiche technique, prévues à l'origine
-avec l'atelier, font l'objet d'une issue à part.
+## Restrictions de dossiers, de réseau et de budget (#99, livrées)
+
+Trois champs facultatifs de la fiche technique, éditables dans l'atelier (section « Limites ») et
+validés par `parseAssistant`. Comme les outils, ils ne font **que restreindre** : les accords
+restent ceux de la discussion, et l'assistant n'ajoute jamais un dossier ni un hôte.
+
+- **`folders`** (20 au plus) : les seuls dossiers où l'assistant écrit. Relatifs au dossier de la
+  discussion (sans `..`), `~/…` ou absolus. Un dossier ne compte que s'il est à l'intérieur d'un
+  dossier que la discussion accorde (son dossier, les dossiers ouverts en écriture) ; aucun ne
+  compte : l'assistant n'écrit nulle part.
+  - `write`, `edit` et les outils bureautiques ou draw.io qui visent un chemin hors de ces dossiers
+    sont refusés, avec un message qui nomme le chemin et les dossiers permis ;
+  - `bash` tourne dans le bac à sable avec ces seuls dossiers en écriture (plus le dossier
+    temporaire) ; le dossier de la discussion et ceux de la configuration restent lisibles.
+- **`network`** (20 au plus) : les seuls hôtes que ses outils joignent, `exemple.fr` ou
+  `*.exemple.fr` (ses sous-domaines, pas `exemple.fr` lui-même). La passerelle décide toujours : un
+  hôte listé mais fermé par la politique reste fermé.
+  - les commandes du bac à sable passent par un proxy propre à l'assistant ;
+  - `browser_open`, puis les liens et redirections suivis pendant un outil du navigateur, sont
+    filtrés ; l'utilisateur garde la main sur le navigateur entre deux outils ;
+  - chaque refus est noté par la passerelle (« Hôte non permis par l'assistant … ») et
+    l'utilisateur en est averti, comme pour toute tentative d'accès réseau.
+- **`budget`** : `turnTokens` (jetons par tour), `turnCost` (dollars par tour), `conversationCost`
+  (dollars pour la discussion, depuis que l'assistant a pris la main), au moins un. Les jetons et le
+  coût sont ceux que Pi rapporte pour chaque réponse du modèle. Le premier plafond atteint arrête le
+  tour et l'annonce ; le budget de la discussion épuisé, les messages suivants ne partent plus tant
+  que l'utilisateur ne revient pas à Jarvis (`/assistant off`) ou ne relève le plafond.
+
+Un outil qu'on ne peut pas tenir à ces limites est refusé tant qu'un assistant restreint ses
+dossiers ou son réseau : `host_command` et les autres commandes hors bac à sable, les fils enfants
+et les tâches planifiées (ils agiraient hors de l'assistant), un outil réseau sans adresse lisible,
+et `bash` quand le bac à sable est coupé ou indisponible sur le poste. Les serveurs MCP ne passent
+pas par la passerelle : la liste `tools` est le moyen de les écarter.
+
+Code : `electron/jarvis/assistant-limits.ts` (calcul pur), `assistants-extension.ts` (outils et
+budget), `sandbox-extension.ts` et `sandbox-proxy.ts` (bac à sable), `agent-browser.ts`
+(navigateur). Tests : `tests/unit/jarvis-assistant-limits.spec.ts`,
+`tests/core/assistant-limits.spec.ts`.
 
 ## Missions (A4, livrée)
 

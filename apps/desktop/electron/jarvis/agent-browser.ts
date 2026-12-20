@@ -42,8 +42,19 @@ export interface AgentBrowserEvents {
 export class AgentBrowser {
   private view: WebContentsView | undefined;
   private readonly placement = new NativeViewPlacement();
+  /** Pendant un outil du navigateur, les adresses que l'assistant actif permet (issue #99). */
+  private agentLimit: ((url: string) => boolean) | undefined;
 
   constructor(private readonly events: AgentBrowserEvents) {}
+
+  /** Restreint les navigations (liens, redirections) jusqu'au prochain appel. */
+  limitAgent(limit: ((url: string) => boolean) | undefined): void {
+    this.agentLimit = limit;
+  }
+
+  private navigable(url: string): boolean {
+    return normalizeBrowserUrl(url) !== undefined && (this.agentLimit?.(url) ?? true);
+  }
 
   state(): BrowserState {
     const contents = this.view?.webContents;
@@ -171,14 +182,14 @@ export class AgentBrowser {
     // New windows open in the same view, when they are web addresses.
     contents.setWindowOpenHandler(({ url }) => {
       const target = normalizeBrowserUrl(url);
-      if (target) void contents.loadURL(target).catch(() => undefined);
+      if (target && this.navigable(target)) void contents.loadURL(target).catch(() => undefined);
       return { action: "deny" };
     });
     contents.on("will-navigate", (event, url) => {
-      if (!normalizeBrowserUrl(url)) event.preventDefault();
+      if (!this.navigable(url)) event.preventDefault();
     });
     contents.on("will-redirect", (event, url) => {
-      if (!normalizeBrowserUrl(url)) event.preventDefault();
+      if (!this.navigable(url)) event.preventDefault();
     });
     const push = () => this.events.onState(this.state());
     for (const name of [

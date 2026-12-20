@@ -85,6 +85,36 @@ test.describe("assistants (D25, #92)", () => {
     ).toThrow(/thinking/);
   });
 
+  test("la fiche technique accepte des dossiers, des hôtes et un budget valides (#99)", () => {
+    const technical = parseAssistant(
+      {
+        ...minimal,
+        technical: {
+          folders: ["rapports", "rapports", "/srv/partage", "~/Documents"],
+          network: ["Intranet.Agence.fr", "*.agence.fr", "10.0.0.5"],
+          budget: { turnTokens: 20_000, conversationCost: 0.5 },
+        },
+      },
+      "user",
+    ).technical;
+    expect(technical).toEqual({
+      folders: ["rapports", "/srv/partage", "~/Documents"],
+      network: ["intranet.agence.fr", "*.agence.fr", "10.0.0.5"],
+      budget: { turnTokens: 20_000, conversationCost: 0.5 },
+    });
+    const refused = (value: Record<string, unknown>) => () =>
+      parseAssistant({ ...minimal, technical: value }, "user");
+    expect(refused({ folders: ["../voisin"] })).toThrow(/technical.folders/);
+    expect(refused({ folders: [""] })).toThrow(/technical.folders/);
+    expect(refused({ network: ["https://exemple.fr"] })).toThrow(/technical.network/);
+    expect(refused({ network: ["*.*.fr"] })).toThrow(/technical.network/);
+    expect(refused({ budget: {} })).toThrow(/au moins un plafond/);
+    expect(refused({ budget: { turnTokens: 1.5 } })).toThrow(/turnTokens/);
+    expect(refused({ budget: { turnCost: -1 } })).toThrow(/turnCost/);
+    expect(refused({ budget: { turnCost: null } })).toThrow(/turnCost/);
+    expect(refused({ budget: { monthly: 3 } })).toThrow(/clé inconnue/);
+  });
+
   test("un assistant de l'utilisateur remplace celui livré ; un fichier invalide est signalé", async () => {
     const dir = await mkdtemp(join(tmpdir(), "jarvis-assistants-"));
     try {

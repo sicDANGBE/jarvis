@@ -17,6 +17,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 
 import type {
+  AssistantBudget,
   AssistantDefinition,
   AssistantSummary,
   AssistantThinking,
@@ -52,7 +53,12 @@ const BUSINESS_KEYS = [
 ];
 const TRIAL_KEYS = ["request", "expected"];
 export const MAX_TRIALS = 5;
-const TECHNICAL_KEYS = ["model", "thinking", "tools"];
+const TECHNICAL_KEYS = ["model", "thinking", "tools", "folders", "network", "budget"];
+const BUDGET_KEYS = ["turnTokens", "turnCost", "conversationCost"] as const;
+const MAX_RESTRICTIONS = 20;
+// Un nom d'hôte (`*.` pour ses sous-domaines) ou une adresse IPv4.
+const HOST =
+  /^(?:\*\.)?(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)*[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
 /** Valide une définition d'assistant ; toute clé inconnue est refusée. */
 export function parseAssistant(raw: unknown, origin: AssistantDefinition["origin"]) {
@@ -89,6 +95,10 @@ export function parseAssistant(raw: unknown, origin: AssistantDefinition["origin
     throw new AssistantError("« technical.tools » est une liste de noms d'outils.");
   }
 
+  const folders = technical.folders === undefined ? undefined : readFolders(technical.folders);
+  const network = technical.network === undefined ? undefined : readHosts(technical.network);
+  const budget = technical.budget === undefined ? undefined : readBudget(technical.budget);
+
   const definition: AssistantDefinition = {
     id: raw.id,
     version: raw.version,
@@ -110,6 +120,9 @@ export function parseAssistant(raw: unknown, origin: AssistantDefinition["origin
       ...(typeof model === "string" ? { model } : {}),
       ...(thinking === undefined ? {} : { thinking: thinking as AssistantThinking }),
       ...(tools === undefined ? {} : { tools: [...new Set(tools as string[])] }),
+      ...(folders === undefined ? {} : { folders }),
+      ...(network === undefined ? {} : { network }),
+      ...(budget === undefined ? {} : { budget }),
     },
   };
   return definition;
@@ -366,6 +379,76 @@ function readTrials(value: unknown): readonly AssistantTrialCase[] {
         : readText(item.expected, `business.trials[${index}].expected`);
     return expected ? { request, expected } : { request };
   });
+}
+
+/** Dossiers d'écriture : relatifs au dossier de la discussion (sans en sortir), ou absolus. */
+function readFolders(value: unknown): readonly string[] {
+  if (!Array.isArray(value) || value.length > MAX_RESTRICTIONS) {
+    throw new AssistantError(
+      `« technical.folders » : une liste de ${MAX_RESTRICTIONS} dossiers au plus.`,
+    );
+  }
+  const folders = value.map((item: unknown) => {
+    const folder = typeof item === "string" ? item.trim() : "";
+    if (
+      !folder ||
+      folder.length > 500 ||
+      folder.includes("\0") ||
+      (!isAbsolute(folder) && !folder.startsWith("~/") && folder.split(/[\\/]/).includes(".."))
+    ) {
+      throw new AssistantError(
+        "« technical.folders » : chaque dossier est relatif au dossier de la discussion (sans « .. ») ou absolu.",
+      );
+    }
+    return folder;
+  });
+  return [...new Set(folders)];
+}
+
+/** Hôtes joignables : `exemple.fr`, `*.exemple.fr` (ses sous-domaines) ou une adresse IPv4. */
+function readHosts(value: unknown): readonly string[] {
+  if (!Array.isArray(value) || value.length > MAX_RESTRICTIONS) {
+    throw new AssistantError(
+      `« technical.network » : une liste de ${MAX_RESTRICTIONS} hôtes au plus.`,
+    );
+  }
+  const hosts = value.map((item: unknown) => {
+    const host = typeof item === "string" ? item.trim().toLowerCase() : "";
+    if (host.length > 253 || !HOST.test(host)) {
+      throw new AssistantError(
+        `« technical.network » : « ${String(item)} » n'est pas un nom d'hôte (exemple.fr, *.exemple.fr).`,
+      );
+    }
+    return host;
+  });
+  return [...new Set(hosts)];
+}
+
+function readBudget(value: unknown): AssistantBudget {
+  if (!isRecord(value)) throw new AssistantError("« technical.budget » doit être un objet.");
+  rejectUnknown(value, BUDGET_KEYS, "technical.budget.");
+  const budget: { -readonly [K in keyof AssistantBudget]: number } = {};
+  for (const key of BUDGET_KEYS) {
+    const amount = value[key];
+    if (amount === undefined) continue;
+    const valid =
+      typeof amount === "number" &&
+      Number.isFinite(amount) &&
+      amount > 0 &&
+      (key === "turnTokens" ? Number.isSafeInteger(amount) && amount <= 1e9 : amount <= 10_000);
+    if (!valid) {
+      throw new AssistantError(
+        key === "turnTokens"
+          ? "« technical.budget.turnTokens » : un nombre entier de jetons, positif."
+          : `« technical.budget.${key} » : un montant positif en dollars, 10 000 au plus.`,
+      );
+    }
+    budget[key] = amount;
+  }
+  if (Object.keys(budget).length === 0) {
+    throw new AssistantError("« technical.budget » : au moins un plafond.");
+  }
+  return budget;
 }
 
 function readList(value: unknown, field: string, required = false): readonly string[] {

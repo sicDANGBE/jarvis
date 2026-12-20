@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { writeFile } from "node:fs/promises";
+import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import {
@@ -107,8 +107,21 @@ test("the workshop creates, tries, versions and shares assistants", async () => 
     await editor.getByTestId("assistant-run-trials").click();
     const results = editor.getByTestId("assistant-trial-results");
     await expect(results).toContainText("Essai — Première mission.", { timeout: 60_000 });
+    // Its limits (#99): a folder and a budget, saved in the technical sheet.
+    const folders = editor.getByRole("textbox", { name: "Writable folders" });
+    await folders.fill("comptes-rendus");
+    await folders.press("Enter");
+    await editor.getByLabel("Tokens per turn").fill("5000");
+    await editor.getByLabel("Cost per conversation ($)").fill("0,5");
     await editor.getByTestId("assistant-save").click();
     await expect(surface).toContainText("Notes de réunion saved as version 1.");
+    const saved = JSON.parse(
+      await readFile(join(userDataDir, "assistants", "notes-de-reunion.json"), "utf8"),
+    ) as { technical: unknown };
+    expect(saved.technical).toEqual({
+      folders: ["comptes-rendus"],
+      budget: { turnTokens: 5000, conversationCost: 0.5 },
+    });
 
     // 2. A new version, tried side by side with the one in service; then back to version 1.
     await editor.getByLabel("Mission").fill("Seconde mission.");

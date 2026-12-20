@@ -311,6 +311,23 @@ const en = {
   "tool.label.proposeAssistant": "Propose an assistant",
   "assistants.toolRefused":
     "The active assistant does not use the {tool} tool. Do the task with its tools, or tell the user to switch back to Jarvis (/assistant off).",
+  "assistants.folderRefused":
+    "The {name} assistant may only write in its folders ({folders}): {path} is outside them. Write in one of these folders, or tell the user to switch back to Jarvis (/assistant off).",
+  "assistants.noFolder": "none",
+  "assistants.networkRefused":
+    "The {name} assistant may only reach {hosts}: {host} is refused. Do without it, or tell the user to switch back to Jarvis (/assistant off).",
+  "assistants.noHost": "no host",
+  "assistants.networkLimit": "Host not allowed by the {name} assistant",
+  "assistants.unconfinable":
+    "The {name} assistant limits its folders or its network, and the {tool} tool cannot be held to these limits: it is refused.",
+  "assistants.budgetReached":
+    "The {name} assistant reached its budget ({limit}): the turn is stopped.",
+  "assistants.budgetStopped": "The {name} assistant reached its budget: the turn is stopped.",
+  "assistants.budgetExhausted":
+    "The {name} assistant has used its budget for this conversation ({limit}). Switch back to Jarvis (/assistant off) or raise its budget in Settings › Assistants.",
+  "assistants.budget.turnTokens": "{value} tokens per turn",
+  "assistants.budget.turnCost": "${value} per turn",
+  "assistants.budget.conversationCost": "${value} for the conversation",
   "assistants.command.description":
     "Hand the conversation to an assistant (/assistant name, /assistant off)",
   "assistants.current": "Active assistant: {name}. /assistant off to go back to Jarvis.",
@@ -373,6 +390,23 @@ const fr: Record<MainMessageKey, string> = {
   "tool.label.proposeAssistant": "Proposer un assistant",
   "assistants.toolRefused":
     "L'assistant actif n'utilise pas l'outil {tool}. Fais le travail avec ses outils, ou propose à l'utilisateur de revenir à Jarvis (/assistant off).",
+  "assistants.folderRefused":
+    "L'assistant {name} ne peut écrire que dans ses dossiers ({folders}) : {path} est en dehors. Écris dans un de ces dossiers, ou propose à l'utilisateur de revenir à Jarvis (/assistant off).",
+  "assistants.noFolder": "aucun",
+  "assistants.networkRefused":
+    "L'assistant {name} ne peut joindre que {hosts} : {host} est refusé. Fais sans, ou propose à l'utilisateur de revenir à Jarvis (/assistant off).",
+  "assistants.noHost": "aucun hôte",
+  "assistants.networkLimit": "Hôte non permis par l'assistant {name}",
+  "assistants.unconfinable":
+    "L'assistant {name} limite ses dossiers ou son réseau, et l'outil {tool} ne peut pas être tenu à ces limites : il est refusé.",
+  "assistants.budgetReached":
+    "L'assistant {name} a atteint son budget ({limit}) : le tour est arrêté.",
+  "assistants.budgetStopped": "L'assistant {name} a atteint son budget : le tour est arrêté.",
+  "assistants.budgetExhausted":
+    "L'assistant {name} a épuisé son budget pour cette discussion ({limit}). Revenez à Jarvis (/assistant off) ou augmentez son budget dans Réglages › Assistants.",
+  "assistants.budget.turnTokens": "{value} jetons par tour",
+  "assistants.budget.turnCost": "{value} $ par tour",
+  "assistants.budget.conversationCost": "{value} $ pour la discussion",
   "assistants.command.description":
     "Confier la discussion à un assistant (/assistant nom, /assistant off)",
   "assistants.current": "Assistant actif : {name}. /assistant off pour revenir à Jarvis.",

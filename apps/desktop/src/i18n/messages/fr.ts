@@ -1361,6 +1361,24 @@ export const fr: Partial<Messages> = {
     "fournisseur/modèle ; vide : le modèle de la discussion. Ignoré si l'agence ne l'autorise pas.",
   "assistants.field.thinking": "Raisonnement",
   "assistants.field.thinkingDefault": "Celui de la discussion",
+  "assistants.editor.limits": "Limites",
+  "assistants.editor.limitsHelp":
+    "Elles ne font que restreindre ce que la discussion permet : jamais un dossier ni un hôte de plus. Vide : pas de limite.",
+  "assistants.field.folders": "Dossiers en écriture",
+  "assistants.field.foldersHelp":
+    "Relatifs au dossier de la discussion, ou absolus. Seuls comptent ceux que la discussion accorde déjà.",
+  "assistants.field.foldersPlaceholder": "Ajouter un dossier",
+  "assistants.field.network": "Hôtes joignables",
+  "assistants.field.networkHelp":
+    "exemple.fr, ou *.exemple.fr pour ses sous-domaines. La passerelle réseau décide toujours et vous avertit.",
+  "assistants.field.networkPlaceholder": "Ajouter un hôte",
+  "assistants.field.turnTokens": "Jetons par tour",
+  "assistants.field.turnTokensHelp": "Jarvis arrête le tour dès qu'il est atteint.",
+  "assistants.field.turnCost": "Coût par tour ($)",
+  "assistants.field.turnCostHelp": "Selon les tarifs connus du modèle.",
+  "assistants.field.conversationCost": "Coût par discussion ($)",
+  "assistants.field.conversationCostHelp":
+    "Compté depuis que l'assistant a pris la main ; atteint, il ne répond plus dans cette discussion.",
   "assistants.trial.request": "Demande {n}",
   "assistants.trial.expected": "Une bonne réponse…",
   "assistants.trial.expectedShort": "Attendu : {text}",

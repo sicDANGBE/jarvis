@@ -7,6 +7,7 @@
  * - sa liste d'outils restreint les outils proposés au modèle, et tout autre appel est refusé ;
  * - son modèle et son niveau de raisonnement sont choisis à l'activation, si l'agence les permet ;
  * - son nom reste affiché dans la discussion (statut « Assistant : … »).
+ * - ses dossiers, ses hôtes et son budget (issue #99) limitent ses outils et ses tours.
  * La fiche technique ne peut que restreindre : elle n'ajoute aucun outil ni aucun droit.
  */
 import type {
@@ -19,6 +20,18 @@ import type { AssistantDefinition } from "../../contracts/assistants";
 import type { MainMessageKey } from "../i18n/main-messages";
 import type { RecognitionMode } from "./managed-settings";
 import { ATELIER_ENTRY, atelierInstructions, atelierState, DRAFT_TOOL } from "./assistant-atelier";
+import {
+  addSpend,
+  budgetReached,
+  checkToolCall,
+  hostAllowed,
+  NO_SPEND,
+  restrictionOf,
+  spendOf,
+  spendSinceActivation,
+  type BudgetLimit,
+  type Spend,
+} from "./assistant-limits";
 import { AssistantError, assistantInstructions, findAssistant, frenchText } from "./assistants";
 import { MAX_SUBTASKS, MIN_SUBTASKS, parseTeamPlan, TEAM_TOOL, TeamError } from "./team";
 import type { TeamPlan, TeamState } from "./team";
@@ -62,6 +75,24 @@ export interface AssistantsExtensionDeps {
   readonly teamProgress?: (state: TeamState) => string;
   /** Résultat de l'équipe, lu par le modèle pour assembler la réponse. */
   readonly teamResult?: (state: TeamState) => string;
+  /** Dossiers ouverts en écriture pour la discussion, en plus de son dossier (#99). */
+  readonly grantedFolders?: () => readonly string[];
+  /** Hôte refusé par l'assistant actif : la passerelle le note et avertit l'utilisateur. */
+  readonly onNetworkRefused?: (host: string, assistant: AssistantDefinition) => void;
+  /** Restreint les navigations du navigateur intégré pendant un de ses outils, ou lève la limite. */
+  readonly limitBrowser?: (allows: ((url: string) => boolean) | undefined) => void;
+}
+
+/** Une entrée d'activation de cet assistant. */
+function activationOf(assistantId: string) {
+  return (entry: unknown) => {
+    const candidate = entry as { type?: unknown; customType?: unknown; data?: unknown };
+    return (
+      candidate.type === "custom" &&
+      candidate.customType === ASSISTANT_ENTRY &&
+      (candidate.data as AssistantEntryData | undefined)?.id === assistantId
+    );
+  };
 }
 
 /** Identifiant de l'assistant actif sur la branche courante, ou undefined. */
@@ -159,6 +190,22 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
           (assistant) => deps.recognition(assistant.id) !== "never" && !declined.has(assistant.id),
         );
 
+    // Budget (#99) : dépense du tour en cours et de la discussion avant ce tour.
+    let turnSpend: Spend = NO_SPEND;
+    let conversationBase: Spend = NO_SPEND;
+    let stopped = false;
+
+    const resetSpend = (ctx: ExtensionContext, assistant: AssistantDefinition | undefined) => {
+      turnSpend = NO_SPEND;
+      stopped = false;
+      conversationBase = assistant
+        ? spendSinceActivation(ctx.sessionManager.getBranch(), activationOf(assistant.id))
+        : NO_SPEND;
+    };
+
+    const budgetText = (limit: BudgetLimit, value: number) =>
+      deps.t(`assistants.budget.${limit}`, { value });
+
     // Entretien de l'atelier ouvert sur la branche courante (relu à chaque `refresh`).
     let atelierOpen = false;
 
@@ -215,6 +262,7 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
         version: assistant.version,
       });
       refresh(ctx);
+      resetSpend(ctx, assistant);
       const notes = [deps.t("assistants.activated", { name: deps.displayName(assistant) })];
       const modelNote = await applyModel(pi, ctx, assistant, deps);
       if (modelNote) notes.push(modelNote);
@@ -242,7 +290,28 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
     pi.on("input", async (event, ctx) => {
       const mention = parseAssistantMention(event.text);
       const assistant = mention && findAssistant(deps.assistants(), mention.name);
-      if (!mention || !assistant) return { action: "continue" };
+      if (!mention || !assistant) {
+        // Budget de la discussion épuisé : le message ne part pas.
+        const current = active(ctx);
+        const cap = current?.technical.budget?.conversationCost;
+        if (current && cap !== undefined) {
+          const spent = spendSinceActivation(
+            ctx.sessionManager.getBranch(),
+            activationOf(current.id),
+          );
+          if (spent.cost >= cap) {
+            ctx.ui.notify(
+              deps.t("assistants.budgetExhausted", {
+                name: deps.displayName(current),
+                limit: budgetText("conversationCost", cap),
+              }),
+              "warning",
+            );
+            return { action: "handled" };
+          }
+        }
+        return { action: "continue" };
+      }
       if (active(ctx)?.id !== assistant.id) await activate(ctx, assistant);
       if (!mention.rest) return { action: "handled" };
       return {
@@ -282,13 +351,96 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
       };
     });
 
+    pi.on("agent_start", (_event, ctx) => {
+      resetSpend(ctx, active(ctx));
+    });
+
+    // Chaque réponse du modèle compte ; le premier plafond atteint arrête le tour.
+    pi.on("message_end", (event, ctx) => {
+      const assistant = active(ctx);
+      const budget = assistant?.technical.budget;
+      if (!assistant || !budget || stopped) return;
+      const spend = spendOf(event.message);
+      if (spend.tokens === 0 && spend.cost === 0) return;
+      turnSpend = addSpend(turnSpend, spend);
+      const reached = budgetReached(budget, turnSpend, addSpend(conversationBase, turnSpend));
+      if (!reached) return;
+      stopped = true;
+      ctx.abort();
+      ctx.ui.notify(
+        deps.t("assistants.budgetReached", {
+          name: deps.displayName(assistant),
+          limit: budgetText(reached.limit, reached.value),
+        }),
+        "warning",
+      );
+    });
+
     pi.on("tool_call", (event, ctx) => {
-      const allowed = active(ctx)?.technical.tools;
-      if (!allowed || allowed.includes(event.toolName)) return undefined;
+      const assistant = active(ctx);
+      if (event.toolName.startsWith("browser_")) {
+        const network = assistant?.technical.network;
+        deps.limitBrowser?.(
+          assistant && network
+            ? (url) => {
+                const host = new URL(url).hostname;
+                if (hostAllowed(host, network)) return true;
+                deps.onNetworkRefused?.(host, assistant);
+                return false;
+              }
+            : undefined,
+        );
+      }
+      if (!assistant) return undefined;
+      const allowed = assistant.technical.tools;
+      if (allowed && !allowed.includes(event.toolName)) {
+        return { block: true, reason: deps.t("assistants.toolRefused", { tool: event.toolName }) };
+      }
+      if (stopped) {
+        return {
+          block: true,
+          reason: deps.t("assistants.budgetStopped", { name: deps.displayName(assistant) }),
+        };
+      }
+      const restriction = restrictionOf(assistant, {
+        cwd: ctx.cwd,
+        granted: deps.grantedFolders?.() ?? [],
+      });
+      const verdict = checkToolCall(event.toolName, event.input, restriction, { cwd: ctx.cwd });
+      if (!verdict) return undefined;
+      const name = deps.displayName(assistant);
+      if (verdict.kind === "folder") {
+        const folders = restriction?.folders ?? [];
+        return {
+          block: true,
+          reason: deps.t("assistants.folderRefused", {
+            name,
+            path: verdict.path,
+            folders: folders.length > 0 ? folders.join(", ") : deps.t("assistants.noFolder"),
+          }),
+        };
+      }
+      if (verdict.kind === "host") {
+        deps.onNetworkRefused?.(verdict.host, assistant);
+        return {
+          block: true,
+          reason: deps.t("assistants.networkRefused", {
+            name,
+            host: verdict.host,
+            hosts: (restriction?.network ?? []).join(", ") || deps.t("assistants.noHost"),
+          }),
+        };
+      }
       return {
         block: true,
-        reason: deps.t("assistants.toolRefused", { tool: event.toolName }),
+        reason: deps.t("assistants.unconfinable", { name, tool: event.toolName }),
       };
+    });
+
+    // La limite du navigateur ne vaut que pendant l'outil : l'utilisateur navigue librement.
+    pi.on("tool_result", (event) => {
+      if (event.toolName.startsWith("browser_")) deps.limitBrowser?.(undefined);
+      return undefined;
     });
 
     pi.registerTool({

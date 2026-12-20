@@ -1307,6 +1307,24 @@ export const en = {
     "provider/model; empty: the conversation's model. Ignored if the agency does not allow it.",
   "assistants.field.thinking": "Reasoning",
   "assistants.field.thinkingDefault": "The conversation's",
+  "assistants.editor.limits": "Limits",
+  "assistants.editor.limitsHelp":
+    "They only narrow what the conversation allows: never a folder or a host more. Empty: no limit.",
+  "assistants.field.folders": "Writable folders",
+  "assistants.field.foldersHelp":
+    "Relative to the conversation's folder, or absolute. Only folders the conversation already grants count.",
+  "assistants.field.foldersPlaceholder": "Add a folder",
+  "assistants.field.network": "Reachable hosts",
+  "assistants.field.networkHelp":
+    "example.com, or *.example.com for its subdomains. The network gateway still decides and warns you.",
+  "assistants.field.networkPlaceholder": "Add a host",
+  "assistants.field.turnTokens": "Tokens per turn",
+  "assistants.field.turnTokensHelp": "Jarvis stops the turn once it is reached.",
+  "assistants.field.turnCost": "Cost per turn ($)",
+  "assistants.field.turnCostHelp": "As estimated by the model's prices.",
+  "assistants.field.conversationCost": "Cost per conversation ($)",
+  "assistants.field.conversationCostHelp":
+    "Counted since the assistant took over; once reached, it no longer answers in this conversation.",
   "assistants.trial.request": "Request {n}",
   "assistants.trial.expected": "A good answer…",
   "assistants.trial.expectedShort": "Expected: {text}",

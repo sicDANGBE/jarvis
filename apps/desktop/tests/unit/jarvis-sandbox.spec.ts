@@ -48,6 +48,22 @@ test("policy: system read-only, the discussion's folder writable, network throug
   expect(offline.env.HTTPS_PROXY).toBeUndefined();
 });
 
+test("an assistant's folders replace the writable ones, which stay readable (#99)", () => {
+  const configured = { ...config, writePaths: ["/srv/partage"] };
+  const policy = sandboxPolicy({
+    config: configured,
+    folders: ["/home/alice/projet/rapports"],
+    proxyPort: undefined,
+    readOnlyFolders: ["/home/alice/projet", "/srv/partage"],
+    temp: "/tmp",
+  });
+  expect(policy.read).toEqual(expect.arrayContaining(["/home/alice/projet", "/srv/partage"]));
+  expect(policy.write).toContain("/home/alice/projet/rapports");
+  expect(policy.write).toContain("/tmp");
+  expect(policy.write).not.toContain("/srv/partage");
+  expect(policy.write).not.toContain("/home/alice/projet");
+});
+
 test("the wrapped command keeps the original intact, quotes included", () => {
   const policy = sandboxPolicy({ config, folders: ["/w"], proxyPort: undefined });
   expect(shellQuote("it's")).toBe(`'it'\\''s'`);
