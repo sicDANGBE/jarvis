@@ -8,8 +8,13 @@ règle d'ownership, c'est elle qui fait foi.
 
 ## Vue d'ensemble
 
-Jarvis est une application Electron en trois bundles séparés, construits par electron-vite
-([`apps/desktop/electron.vite.config.mjs`](../apps/desktop/electron.vite.config.mjs)) :
+Jarvis est une application Electron (version 45, épinglée dans `apps/desktop/package.json` et
+`apps/desktop/electron-builder.yml`) en trois bundles séparés, construits par electron-vite
+([`apps/desktop/electron.vite.config.mjs`](../apps/desktop/electron.vite.config.mjs)). Depuis
+Electron 42 le binaire n'est plus téléchargé à l'installation du paquet : le `postinstall` de la
+racine lance `install-electron` après `pnpm install`. Depuis Electron 44 le presse-papiers du
+process main est asynchrone et n'écrit plus d'image ; une image collée dans le compositeur arrive
+par l'événement `paste` natif de Chromium.
 
 | Bundle       | Point d'entrée                                               | Rôle                                                                             |
 | ------------ | ------------------------------------------------------------ | -------------------------------------------------------------------------------- |

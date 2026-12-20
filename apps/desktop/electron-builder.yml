@@ -2,7 +2,7 @@ appId: fr.sicdangbe.jarvis
 productName: Jarvis
 copyright: Copyright 2026 sicDANGBE et contributeurs (MIT)
 afterPack: scripts/after-pack-linux-launcher.cjs
-electronVersion: 37.10.3
+electronVersion: 45.8.2
 
 directories:
   output: release

@@ -631,7 +631,6 @@ export default function App() {
     handleSteerQueuedMessage,
     handleComposerPaste,
     handleComposerDrop,
-    handlePastedClipboardImage,
     handleComposerKeyDown,
   } = useSessionComposer({
     api,
@@ -647,9 +646,6 @@ export default function App() {
     openTreeModal,
     handleMentionKeyDown: mentionMenu.handleMentionKeyDown,
     handleSlashKeyDown: slashMenu.handleSlashKeyDown,
-    newThreadComposerRef: newThread.composerRef,
-    appendNewThreadAttachment: newThread.appendAttachment,
-    onNewThreadComposerError: newThread.setComposerError,
     annotations: transcriptAnnotations,
   });
 
@@ -783,14 +779,10 @@ export default function App() {
       newThread.setPendingWorkspaceId(workspaceId);
       newThread.resetSurface();
     });
-    const removeClipboardImageListener = window.piApp?.onClipboardImagePasted?.(
-      handlePastedClipboardImage,
-    );
     return () => {
       removeWorkspacePickedListener?.();
-      removeClipboardImageListener?.();
     };
-  }, [handlePastedClipboardImage, newThread]);
+  }, [newThread]);
 
   useEffect(() => {
     // The composer is keyed by session: focus only after its new node commits.

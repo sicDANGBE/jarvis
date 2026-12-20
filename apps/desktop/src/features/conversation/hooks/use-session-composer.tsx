@@ -13,12 +13,10 @@ import {
   type DesktopAppState,
   type SessionRecord,
 } from "../../../../contracts/desktop-state";
-import type { ClipboardImageRead } from "../../../../contracts/composer-attachments";
 import { updateSnapshot } from "../../../app/desktop-app-state";
 import {
   extractFilesFromDataTransfer,
   extractImageFilesFromClipboardData,
-  handleClipboardImageShortcut,
   readComposerAttachmentsFromFiles,
 } from "../composer-attachments";
 import { parseTreeComposerCommand } from "../composer-commands";
@@ -41,9 +39,6 @@ interface UseSessionComposerParams {
   readonly openTreeModal: () => void;
   readonly handleMentionKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => boolean;
   readonly handleSlashKeyDown: (event: KeyboardEvent<HTMLTextAreaElement>) => boolean;
-  readonly newThreadComposerRef: MutableRefObject<HTMLTextAreaElement | null>;
-  readonly appendNewThreadAttachment: (attachment: ComposerImageAttachment) => void;
-  readonly onNewThreadComposerError: (message: string) => void;
   readonly annotations: TranscriptAnnotations;
 }
 
@@ -64,9 +59,6 @@ export function useSessionComposer(params: UseSessionComposerParams) {
     openTreeModal,
     handleMentionKeyDown,
     handleSlashKeyDown,
-    newThreadComposerRef,
-    appendNewThreadAttachment,
-    onNewThreadComposerError,
     annotations,
   } = params;
 
@@ -308,57 +300,7 @@ export function useSessionComposer(params: UseSessionComposerParams) {
     setSnapshot((current) => (current ? { ...current, lastError: message } : current));
   }
 
-  function handlePastedClipboardImage(clipboardImage: ClipboardImageRead) {
-    if (!clipboardImage.ok) {
-      if (!clipboardImage.message) {
-        return;
-      }
-      if (document.activeElement === newThreadComposerRef.current) {
-        onNewThreadComposerError(clipboardImage.message);
-        return;
-      }
-      setComposerLimitError(clipboardImage.message);
-      return;
-    }
-    const activeElement = document.activeElement;
-    if (activeElement === composerRef.current) {
-      if (!api) {
-        return;
-      }
-      void updateSnapshot(setSnapshot, () =>
-        api.addComposerAttachments([clipboardImage.attachment]),
-      ).catch((error: unknown) => {
-        console.error("[renderer] addComposerAttachments failed", error);
-      });
-      return;
-    }
-
-    if (activeElement === newThreadComposerRef.current) {
-      appendNewThreadAttachment(clipboardImage.attachment);
-    }
-  }
-
   const handleComposerKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (
-      handleClipboardImageShortcut(
-        event,
-        api?.readClipboardImage,
-        (clipboardImage) => {
-          if (!api) {
-            return;
-          }
-          void updateSnapshot(setSnapshot, () =>
-            api.addComposerAttachments([clipboardImage]),
-          ).catch((error: unknown) => {
-            console.error("[renderer] addComposerAttachments failed", error);
-          });
-        },
-        setComposerLimitError,
-      )
-    ) {
-      return;
-    }
-
     if (handleMentionKeyDown(event)) {
       return;
     }
@@ -404,7 +346,6 @@ export function useSessionComposer(params: UseSessionComposerParams) {
     handleSteerQueuedMessage,
     handleComposerPaste,
     handleComposerDrop,
-    handlePastedClipboardImage,
     handleComposerKeyDown,
   };
 }

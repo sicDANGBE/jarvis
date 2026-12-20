@@ -220,7 +220,6 @@ import {
   assertComposerImageFileSizes,
   assertComposerImagePixels,
   SUPPORTED_COMPOSER_IMAGE_TYPES,
-  type ClipboardImageRead,
 } from "../contracts/composer-attachments";
 import type {
   ComposerAttachment,
@@ -580,8 +579,8 @@ function showMcpSignInUrl(url: string, reason: string): void {
     cancelId: 1,
   };
   (window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options))
-    .then(({ response }) => {
-      if (response === 0) clipboard.writeText(url);
+    .then(async ({ response }) => {
+      if (response === 0) await clipboard.writeText(url);
     })
     .catch((error: unknown) => {
       console.error("Failed to show the MCP sign-in link", error);
@@ -594,47 +593,6 @@ async function openExternalLink(url: string): Promise<void> {
     throw new Error(`Refusing to open unsupported URL: ${url}`);
   }
   await shell.openExternal(parsed.toString());
-}
-
-function readClipboardImageAttachment(): ClipboardImageRead {
-  const image = clipboard.readImage();
-  if (image.isEmpty()) {
-    return { ok: false };
-  }
-
-  const size = image.getSize();
-  try {
-    assertComposerImagePixels(size.width, size.height);
-  } catch (error) {
-    return {
-      ok: false,
-      message: error instanceof Error ? error.message : String(error),
-    };
-  }
-
-  const png = image.toPNG();
-  if (png.length === 0) {
-    return { ok: false };
-  }
-  try {
-    assertComposerImageBytes(png.length);
-  } catch (error) {
-    return {
-      ok: false,
-      message: error instanceof Error ? error.message : String(error),
-    };
-  }
-
-  return {
-    ok: true,
-    attachment: {
-      id: randomUUID(),
-      kind: "image",
-      name: "pasted-image.png",
-      mimeType: "image/png",
-      data: png.toString("base64"),
-    },
-  };
 }
 
 function dispatchCloseFocusedSurface(window: BrowserWindow, event: Electron.Event): void {
@@ -846,15 +804,6 @@ function createWindow(): BrowserWindow {
         console.error("[main] pickWorkspaceViaDialog failed", error);
       });
       return;
-    }
-
-    if (platformModifier && !input.shift && lowerKey === "v") {
-      const clipboardImage = readClipboardImageAttachment();
-      if (clipboardImage.ok || clipboardImage.message) {
-        event.preventDefault();
-        window.webContents.send(desktopIpc.clipboardImagePasted, clipboardImage);
-        return;
-      }
     }
 
     if (command) {
@@ -3174,7 +3123,6 @@ app
           }
           return readComposerAttachmentsFromPaths(result.filePaths, existing);
         },
-        readClipboardImage: readClipboardImageAttachment,
         validateComposerAttachments: (attachments) =>
           attachments.flatMap(validateComposerAttachmentPayload),
         listWorkspaceFiles,

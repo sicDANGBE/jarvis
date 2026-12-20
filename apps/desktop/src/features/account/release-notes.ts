@@ -41,6 +41,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         "Un démarrage sur cinquante environ pouvait s'arrêter aussitôt : corrigé.",
         "Utilisation par jour, modèle et projet, avec une alerte au seuil de votre choix.",
         "Le moteur de l'agent (Pi) passe en version 1.10 : catalogue de modèles à jour, et Jarvis retire les en-têtes par lesquels Pi se signale à certains fournisseurs.",
+        "Jarvis passe à Electron 45 (Chromium et Node.js à jour, correctifs de sécurité suivis) ; coller une image dans la zone de saisie passe par le collage natif.",
       ],
       en: [
         "Jarvis runs on its own, without a server or the Internet: you administer its settings.",
@@ -68,6 +69,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         "About one start in fifty could stop at once: fixed.",
         "Usage per day, model and project, with an alert at the threshold you choose.",
         "The agent engine (Pi) moves to version 1.10: an up-to-date model catalogue, and Jarvis removes the headers by which Pi announces itself to some providers.",
+        "Jarvis moves to Electron 45 (current Chromium and Node.js, security fixes tracked); pasting an image into the composer uses the native paste.",
       ],
     },
   },

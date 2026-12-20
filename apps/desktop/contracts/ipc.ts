@@ -42,7 +42,6 @@ import type {
   SessionTreeSnapshot,
 } from "@jarvis/session-driver/types";
 import type { SessionContextDetails } from "@jarvis/session-driver";
-import type { ClipboardImageRead } from "./composer-attachments";
 import type { DesktopEditorList } from "./editors";
 import type { SessionRef } from "@jarvis/session-driver/types";
 import type { SessionTurnStats } from "@jarvis/session-driver";
@@ -297,7 +296,6 @@ export const desktopIpc = {
   extensionUiChanged: "jarvis:extension-ui-changed",
   appCommand: "jarvis:app-command",
   workspacePicked: "jarvis:workspace-picked",
-  clipboardImagePasted: "jarvis:clipboard-image-pasted",
   addWorkspacePath: "jarvis:add-workspace-path",
   listSshHosts: "jarvis:list-ssh-hosts",
   browseSshDirectory: "jarvis:browse-ssh-directory",
@@ -394,7 +392,6 @@ export const desktopIpc = {
   appUpdateChanged: "jarvis:app-update-changed",
   notebookChanged: "jarvis:notebook-changed",
   pickComposerAttachments: "jarvis:pick-composer-attachments",
-  readClipboardImage: "jarvis:read-clipboard-image",
   addComposerAttachments: "jarvis:add-composer-attachments",
   removeComposerAttachment: "jarvis:remove-composer-attachment",
   editQueuedComposerMessage: "jarvis:edit-queued-composer-message",
@@ -1032,7 +1029,6 @@ export interface PiDesktopApi {
   onExtensionUiChanged(listener: PiDesktopExtensionUiListener): () => void;
   onCommand(listener: (command: PiDesktopCommand) => void): () => void;
   onWorkspacePicked(listener: (workspaceId: string) => void): () => void;
-  onClipboardImagePasted(listener: (result: ClipboardImageRead) => void): () => void;
   getPathForFile(file: File): string;
   addWorkspacePath(path: string): Promise<DesktopAppState>;
   listSshHosts(): Promise<string[]>;
@@ -1196,7 +1192,6 @@ export interface PiDesktopApi {
     callback: (status: DesktopNotificationPermissionStatus) => void,
   ): () => void;
   pickComposerAttachments(): Promise<DesktopAppState>;
-  readClipboardImage(): ClipboardImageRead;
   addComposerAttachments(attachments: readonly ComposerAttachment[]): Promise<DesktopAppState>;
   removeComposerAttachment(attachmentId: string): Promise<DesktopAppState>;
   editQueuedComposerMessage(messageId: string, currentDraft?: string): Promise<DesktopAppState>;

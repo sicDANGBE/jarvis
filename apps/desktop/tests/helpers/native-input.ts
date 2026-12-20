@@ -20,15 +20,32 @@ export async function pasteTinyPngViaClipboard(
   const composer = window.getByTestId(composerTestId);
   await composer.click();
   await expect(composer).toBeFocused();
-  await harness.electronApp.evaluate(({ clipboard, nativeImage }, pngBase64) => {
-    const image = nativeImage.createFromDataURL(`data:image/png;base64,${pngBase64}`);
-    if (image.isEmpty()) {
-      throw new Error("The desktop-owned clipboard PNG fixture could not be decoded");
-    }
-    clipboard.writeImage(image);
-  }, TINY_PNG_BASE64);
+  await writeTinyPngToClipboard(harness);
   await composer.press(desktopShortcut("V"));
   await expect(window.locator(".composer-attachment")).toBeVisible();
+}
+
+/**
+ * Puts a PNG on the system clipboard. Electron 45 has no main-process writeImage, and its
+ * clipboard.write drops images under X11, so Chromium's own "copy image" command places it.
+ */
+export async function writeTinyPngToClipboard(harness: DesktopHarness): Promise<void> {
+  await harness.electronApp.evaluate(async ({ BrowserWindow, clipboard }, pngBase64) => {
+    const window = new BrowserWindow({ show: false, width: 64, height: 64 });
+    try {
+      await window.loadURL(
+        `data:text/html,<body style="margin:0"><img src="data:image/png;base64,${pngBase64}" style="display:block;width:32px;height:32px"></body>`,
+      );
+      window.webContents.copyImageAt(8, 8);
+      for (let attempt = 0; attempt < 20; attempt += 1) {
+        if (await clipboard.has("image/png")) return;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      throw new Error("The clipboard PNG fixture never reached the clipboard");
+    } finally {
+      window.destroy();
+    }
+  }, TINY_PNG_BASE64);
 }
 
 export async function pasteTinyPngFromClipboardFiles(

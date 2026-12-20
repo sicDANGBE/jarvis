@@ -1,4 +1,4 @@
-import type { ComposerAttachment, ComposerImageAttachment } from "./desktop-state";
+import type { ComposerAttachment } from "./desktop-state";
 
 export const SUPPORTED_COMPOSER_IMAGE_TYPES = [
   { extension: "png", mimeType: "image/png" },
@@ -29,10 +29,6 @@ export class ComposerAttachmentLimitError extends Error {
 export type ComposerAttachmentAcceptResult =
   | { readonly ok: true; readonly attachments: readonly ComposerAttachment[] }
   | { readonly ok: false; readonly error: ComposerAttachmentLimitError };
-
-export type ClipboardImageRead =
-  | { readonly ok: true; readonly attachment: ComposerImageAttachment }
-  | { readonly ok: false; readonly message?: string };
 
 export function decodedImageByteLength(base64: string): number {
   const trimmed = base64.trim();

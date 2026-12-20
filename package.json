@@ -10,6 +10,7 @@
   "scripts": {
     "dev": "pnpm --filter @jarvis/desktop dev",
     "build": "pnpm --filter @jarvis/desktop run build",
+    "postinstall": "install-electron",
     "typecheck": "pnpm check:workspaces && pnpm build:shared && pnpm -r --if-present typecheck && pnpm typecheck:extension-examples",
     "package:win": "pnpm --filter @jarvis/desktop run package:win",
     "package:win:dir": "pnpm --filter @jarvis/desktop run package:win:dir",

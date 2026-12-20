@@ -83,7 +83,6 @@ import {
   type TerminalSize,
 } from "../contracts/ipc";
 import type { ExtensionActionEffect, ExtensionActionRequest } from "../contracts/extension-actions";
-import type { ClipboardImageRead } from "../contracts/composer-attachments";
 import type { DesktopEditorList } from "../contracts/editors";
 import type { SaveTaskWorkbenchTemplateInput, TaskWorkbenchTemplate } from "../contracts/workbench";
 import type {
@@ -540,15 +539,6 @@ contextBridge.exposeInMainWorld("piApp", {
       ipcRenderer.removeListener(desktopIpc.workspacePicked, handle);
     };
   },
-  onClipboardImagePasted: (listener: (result: ClipboardImageRead) => void) => {
-    const handle = (_event: Electron.IpcRendererEvent, result: ClipboardImageRead) => {
-      listener(result);
-    };
-    ipcRenderer.on(desktopIpc.clipboardImagePasted, handle);
-    return () => {
-      ipcRenderer.removeListener(desktopIpc.clipboardImagePasted, handle);
-    };
-  },
   getPathForFile: (file: File) => webUtils.getPathForFile(file),
   addWorkspacePath: (workspacePath: string) =>
     ipcRenderer.invoke(desktopIpc.addWorkspacePath, workspacePath) as Promise<DesktopAppState>,
@@ -906,8 +896,6 @@ contextBridge.exposeInMainWorld("piApp", {
   },
   pickComposerAttachments: () =>
     ipcRenderer.invoke(desktopIpc.pickComposerAttachments) as Promise<DesktopAppState>,
-  readClipboardImage: () =>
-    ipcRenderer.sendSync(desktopIpc.readClipboardImage) as ClipboardImageRead,
   addComposerAttachments: (attachments: readonly ComposerAttachment[]) =>
     ipcRenderer.invoke(desktopIpc.addComposerAttachments, attachments) as Promise<DesktopAppState>,
   removeComposerAttachment: (attachmentId: string) =>

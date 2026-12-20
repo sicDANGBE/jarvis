@@ -1,6 +1,5 @@
 /// <reference lib="dom" />
 
-import { type KeyboardEvent } from "react";
 import {
   assertComposerAttachmentsAccepted,
   assertComposerImageBytes,
@@ -8,40 +7,12 @@ import {
   assertComposerImagePixels,
   decodedImageByteLength,
   SUPPORTED_COMPOSER_IMAGE_TYPES,
-  type ClipboardImageRead,
 } from "../../../contracts/composer-attachments";
 import type {
   ComposerAttachment,
   ComposerFileAttachment,
   ComposerImageAttachment,
 } from "../../../contracts/desktop-state";
-
-export function handleClipboardImageShortcut(
-  event: KeyboardEvent<HTMLTextAreaElement>,
-  readClipboardImage: (() => ClipboardImageRead) | undefined,
-  onImage: (attachment: ComposerImageAttachment) => void,
-  onError?: (message: string) => void,
-): boolean {
-  if (!(event.metaKey || event.ctrlKey) || event.shiftKey || event.key.toLowerCase() !== "v") {
-    return false;
-  }
-
-  const clipboardImage = readClipboardImage?.();
-  if (!clipboardImage) {
-    return false;
-  }
-  if (clipboardImage.ok) {
-    event.preventDefault();
-    onImage(clipboardImage.attachment);
-    return true;
-  }
-  if (clipboardImage.message) {
-    event.preventDefault();
-    onError?.(clipboardImage.message);
-    return true;
-  }
-  return false;
-}
 
 type ComposerImageMimeType = (typeof SUPPORTED_COMPOSER_IMAGE_TYPES)[number]["mimeType"];
 type FileWithPath = File & { readonly path?: string };
@@ -119,8 +90,10 @@ export function extractImageFilesFromClipboardData(
     .map((item) => item.getAsFile())
     .filter((file): file is File => Boolean(file))
     .filter(isImageFile);
-  const clipboardFiles = Array.from(clipboardData.files ?? []).filter(isImageFile);
-  return dedupeFiles([...itemFiles, ...clipboardFiles]);
+  // items and files list the same clipboard content; Chromium stamps each copy with its own
+  // lastModified, so merging them would paste every image twice.
+  if (itemFiles.length > 0) return dedupeFiles(itemFiles);
+  return dedupeFiles(Array.from(clipboardData.files ?? []).filter(isImageFile));
 }
 
 export function extractFilesFromDataTransfer(
