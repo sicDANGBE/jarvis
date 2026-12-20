@@ -1370,7 +1370,10 @@ const appUpdates = new AppUpdateService({
   log: (message) => console.warn(`[update] ${message}`),
 });
 appUpdates.onChange((state) => {
-  for (const window of windowOwner.allWindows()) {
+  // The first check can finish before any window exists; windows read the state when they load.
+  const owner = windowOwner as WindowOwner | undefined;
+  if (!owner) return;
+  for (const window of owner.allWindows()) {
     if (canPublishToWindow(window)) window.webContents.send(desktopIpc.appUpdateChanged, state);
   }
 });

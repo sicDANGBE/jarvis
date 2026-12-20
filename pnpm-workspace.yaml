@@ -11,6 +11,10 @@ onlyBuiltDependencies:
   - protobufjs
   - sharp
 
+# @electron/rebuild pins an older node-abi that does not know Electron 45's ABI.
+overrides:
+  node-abi: ^4.45.0
+
 # Backport https://github.com/electron-userland/electron-builder/pull/10172.
 # Also repair NSIS per-user path handling (upstream issue #7921 System.dll crash).
 # 26.16.1 regresses hoisted runtime dependency packaging; keep 26.8.1 until
