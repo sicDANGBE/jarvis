@@ -10,7 +10,7 @@ import type {
   DesktopToolStatus,
   SandboxStatus,
 } from "../../contracts/app-config";
-import type { AboutInfo, UsageReport } from "../../contracts/account";
+import type { AboutInfo, AppUpdateState, UsageReport } from "../../contracts/account";
 import type { AuditEvent, AuditQuery, AuditState } from "../../contracts/audit";
 import type { ApprovalModeState } from "../../contracts/approvals";
 import type {
@@ -329,6 +329,11 @@ export interface DesktopIpcCapabilities {
   };
   readonly usageReport: () => Promise<UsageReport>;
   readonly aboutInfo: () => AboutInfo;
+  readonly appUpdate: {
+    state(): AppUpdateState;
+    check(): Promise<AppUpdateState>;
+    install(): Promise<AppUpdateState>;
+  };
   readonly takeReleaseNotice: () => Promise<boolean>;
   readonly assistants: (sessionId: string | undefined) => AssistantCatalog;
   /** Atelier d'assistants (A3, issue #94): the main process validates every definition. */
@@ -630,6 +635,18 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.getAboutInfo, (event) => {
     windows.windowForSender(event.sender);
     return capabilities.aboutInfo();
+  });
+  ipcMain.handle(desktopIpc.getAppUpdateState, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.appUpdate.state();
+  });
+  ipcMain.handle(desktopIpc.checkAppUpdate, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.appUpdate.check();
+  });
+  ipcMain.handle(desktopIpc.installAppUpdate, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.appUpdate.install();
   });
   ipcMain.handle(desktopIpc.getAssistants, (event, rawSessionId: unknown) => {
     windows.windowForSender(event.sender);

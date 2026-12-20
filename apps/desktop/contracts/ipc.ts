@@ -22,7 +22,7 @@ import type { AuthState } from "./auth";
 import type { SideConversationView } from "./side-conversation";
 import type { RunCommandResult } from "./run-command";
 import type { AppFeatures, DesktopToolStatus, SandboxStatus } from "./app-config";
-import type { AboutInfo, UsageReport } from "./account";
+import type { AboutInfo, AppUpdateState, UsageReport } from "./account";
 import type { AuditEvent, AuditQuery, AuditState } from "./audit";
 import type { ApprovalMode, ApprovalModeState } from "./approvals";
 import type { ManagedSettingView } from "./managed-settings";
@@ -243,6 +243,9 @@ export const desktopIpc = {
   getProviderBudgets: "jarvis:get-provider-budgets",
   getUsageReport: "jarvis:get-usage-report",
   getAboutInfo: "jarvis:get-about-info",
+  getAppUpdateState: "jarvis:get-app-update-state",
+  checkAppUpdate: "jarvis:check-app-update",
+  installAppUpdate: "jarvis:install-app-update",
   takeReleaseNotice: "jarvis:take-release-notice",
   getAuditState: "jarvis:get-audit-state",
   getAssistants: "jarvis:get-assistants",
@@ -388,6 +391,7 @@ export const desktopIpc = {
   openSystemNotificationSettings: "jarvis:open-system-notification-settings",
   notificationPermissionStatusChanged: "jarvis:notification-permission-status-changed",
   missionsChanged: "jarvis:missions-changed",
+  appUpdateChanged: "jarvis:app-update-changed",
   notebookChanged: "jarvis:notebook-changed",
   pickComposerAttachments: "jarvis:pick-composer-attachments",
   readClipboardImage: "jarvis:read-clipboard-image",
@@ -923,6 +927,11 @@ export interface PiDesktopApi {
   /** The user's consumption from this computer's sessions (issue #49). */
   getUsageReport(): Promise<UsageReport>;
   getAboutInfo(): Promise<AboutInfo>;
+  /** In-app update (issue #35): where it stands, check now, install and restart. */
+  getAppUpdateState(): Promise<AppUpdateState>;
+  checkAppUpdate(): Promise<AppUpdateState>;
+  installAppUpdate(): Promise<AppUpdateState>;
+  onAppUpdateChanged(callback: (state: AppUpdateState) => void): () => void;
   /** True once after an update, to show « Nouveautés » (issue #49). */
   takeReleaseNotice(): Promise<boolean>;
   /** Journal d'audit (issue #31) : état, consultation, export d'une période. */

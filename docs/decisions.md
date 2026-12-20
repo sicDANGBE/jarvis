@@ -243,8 +243,15 @@ Si la mise à jour automatique de l'AppImage l'exige, l'**AppImage est signée**
 distant**, pour les mises à jour de l'application **et** pour celles de la configuration. Il
 servira surtout aux correctifs de bugs et de vulnérabilités.
 
-**À préciser.** Le moment d'installation d'une version `forced` (au prochain démarrage, ou
-immédiatement avec redémarrage), et la clé ou le certificat de signature.
+**Précisions (2026-12-20, issue #35).** Jarvis cherche ses mises à jour **sur Internet (GitHub)
+quand la passerelle réseau l'autorise, sinon sur le serveur de mise à jour de l'agence** s'il est
+configuré. L'authenticité repose sur un **manifeste signé en Ed25519** (`jarvis-update.json`, clé
+privée en secret de la CI, clé publique embarquée), qui porte l'empreinte de l'AppImage : l'AppImage
+elle-même n'a pas besoin d'être signée. Une version `forced` se télécharge sans question et
+s'installe au **prochain moment calme** (aucune réponse en cours), après un avertissement d'une
+minute. Le serveur de l'agence peut imposer une version signée par une liste non signée.
+
+**À préciser.** Signature des cibles macOS et Windows (#36).
 
 ## D8 — Exécution des tâches planifiées hors application
 

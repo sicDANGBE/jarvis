@@ -8,6 +8,11 @@ on:
     tags:
       - "v[0-9]*"
   workflow_dispatch:
+    inputs:
+      forced:
+        description: "Mise à jour obligatoire (correctif de bug ou de faille) : installée sans demander"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -23,6 +28,8 @@ jobs:
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 20 # notes de version du manifeste
 
       - uses: pnpm/action-setup@v6
 
@@ -102,6 +109,20 @@ jobs:
             --publish never \
             "-c.extraMetadata.version=${{ steps.version.outputs.value }}"
 
+      # Manifeste signé (issue #35) : seule une version qu'il décrit est proposée par l'application.
+      - name: Sign the update manifest
+        env:
+          JARVIS_UPDATE_SIGNING_KEY: ${{ secrets.JARVIS_UPDATE_SIGNING_KEY }}
+          VERSION: ${{ steps.version.outputs.value }}
+          FORCED: ${{ inputs.forced && 'true' || 'false' }}
+        run: |
+          shopt -s nullglob
+          files=(apps/desktop/release/*.AppImage)
+          git log -n 15 --no-merges --format='- %s' > "$RUNNER_TEMP/notes.txt"
+          args=(--version "$VERSION" --appimage "${files[0]}" --out apps/desktop/release/jarvis-update.json --notes-file "$RUNNER_TEMP/notes.txt")
+          if [[ "$FORCED" == "true" ]]; then args+=(--forced); fi
+          node apps/desktop/scripts/sign-update-manifest.mjs "${args[@]}"
+
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -112,13 +133,14 @@ jobs:
           files=(apps/desktop/release/*.AppImage)
           if (( ${#files[@]} == 0 )); then echo "Aucune AppImage produite" >&2; exit 1; fi
           (cd apps/desktop/release && sha256sum -- *.AppImage > SHA256SUMS.txt)
+          manifest=(apps/desktop/release/jarvis-update.jso[n]) # vide sans clé de signature
           if [[ "$TAG" == "nightly" ]]; then
             gh release delete nightly --yes --cleanup-tag || true
             gh release create nightly --prerelease --target "$GITHUB_SHA" \
               --title "Nightly $VERSION" \
               --notes "Build automatique de $GITHUB_SHA. Non signé." \
-              "${files[@]}" apps/desktop/release/SHA256SUMS.txt
+              "${files[@]}" apps/desktop/release/SHA256SUMS.txt "${manifest[@]}"
           else
             gh release create "$TAG" --title "$TAG" --generate-notes \
-              "${files[@]}" apps/desktop/release/SHA256SUMS.txt
+              "${files[@]}" apps/desktop/release/SHA256SUMS.txt "${manifest[@]}"
           fi

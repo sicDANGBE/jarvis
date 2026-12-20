@@ -33,3 +33,34 @@ export interface AboutInfo {
   readonly pi: string;
   readonly license: string;
 }
+
+/** Where the in-app update stands (issue #35). */
+export type AppUpdateStatus =
+  | "idle"
+  | "checking"
+  | "up-to-date"
+  | "available"
+  | "downloading"
+  | "ready"
+  | "installing"
+  | "no-source"
+  | "error";
+
+export interface AppUpdateState {
+  readonly status: AppUpdateStatus;
+  readonly currentVersion: string;
+  readonly channel: "stable" | "nightly";
+  /** The version offered, being downloaded or ready to install. */
+  readonly version?: string;
+  readonly notes?: string;
+  /** The publisher or the agency requires it: it installs at the next quiet moment. */
+  readonly forced?: boolean;
+  /** Download progress, 0 to 1. */
+  readonly progress?: number;
+  /** Where the update comes from: GitHub over the Internet, or the agency's update server. */
+  readonly source?: "github" | "server";
+  readonly error?: string;
+  readonly checkedAt?: string;
+  /** Jarvis can replace itself (installed with install.sh, or run as an AppImage). */
+  readonly canInstall: boolean;
+}

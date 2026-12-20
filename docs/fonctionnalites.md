@@ -365,20 +365,40 @@ seul.
 - **À vérifier à la main** avant une version : Orca (Linux), NVDA (Windows) et VoiceOver (macOS)
   — envoyer un message, entendre la réponse, accepter une demande d'accord.
 
-## Mises à jour
+## Mises à jour (issue #35)
 
-Code : [`platform/update-checker.ts`](../apps/desktop/electron/platform/update-checker.ts),
-[`platform/release-source.ts`](../apps/desktop/electron/platform/release-source.ts).
+Code : [`platform/app-update.ts`](../apps/desktop/electron/platform/app-update.ts),
+[`platform/app-update-service.ts`](../apps/desktop/electron/platform/app-update-service.ts) ;
+Windows : [`platform/windows-fork-update.ts`](../apps/desktop/electron/platform/windows-fork-update.ts).
 
-| Fonctionnalité                                                                                                                                                            | État                                   |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- |
-| Vérification de la dernière release **stable** de `sicDANGBE/jarvis` (15 s après le lancement, puis toutes les 4 h), **seulement si la politique réseau autorise GitHub** | ✅                                     |
-| Sous Linux : notification puis ouverture de la page de la release (pas de mise à jour automatique de l'AppImage)                                                          | ✅                                     |
-| Sous Windows : téléchargement vérifié (manifeste et SHA-256) et installation au redémarrage                                                                               | ✅ (non construit par la CI de Jarvis) |
+Jarvis propose lui-même ses mises à jour, pour le **canal installé** (`stable` ou `nightly`, d'après
+la version ; `updates.channel` de la configuration peut le changer) :
 
-L'API `/releases/latest` ignore les pré-releases : une installation `nightly` n'est jamais avertie
-d'une nouvelle `nightly`, et tant qu'aucune release stable `vX.Y.Z` n'existe, la vérification
-manuelle répond « No stable Jarvis release has been published yet ».
+1. **Source.** Sur Internet (releases GitHub de `sicDANGBE/jarvis`) quand la passerelle réseau
+   autorise GitHub ; sinon, ou si GitHub ne répond pas, sur le **serveur de mise à jour de
+   l'agence** (`updates.server`). Sans l'une ni l'autre, aucun appel : « Aucune source de mise à
+   jour ». Chaque appel passe par la passerelle et est signalé.
+2. **Vérification.** 15 s après le lancement puis toutes les 4 heures (`updates.autoCheck: false`
+   les coupe), et à la demande : menu « Rechercher une mise à jour » et **À propos › Mises à jour**.
+3. **Proposition.** Notification « Mise à jour de Jarvis disponible » une fois par version ;
+   fenêtre avec les nouveautés, « Mettre à jour et redémarrer » / « Plus tard ».
+4. **Téléchargement vérifié.** Le manifeste `jarvis-update.json` est signé (Ed25519, clé publique
+   embarquée) ; le fichier est vérifié (taille et SHA-256 du manifeste signé) avant toute
+   exécution. Un manifeste mal signé ou un fichier à l'empreinte fausse est refusé et l'erreur
+   affichée ; la version installée ne change pas.
+5. **Installation.** Jarvis attend qu'aucune réponse ne soit en cours ni qu'une tâche planifiée
+   démarre dans les deux minutes, enregistre brouillons et discussions, remplace la version
+   installée en gardant la précédente, puis redémarre.
+6. **Version imposée** (`forced`, du manifeste signé ou de la liste du serveur de l'agence) :
+   téléchargée sans question, installée au prochain moment calme après un avertissement d'une
+   minute.
+
+| Installation                                              | Remplacement                                                                        | État                                   |
+| --------------------------------------------------------- | ----------------------------------------------------------------------------------- | -------------------------------------- |
+| Linux, `scripts/install.sh` (`~/.local/share/jarvis/app`) | Nouvelle AppImage extraite à côté, `app` → `app.previous`, fichier `version` à jour | ✅                                     |
+| Linux, AppImage lancée telle quelle (`$APPIMAGE`)         | Nouvelle AppImage à sa place, l'ancienne en `<fichier>.previous`                    | ✅                                     |
+| Windows                                                   | Téléchargement vérifié (manifeste et SHA-256), installation au redémarrage          | ✅ (non construit par la CI de Jarvis) |
+| Autres cas (développement, macOS)                         | Ouverture de la page de la release                                                  | ✅                                     |
 
 ## Socle Jarvis (sécurité et intégration à la session)
 

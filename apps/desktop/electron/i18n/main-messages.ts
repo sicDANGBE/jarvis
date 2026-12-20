@@ -30,7 +30,20 @@ const en = {
   "dialog.attachFiles.title": "Attach files",
   "dialog.localConfigInvalid": "The local configuration is invalid and was ignored.",
   "update.available.message": "Version {latest} is available.",
-  "update.available.detail": "You have {current}. Update source: sicDANGBE/jarvis.",
+  "update.available.detail": "You have {current}.",
+  "update.installRestart": "Update and restart",
+  "update.restartNow": "Restart now",
+  "update.installFailed": "The update was not installed.",
+  "update.busy.thread": "A reply is in progress. Let it finish, then update.",
+  "update.busy.task": "A scheduled task is due shortly. Let it run, then update.",
+  "update.noSource": "No update source available.",
+  "update.noSource.detail":
+    "Internet is closed for Jarvis and no update server is configured. Open GitHub in the network settings, or ask your administrator for the agency's update server.",
+  "update.manual.server":
+    "This installation cannot replace itself. Ask your administrator for the new version.",
+  "update.forced.message": "Required update: Jarvis {latest} is being installed.",
+  "update.forced.detail":
+    "This version fixes a bug or a vulnerability. Jarvis restarts in one minute; your conversations are saved.",
   "update.download": "Download",
   "update.prepare": "Prepare update",
   "update.ready.title": "Jarvis update ready",
@@ -395,7 +408,21 @@ const fr: Record<MainMessageKey, string> = {
   "dialog.attachFiles.title": "Joindre des fichiers",
   "dialog.localConfigInvalid": "La configuration locale est invalide et a été ignorée.",
   "update.available.message": "La version {latest} est disponible.",
-  "update.available.detail": "Vous avez la {current}. Source des mises à jour : sicDANGBE/jarvis.",
+  "update.available.detail": "Vous avez la {current}.",
+  "update.installRestart": "Mettre à jour et redémarrer",
+  "update.restartNow": "Redémarrer maintenant",
+  "update.installFailed": "La mise à jour n'a pas été installée.",
+  "update.busy.thread": "Une réponse est en cours. Laissez-la se terminer, puis mettez à jour.",
+  "update.busy.task":
+    "Une tâche planifiée démarre bientôt. Laissez-la tourner, puis mettez à jour.",
+  "update.noSource": "Aucune source de mise à jour disponible.",
+  "update.noSource.detail":
+    "Internet est fermé pour Jarvis et aucun serveur de mise à jour n'est configuré. Ouvrez GitHub dans les réglages réseau, ou demandez à votre administrateur le serveur de mise à jour de l'agence.",
+  "update.manual.server":
+    "Cette installation ne peut pas se remplacer elle-même. Demandez la nouvelle version à votre administrateur.",
+  "update.forced.message": "Mise à jour obligatoire : Jarvis {latest} s'installe.",
+  "update.forced.detail":
+    "Cette version corrige un bug ou une faille. Jarvis redémarre dans une minute ; vos discussions sont enregistrées.",
   "update.download": "Télécharger",
   "update.prepare": "Préparer la mise à jour",
   "update.ready.title": "Mise à jour de Jarvis prête",

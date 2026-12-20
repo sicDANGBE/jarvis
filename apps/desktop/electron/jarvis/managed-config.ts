@@ -25,6 +25,15 @@ export interface KnowledgeSource {
   readonly url: string;
 }
 
+export interface UpdatesConfig {
+  /** Serveur de mise à jour de l'agence : `<server>/<canal>/jarvis-update.json`. */
+  readonly server?: string;
+  /** Canal suivi ; absent : celui de la version installée. */
+  readonly channel?: "stable" | "nightly";
+  /** Faux : aucune vérification automatique (le menu reste disponible). */
+  readonly autoCheck: boolean;
+}
+
 export interface ManagedConfigBundle {
   readonly version: typeof MANAGED_CONFIG_VERSION;
   readonly issuedAt: string;
@@ -41,6 +50,8 @@ export interface ManagedConfigBundle {
   readonly settings?: AgencySettings;
   /** Serveur de traces des requêtes Internet (issue #42). */
   readonly traces?: { readonly url: string };
+  /** Mises à jour de l'application (issue #35) : serveur de l'agence, canal suivi. */
+  readonly updates?: UpdatesConfig;
   /** Journal d'audit (issue #31) ; absent : désactivé. */
   readonly audit?: AuditConfig;
   /** Bac à sable des commandes (issue #55) ; absent : défaut de l'application. */
@@ -303,6 +314,35 @@ function parseSandbox(value: unknown): SandboxConfig {
   return { mode, readPaths: paths("readPaths"), writePaths: paths("writePaths") };
 }
 
+function parseUpdates(value: unknown): UpdatesConfig {
+  if (!isRecord(value)) fail("updates doit être un objet");
+  let server: string | undefined;
+  if (value.server !== undefined) {
+    let url: URL | undefined;
+    try {
+      url = typeof value.server === "string" ? new URL(value.server) : undefined;
+    } catch {
+      url = undefined;
+    }
+    if (!url || (url.protocol !== "https:" && url.protocol !== "http:")) {
+      fail("updates.server doit être une URL http(s)");
+    }
+    if (url.username || url.password || url.search || url.hash) {
+      fail("updates.server : ni identifiants, ni paramètres, ni ancre");
+    }
+    server = url.toString().replace(/\/+$/, "");
+  }
+  const channel = value.channel;
+  if (channel !== undefined && channel !== "stable" && channel !== "nightly") {
+    fail('updates.channel : "stable" ou "nightly"');
+  }
+  return {
+    ...(server ? { server } : {}),
+    ...(channel ? { channel } : {}),
+    autoCheck: value.autoCheck !== false,
+  };
+}
+
 function parseAudit(value: unknown): AuditConfig {
   if (!isRecord(value)) fail("audit doit être un objet");
   const content = value.content ?? "none";
@@ -377,8 +417,10 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
   const audit = raw.audit === undefined ? undefined : parseAudit(raw.audit);
   const approvals = raw.approvals === undefined ? undefined : parseApprovals(raw.approvals);
   const sandbox = raw.sandbox === undefined ? undefined : parseSandbox(raw.sandbox);
+  const updates = raw.updates === undefined ? undefined : parseUpdates(raw.updates);
   return {
     ...bundle,
+    ...(updates ? { updates } : {}),
     ...(approvals ? { approvals } : {}),
     ...(sandbox ? { sandbox } : {}),
     ...(audit ? { audit } : {}),

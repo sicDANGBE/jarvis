@@ -25,7 +25,7 @@ import type {
   DesktopToolStatus,
   SandboxStatus,
 } from "../contracts/app-config";
-import type { AboutInfo, UsageReport } from "../contracts/account";
+import type { AboutInfo, AppUpdateState, UsageReport } from "../contracts/account";
 import type { AuditEvent, AuditQuery, AuditState } from "../contracts/audit";
 import type { ApprovalMode, ApprovalModeState } from "../contracts/approvals";
 import type { AuthState } from "../contracts/auth";
@@ -278,6 +278,18 @@ contextBridge.exposeInMainWorld("piApp", {
   getAppFeatures: () => ipcRenderer.invoke(desktopIpc.getAppFeatures) as Promise<AppFeatures>,
   getUsageReport: () => ipcRenderer.invoke(desktopIpc.getUsageReport) as Promise<UsageReport>,
   getAboutInfo: () => ipcRenderer.invoke(desktopIpc.getAboutInfo) as Promise<AboutInfo>,
+  getAppUpdateState: () =>
+    ipcRenderer.invoke(desktopIpc.getAppUpdateState) as Promise<AppUpdateState>,
+  checkAppUpdate: () => ipcRenderer.invoke(desktopIpc.checkAppUpdate) as Promise<AppUpdateState>,
+  installAppUpdate: () =>
+    ipcRenderer.invoke(desktopIpc.installAppUpdate) as Promise<AppUpdateState>,
+  onAppUpdateChanged: (callback: (state: AppUpdateState) => void) => {
+    const handler = (_event: unknown, state: AppUpdateState) => callback(state);
+    ipcRenderer.on(desktopIpc.appUpdateChanged, handler);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.appUpdateChanged, handler);
+    };
+  },
   takeReleaseNotice: () => ipcRenderer.invoke(desktopIpc.takeReleaseNotice) as Promise<boolean>,
   getAuditState: () => ipcRenderer.invoke(desktopIpc.getAuditState) as Promise<AuditState>,
   getAssistants: (sessionId?: string) =>

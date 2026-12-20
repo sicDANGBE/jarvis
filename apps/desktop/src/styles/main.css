@@ -3931,6 +3931,34 @@ mark.thread-find-active {
   font-size: calc(14px * var(--ui-scale));
 }
 
+.account-update {
+  display: grid;
+  gap: 6px;
+}
+
+.account-update__progress {
+  width: 100%;
+}
+
+.account-update__error {
+  color: var(--error);
+}
+
+.account-update__notes {
+  max-height: calc(10 * 1.5em);
+  margin: 0;
+  overflow: auto;
+  font-family: inherit;
+  white-space: pre-wrap;
+  color: var(--muted-strong);
+}
+
+.account-update__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .account-release ul {
   margin: 4px 0 0;
   padding-left: 18px;

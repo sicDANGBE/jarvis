@@ -5,6 +5,7 @@ import type { ProviderBudget } from "../../../contracts/ipc";
 import { useTranslation, type MessageKey } from "../../i18n";
 import { trapDialogFocus } from "../../ui/dialog-focus";
 import { formatTokens } from "../conversation/context-meter";
+import { AppUpdateSection } from "./app-update-section";
 import { UsageContent } from "./usage-content";
 import { RELEASE_NOTES } from "./release-notes";
 
@@ -177,6 +178,7 @@ function AboutContent() {
           <Fact key={label} label={label} value={value} />
         ))}
       </dl>
+      <AppUpdateSection />
       <p className="account-dialog__note">{t("account.about.privacy")}</p>
     </>
   );

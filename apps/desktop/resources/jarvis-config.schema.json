@@ -209,6 +209,27 @@
       },
       "required": ["url"]
     },
+    "updates": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Mises à jour de l'application. Jarvis cherche d'abord sur Internet (releases GitHub) quand la passerelle réseau l'autorise, sinon sur le serveur de l'agence. Chaque version est un manifeste signé ; une version non signée ou à l'empreinte fausse est refusée.",
+      "properties": {
+        "server": {
+          "type": "string",
+          "pattern": "^https?://",
+          "description": "Serveur de mise à jour de l'agence : il sert <server>/<canal>/jarvis-update.json et les fichiers qu'il cite (copie des releases), et facultativement <server>/<canal>/jarvis-update-policy.json { \"forced\": [\"1.2.3\"] } pour imposer une version."
+        },
+        "channel": {
+          "enum": ["stable", "nightly"],
+          "description": "Canal suivi ; absent : celui de la version installée."
+        },
+        "autoCheck": {
+          "type": "boolean",
+          "default": true,
+          "description": "Faux : pas de vérification automatique (le menu « Rechercher une mise à jour » reste disponible)."
+        }
+      }
+    },
     "auth": {
       "type": "object",
       "additionalProperties": false,

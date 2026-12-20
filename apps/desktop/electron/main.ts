@@ -174,6 +174,19 @@ import { NotificationManager } from "./platform/notification-manager";
 import { NotificationPermissionService } from "./platform/notification-permission";
 import { checkForUpdate, initUpdateChecker, openReleasesPage } from "./platform/update-checker";
 import {
+  channelOf,
+  detectInstallTarget,
+  GITHUB_UPDATE_HOSTS,
+  UPDATE_PUBLIC_KEY,
+  updatePlatform,
+  updateSources,
+  type InstallTarget,
+  type UpdateNetwork,
+  type UpdateOffer,
+} from "./platform/app-update";
+import { AppUpdateService } from "./platform/app-update-service";
+import { RELEASES_PAGE_URL } from "./platform/release-source";
+import {
   prepareWindowsForkUpdate,
   applyPreparedWindowsUpdate,
   acknowledgeUpdateStartup,
@@ -978,6 +991,10 @@ async function pickWorkspaceViaDialog(
 
 let updateInProgress = false;
 async function runManualUpdateCheck(): Promise<void> {
+  if (process.platform !== "win32" || !app.isPackaged) {
+    await runAppUpdateCheck();
+    return;
+  }
   if (updateInProgress) return;
   updateInProgress = true;
   const window = mainWindow && canPublishToWindow(mainWindow) ? mainWindow : undefined;
@@ -1260,6 +1277,231 @@ const localConfig = loadLocalDevConfig({
   version: app.getVersion(),
 });
 const agencyConfig = localConfig.status === "loaded" ? localConfig.config : undefined;
+
+// In-app update (issue #35): GitHub when the network gateway lets Jarvis reach it, otherwise the
+// agency's update server; signed manifest, verified download, replacement at restart.
+const appUpdateNetwork: UpdateNetwork = {
+  guard: (url) => networkGateway.checkUrl(url),
+  fetchText: async (url, maxBytes) => {
+    const response = await net.fetch(url, { signal: AbortSignal.timeout(20_000) });
+    if (response.status === 404) return undefined;
+    if (!response.ok) throw new Error(`HTTP ${response.status} (${new URL(url).hostname})`);
+    const text = await response.text();
+    if (text.length > maxBytes) throw new Error("réponse trop longue");
+    return text;
+  },
+  fetchStream: async (url) => {
+    const response = await net.fetch(url, { signal: AbortSignal.timeout(30 * 60_000) });
+    if (!response.ok || !response.body) {
+      throw new Error(`téléchargement impossible : HTTP ${response.status}`);
+    }
+    const reader = (response.body as ReadableStream<Uint8Array>).getReader();
+    return {
+      async *[Symbol.asyncIterator]() {
+        try {
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) return;
+            yield value;
+          }
+        } finally {
+          await reader.cancel().catch(() => undefined);
+        }
+      },
+    };
+  },
+};
+
+/** Why Jarvis should not restart now, or undefined. */
+async function updateBusyReason(): Promise<string | undefined> {
+  const state = await store.getState();
+  if (state.workspaces.some((w) => w.sessions.some((s) => s.status === "running"))) {
+    return mainT("update.busy.thread");
+  }
+  if (
+    state.scheduledTasks.some(
+      (task) =>
+        task.status === "active" &&
+        task.nextRunAt &&
+        Date.parse(task.nextRunAt) < Date.now() + 120_000,
+    )
+  ) {
+    return mainT("update.busy.task");
+  }
+  return undefined;
+}
+
+function updateReleasePage(offer: UpdateOffer): string {
+  return `${RELEASES_PAGE_URL}/tag/${offer.channel === "nightly" ? "nightly" : `v${offer.version}`}`;
+}
+
+function updateDialog(options: MessageBoxOptions) {
+  const window = mainWindow && canPublishToWindow(mainWindow) ? mainWindow : undefined;
+  return window ? dialog.showMessageBox(window, options) : dialog.showMessageBox(options);
+}
+
+// Tests of an unpackaged app: a test key, a simulated installation and no relaunch.
+const updateTestMode = !app.isPackaged;
+const appUpdates = new AppUpdateService({
+  currentVersion: app.getVersion(),
+  channel: agencyConfig?.updates?.channel ?? channelOf(app.getVersion()),
+  platform:
+    updateTestMode && process.env.JARVIS_UPDATE_TEST_PLATFORM === "linux-x64"
+      ? "linux-x64"
+      : updatePlatform(),
+  publicKeys:
+    updateTestMode && process.env.JARVIS_UPDATE_TEST_PUBLIC_KEY
+      ? [process.env.JARVIS_UPDATE_TEST_PUBLIC_KEY]
+      : [UPDATE_PUBLIC_KEY],
+  network: appUpdateNetwork,
+  target: async (): Promise<InstallTarget> =>
+    updateTestMode && process.env.JARVIS_UPDATE_TEST_INSTALL_ROOT
+      ? { kind: "extracted", root: process.env.JARVIS_UPDATE_TEST_INSTALL_ROOT }
+      : detectInstallTarget({
+          platform: process.platform,
+          packaged: app.isPackaged,
+          execPath: process.execPath,
+          appImage: process.env.APPIMAGE,
+        }),
+  // No silent call: GitHub is tried only when the gateway already allows it.
+  sources: () =>
+    updateSources({
+      channel: agencyConfig?.updates?.channel ?? channelOf(app.getVersion()),
+      internet: GITHUB_UPDATE_HOSTS.every(
+        (host) => networkGateway.decide({ host, port: 443, addresses: [] }).allowed,
+      ),
+      ...(agencyConfig?.updates?.server ? { server: agencyConfig.updates.server } : {}),
+    }),
+  busyReason: updateBusyReason,
+  beforeRestart: async () => {
+    await composerDraftFlusher.flush(windowOwner.allWindows());
+    await store.flushPersistence();
+  },
+  restart: (program) => {
+    if (!(updateTestMode && process.env.JARVIS_UPDATE_TEST_NO_RELAUNCH === "1")) {
+      app.relaunch({ execPath: program, args: process.argv.slice(1) });
+    }
+    app.quit();
+  },
+  openPage: (offer) =>
+    offer.source.kind === "github"
+      ? openReleasesPage(updateReleasePage(offer))
+      : updateDialog({
+          type: "info",
+          title: "Jarvis",
+          message: mainT("update.available.message", { latest: offer.version }),
+          detail: mainT("update.manual.server"),
+          buttons: [mainT("dialog.ok")],
+        }).then(() => undefined),
+  notifyAvailable: (offer) => {
+    if (!Notification.isSupported()) return;
+    const notification = new Notification({
+      title: mainT("update.notification.title"),
+      body: mainT("update.notification.body", {
+        latest: offer.version,
+        current: app.getVersion(),
+      }),
+    });
+    notification.on("click", () => {
+      void promptAppUpdate().catch((error: unknown) => {
+        console.error("[update] prompt failed", error);
+      });
+    });
+    notification.show();
+  },
+  warnForced: async (offer) => {
+    // The warning closes by itself: a forced update does not wait for an answer.
+    await updateDialog({
+      type: "warning",
+      title: "Jarvis",
+      message: mainT("update.forced.message", { latest: offer.version }),
+      detail: mainT("update.forced.detail"),
+      buttons: [mainT("update.restartNow")],
+      signal: AbortSignal.timeout(60_000),
+    }).catch(() => undefined);
+  },
+  log: (message) => console.warn(`[update] ${message}`),
+});
+appUpdates.onChange((state) => {
+  for (const window of windowOwner.allWindows()) {
+    if (canPublishToWindow(window)) window.webContents.send(desktopIpc.appUpdateChanged, state);
+  }
+});
+
+/** Offers the update found: notes, « Mettre à jour et redémarrer » / « Plus tard ». */
+async function promptAppUpdate(): Promise<void> {
+  const state = appUpdates.getState();
+  if (state.status !== "available" && state.status !== "ready") return;
+  const notes = (state.notes ?? "").trim();
+  const choice = await updateDialog({
+    type: "info",
+    title: "Jarvis",
+    message: mainT("update.available.message", { latest: state.version ?? "" }),
+    detail: [
+      mainT("update.available.detail", { current: state.currentVersion }),
+      notes.length > 1500 ? `${notes.slice(0, 1500)}…` : notes,
+    ]
+      .filter(Boolean)
+      .join("\n\n"),
+    buttons: [
+      state.canInstall ? mainT("update.installRestart") : mainT("update.download"),
+      mainT("dialog.later"),
+    ],
+    defaultId: 0,
+    cancelId: 1,
+  });
+  if (choice.response !== 0) return;
+  const after = await appUpdates.install();
+  if (after.error && (after.status === "error" || after.status === "ready")) {
+    await updateDialog({
+      type: "warning",
+      title: "Jarvis",
+      message: mainT("update.installFailed"),
+      detail: after.error,
+      buttons: [mainT("dialog.ok")],
+    });
+  }
+}
+
+/** « Rechercher une mise à jour » (menu). */
+async function runAppUpdateCheck(): Promise<void> {
+  const state = await appUpdates.check();
+  switch (state.status) {
+    case "available":
+    case "ready":
+      await promptAppUpdate();
+      return;
+    case "up-to-date":
+      await updateDialog({
+        type: "info",
+        title: "Jarvis",
+        message: mainT("update.upToDate"),
+        detail: mainT("update.upToDate.detail", { current: state.currentVersion }),
+        buttons: [mainT("dialog.ok")],
+      });
+      return;
+    case "no-source":
+      await updateDialog({
+        type: "info",
+        title: "Jarvis",
+        message: mainT("update.noSource"),
+        detail: mainT("update.noSource.detail"),
+        buttons: [mainT("dialog.ok")],
+      });
+      return;
+    case "error":
+      await updateDialog({
+        type: "warning",
+        title: "Jarvis",
+        message: mainT("update.checkFailed"),
+        detail: state.error ?? "",
+        buttons: [mainT("dialog.ok")],
+      });
+      return;
+    default:
+      return;
+  }
+}
 // Local mode (issue #62): without identity providers, whoever uses this computer sets everything,
 // in stable versions too. In managed mode (`auth.providers` in the configuration), the user signs
 // in through OIDC (issue #16) and the roles come from there.
@@ -2519,7 +2761,9 @@ app
     void missionService.start().catch((error: unknown) => {
       console.error("[missions] start failed", error);
     });
-    if (!isDev) {
+    if (!isDev && (process.platform !== "win32" || !app.isPackaged)) {
+      if (agencyConfig?.updates?.autoCheck !== false) stopUpdateChecker = appUpdates.start();
+    } else if (!isDev) {
       stopUpdateChecker = initUpdateChecker({
         // Without permission for the update source, no attempt is made (no silent call).
         shouldRun: () =>
@@ -2823,6 +3067,11 @@ app
           pi: PI_VERSION,
           license: "MIT",
         }),
+        appUpdate: {
+          state: () => appUpdates.getState(),
+          check: () => appUpdates.check(),
+          install: () => appUpdates.install(),
+        },
         audit: {
           state: () => ({
             enabled: auditLog.enabled,

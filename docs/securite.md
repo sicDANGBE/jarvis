@@ -800,6 +800,16 @@ si l'agence exige une authentification mutuelle au niveau TLS.
 - L'AppImage n'est pas signée. Le fichier `SHA256SUMS.txt` est publié dans la même release : il
   détecte une corruption du téléchargement, pas une substitution par quelqu'un qui contrôlerait la
   release.
+- **Mise à jour depuis l'application (issue #35).** Le manifeste `jarvis-update.json` (version,
+  canal, `forced`, nom, taille et SHA-256 de l'AppImage) est signé en Ed25519 par la CI ; la clé
+  privée est le secret `JARVIS_UPDATE_SIGNING_KEY` du dépôt, la clé publique est embarquée dans
+  Jarvis (`platform/app-update.ts`). Jarvis refuse un manifeste mal signé, d'un autre canal ou
+  d'une version qui n'est pas plus récente, et un fichier dont la taille ou l'empreinte diffère ;
+  rien n'est exécuté avant ces vérifications. Le serveur de l'agence n'a pas la clé : il sert des
+  copies des manifestes signés. Sa liste `jarvis-update-policy.json` (versions imposées) n'est pas
+  signée : elle ne peut qu'avancer l'installation d'une version signée et plus récente.
+- Une version de développement (non packagée) accepte une clé de test
+  (`JARVIS_UPDATE_TEST_PUBLIC_KEY`) pour les tests ; une version packagée ne la lit jamais.
 - La confiance repose sur le compte GitHub `sicDANGBE` et sur les droits d'écriture du dépôt : le
   workflow publie avec le `GITHUB_TOKEN` du dépôt.
 - La mise à jour Windows vérifie un manifeste et une empreinte SHA-256 publiés dans la même release

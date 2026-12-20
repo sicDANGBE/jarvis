@@ -150,16 +150,16 @@ Contenu (`payload`) :
 
 ### Sens des blocs
 
-| Bloc                                           | Décision      | Utilisation côté client                                                          |
-| ---------------------------------------------- | ------------- | -------------------------------------------------------------------------------- |
-| `sequence`                                     | D1            | Refus d'une réponse plus ancienne que le cache.                                  |
-| `user`                                         | D6, D15       | Bloc utilisateur, rôles, ciblage des réglages ; `plan` affiché à côté du prénom. |
-| `settings`                                     | D15           | Triplets valeur / défaut / verrouillé, résolus avant les choix de l'utilisateur. |
-| `llm`                                          | D6, #7        | Fournisseur LiteLLM, limites réelles des modèles, quota d'usage.                 |
-| `tools`, `mcpServers`, `packages`, `knowledge` | D13           | Outils validés et proposés, catalogue.                                           |
-| `profiles`                                     | D17           | Profils d'agent, filtrés par rôle.                                               |
-| `endpoints`                                    | D16, D18, D20 | Voix, OCR, traces, messagerie et agenda.                                         |
-| `updates`                                      | D7            | Mise à jour, marqueur `forced`, signature.                                       |
+| Bloc                                           | Décision      | Utilisation côté client                                                             |
+| ---------------------------------------------- | ------------- | ----------------------------------------------------------------------------------- |
+| `sequence`                                     | D1            | Refus d'une réponse plus ancienne que le cache.                                     |
+| `user`                                         | D6, D15       | Bloc utilisateur, rôles, ciblage des réglages ; `plan` affiché à côté du prénom.    |
+| `settings`                                     | D15           | Triplets valeur / défaut / verrouillé, résolus avant les choix de l'utilisateur.    |
+| `llm`                                          | D6, #7        | Fournisseur LiteLLM, limites réelles des modèles, quota d'usage.                    |
+| `tools`, `mcpServers`, `packages`, `knowledge` | D13           | Outils validés et proposés, catalogue.                                              |
+| `profiles`                                     | D17           | Profils d'agent, filtrés par rôle.                                                  |
+| `endpoints`                                    | D16, D18, D20 | Voix, OCR, traces, messagerie et agenda.                                            |
+| `updates`                                      | D7, #35       | Serveur de mise à jour, canal, vérification automatique (livré, voir exploitation). |
 
 ## Codes de réponse
 
