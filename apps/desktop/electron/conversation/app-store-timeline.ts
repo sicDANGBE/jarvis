@@ -444,7 +444,7 @@ function clearRunState(key: string, sessionRef: SessionRef, state: TimelineRunti
   state.runMetricsBySession.delete(key);
 }
 
-/** The built-in browser's (#28) and draw.io's (#29) tools: named for what they do. */
+/** Jarvis's own tools (browser #28, draw.io #29, office, team mode #98): named for what they do. */
 const BROWSER_TOOL_LABELS: Record<string, MainMessageKey | undefined> = {
   browser_open: "tool.browserOpen",
   browser_read: "tool.browserRead",
@@ -458,6 +458,7 @@ const BROWSER_TOOL_LABELS: Record<string, MainMessageKey | undefined> = {
   office_run: "tool.officeRun",
   office_export: "tool.officeExport",
   host_command: "tool.hostCommand",
+  team_up: "tool.label.team",
 };
 
 function toolLabel(toolName: string, input: unknown): string {

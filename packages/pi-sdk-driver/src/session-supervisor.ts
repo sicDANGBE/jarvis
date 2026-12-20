@@ -2990,18 +2990,20 @@ export class SessionSupervisor {
           },
           record,
         );
-      case "tool_execution_update":
+      case "tool_execution_update": {
+        const text = partialToolText(event.partialResult);
         return toDriverEvents(
           {
             type: "toolUpdated" as const,
             sessionRef: record.ref,
             timestamp,
             callId: event.toolCallId,
-            ...(typeof event.partialResult === "string" ? { text: event.partialResult } : {}),
+            ...(text !== undefined ? { text } : {}),
             ...(typeof event.partialResult === "number" ? { progress: event.partialResult } : {}),
           },
           record,
         );
+      }
       case "tool_execution_end":
         return toDriverEvents(
           {
@@ -4090,4 +4092,34 @@ function isRecordBusy(record: ManagedSessionRecord): boolean {
     record.session?.isCompacting === true ||
     record.extensionCommandsRunning > 0
   );
+}
+
+/** A progress update keeps its last characters: the card shows where the tool is now. */
+const PARTIAL_TEXT_LIMIT = 2000;
+
+/**
+ * Text of a tool's progress update: a string, or the text blocks of the partial result Pi
+ * passes to `onUpdate` (`{ content: [{ type: "text", text }] }`), its last 2,000 characters.
+ */
+export function partialToolText(partial: unknown): string | undefined {
+  const text = fullPartialText(partial);
+  return text && text.length > PARTIAL_TEXT_LIMIT ? `…${text.slice(-PARTIAL_TEXT_LIMIT)}` : text;
+}
+
+function fullPartialText(partial: unknown): string | undefined {
+  if (typeof partial === "string") return partial;
+  if (typeof partial !== "object" || partial === null) return undefined;
+  const content = (partial as { content?: unknown }).content;
+  if (!Array.isArray(content)) return undefined;
+  const text = content
+    .filter(
+      (block): block is { type: "text"; text: string } =>
+        typeof block === "object" &&
+        block !== null &&
+        (block as { type?: unknown }).type === "text" &&
+        typeof (block as { text?: unknown }).text === "string",
+    )
+    .map((block) => block.text)
+    .join("\n");
+  return text || undefined;
 }

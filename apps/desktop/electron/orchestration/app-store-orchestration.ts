@@ -163,6 +163,11 @@ export interface OrchestrationOwner {
     parentRef: SessionRef,
     input: { readonly prompt: string; readonly toolCallId: string },
   ): Promise<AgentToolResult<CreateChildThreadToolDetails>>;
+  /** A child thread started by Jarvis itself (team mode, A7), not by a model's tool call. */
+  startChildThread(
+    parentRef: SessionRef,
+    input: { readonly prompt: string; readonly title: string; readonly key: string },
+  ): Promise<SessionRef>;
   listThreadsToolResult(
     parentRef: SessionRef,
     workspace?: string,
@@ -198,6 +203,16 @@ export function createOrchestrationOwner(store: OrchestrationOwnerHost): Orchest
       hasOrchestrationParentSession(store.orchestrationChildren(), sessionRef),
     createChildThreadToolResult: (parentRef, input) =>
       createChildThreadToolResult(store, parentRef, input),
+    startChildThread: async (parentRef, input) => {
+      const { child } = await createChildThreadRecord(store, {
+        parentWorkspaceId: parentRef.workspaceId,
+        parentSessionId: parentRef.sessionId,
+        prompt: input.prompt,
+        title: input.title,
+        sourceToolCallId: input.key,
+      });
+      return childSessionRef(child);
+    },
     listThreadsToolResult: (parentRef, workspace) =>
       listThreadsToolResult(store, parentRef, workspace),
     readThreadToolResult: (parentRef, threadId) => readThreadToolResult(store, parentRef, threadId),
@@ -210,6 +225,7 @@ interface SpawnChildThreadInput {
   readonly parentWorkspaceId: string;
   readonly parentSessionId: string;
   readonly prompt: string;
+  readonly title?: string;
   readonly sourceToolCallId?: string;
 }
 
@@ -266,7 +282,7 @@ async function createChildThreadRecord(
     const createOptions = await store.buildCreateSessionOptions(input.parentWorkspaceId);
     const session = await store.driver.createSession(workspace, {
       ...createOptions,
-      title: titleFromPrompt(prompt),
+      title: input.title ?? titleFromPrompt(prompt),
     });
     const childRef = session.ref;
     store.seedSession(session);
@@ -282,7 +298,7 @@ async function createChildThreadRecord(
       parentSessionId: input.parentSessionId,
       childWorkspaceId: childRef.workspaceId,
       childSessionId: childRef.sessionId,
-      title: session.title || titleFromPrompt(prompt),
+      title: input.title ?? (session.title || titleFromPrompt(prompt)),
       goal: prompt,
       status,
       latestTranscript: session.preview || prompt,
@@ -1190,8 +1206,13 @@ function initialPromptDeliveryStatus(
   }
 
   const transcript = store.transcriptFor(childRef);
+  // `@assistant …` hands the thread to an assistant, which receives the rest of the message.
+  const delivered = prompt.replace(/^@\S+\s+/, "");
   const promptIndex = transcript.findIndex(
-    (item) => item.kind === "message" && item.role === "user" && item.text === prompt,
+    (item) =>
+      item.kind === "message" &&
+      item.role === "user" &&
+      (item.text === prompt || item.text === delivered),
   );
   if (promptIndex < 0) {
     return undefined;

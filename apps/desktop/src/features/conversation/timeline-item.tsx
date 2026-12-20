@@ -484,6 +484,8 @@ function TimelineToolCallItem({
   const filePath = writeTool ? extractFilename(item.input) || undefined : undefined;
   const diffLanguage = diffText && filePath ? extensionToLanguage(filePath) : undefined;
   const inlineDetail = item.status === "error" ? item.detail : undefined;
+  // What a running tool reports of its progress (a team's subtasks, a command's last lines).
+  const progress = item.status === "running" ? item.detail : undefined;
   const images = toolOutputImages(item.output);
 
   const handleCopy = () => {
@@ -541,6 +543,11 @@ function TimelineToolCallItem({
           </button>
         ) : null}
       </div>
+      {progress ? (
+        <pre className="timeline-tool__progress" data-testid="timeline-tool-progress">
+          {progress}
+        </pre>
+      ) : null}
       {images.length > 0 ? (
         // Shown while collapsed too: an image a tool made is a result in itself.
         <div className="timeline-tool__images" data-testid="timeline-tool-images">

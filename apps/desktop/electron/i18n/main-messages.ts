@@ -308,6 +308,27 @@ const en = {
     "Assistant {name} active: it follows its instructions and uses only its tools.",
   "assistants.modelSet": "Model switched to {model}.",
   "assistants.modelUnavailable": "The model {model} is not available: the current model is kept.",
+  "tool.label.team": "Assistant team",
+  "team.propose.title": "Hand this request to a team of assistants?",
+  "team.propose.detail":
+    "Each assistant works in its own child thread, with its own tools only; a final review checks the whole before Jarvis answers.",
+  "team.command.description": "Have a request handled by a team of assistants (/equipe request)",
+  "team.command.usage": "Type /equipe followed by your request.",
+  "team.command.kickoff": "Handle this request with a team of assistants: {request}",
+  "team.childTitle": "Team · {name} ({n}/{total})",
+  "team.progress.title": "Team of assistants — {phase}",
+  "team.phase.working": "at work",
+  "team.phase.reviewing": "final review",
+  "team.phase.correcting": "corrections",
+  "team.phase.done": "done",
+  "team.phase.cancelled": "stopped",
+  "team.status.waiting": "waiting",
+  "team.status.running": "in progress",
+  "team.status.done": "done",
+  "team.status.failed": "failed",
+  "team.review.ok": "Final review: nothing to correct.",
+  "team.review.revise": "Final review: {count} remark(s), sent back once for correction.",
+  "team.review.unavailable": "Final review: not available.",
 } as const;
 
 export type MainMessageKey = keyof typeof en;
@@ -627,6 +648,29 @@ const fr: Record<MainMessageKey, string> = {
     "L'approbation automatique est suspendue pour ce tour après cinq refus : on vous demandera.",
   "sandbox.unavailable":
     "Le bac à sable des commandes n'est pas disponible sur ce poste (Landlock absent ou jarvis-sandbox introuvable) : la commande est refusée.",
+  "tool.label.team": "Équipe d'assistants",
+  "team.propose.title": "Confier cette demande à une équipe d'assistants ?",
+  "team.propose.detail":
+    "Chaque assistant travaille dans son propre fil enfant, avec ses seuls outils ; une relecture finale vérifie l'ensemble avant la réponse de Jarvis.",
+  "team.command.description":
+    "Faire traiter une demande par une équipe d'assistants (/equipe demande)",
+  "team.command.usage": "Tapez /equipe suivi de votre demande.",
+  "team.command.kickoff": "Traite cette demande en équipe d'assistants : {request}",
+  "team.childTitle": "Équipe · {name} ({n}/{total})",
+  "team.progress.title": "Équipe d'assistants — {phase}",
+  "team.phase.working": "au travail",
+  "team.phase.reviewing": "relecture finale",
+  "team.phase.correcting": "corrections",
+  "team.phase.done": "terminé",
+  "team.phase.cancelled": "arrêtée",
+  "team.status.waiting": "en attente",
+  "team.status.running": "en cours",
+  "team.status.done": "terminé",
+  "team.status.failed": "échec",
+  "team.review.ok": "Relecture finale : rien à corriger.",
+  "team.review.revise":
+    "Relecture finale : {count} remarque(s), renvoyée(s) une fois pour correction.",
+  "team.review.unavailable": "Relecture finale : indisponible.",
 };
 
 const CATALOGS = { en, fr } as const;

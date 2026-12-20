@@ -356,37 +356,22 @@ export class MissionService {
     await this.finish(run.id, ref);
   }
 
-  /**
-   * Waits until the thread is idle with a reply newer than `previous`. A reply whose id changed
-   * only counts once the thread was seen running or its text differs: a transcript reload can
-   * rename a row.
-   */
   private async waitForReply(
     ref: MissionThreadRef,
     previous: MissionReply | undefined,
     since: string,
   ): Promise<void> {
-    const deadline = Date.now() + this.timing.runTimeoutMs;
-    let sawRunning = false;
-    for (;;) {
-      if (this.stopped) throw new MissionError(mainT("missions.run.stopped"));
-      const status = this.host.threadStatus(ref);
-      if (status === "missing") throw new MissionError(mainT("missions.run.missing"));
-      if (status === "running") sawRunning = true;
-      const reply = this.host.lastReply(ref);
-      const replied =
-        reply !== undefined &&
-        (previous === undefined ||
-          (reply.id !== previous.id && (sawRunning || reply.text !== previous.text)));
-      if (status === "failed" && !replied) {
-        throw new MissionError(mainT("missions.run.threadFailed"));
-      }
-      if (status !== "running" && replied) return;
-      if (Date.now() > deadline) {
-        throw new MissionError(mainT("missions.run.timeout", { since }));
-      }
-      await delay(this.timing.pollMs);
-    }
+    await waitForThreadReply(this.host, ref, previous, {
+      pollMs: this.timing.pollMs,
+      timeoutMs: this.timing.runTimeoutMs,
+      stopped: () => this.stopped,
+      errors: {
+        stopped: () => mainT("missions.run.stopped"),
+        missing: () => mainT("missions.run.missing"),
+        failed: () => mainT("missions.run.threadFailed"),
+        timeout: () => mainT("missions.run.timeout", { since }),
+      },
+    });
   }
 
   private async finish(runId: string, ref: MissionThreadRef): Promise<void> {
@@ -487,6 +472,49 @@ export class MissionService {
     this.writeTail = this.writeTail.then(write, write);
     for (const listener of this.listeners) listener();
     return this.writeTail;
+  }
+}
+
+export interface ThreadReplyWait {
+  readonly pollMs: number;
+  readonly timeoutMs: number;
+  readonly stopped?: () => boolean;
+  readonly signal?: AbortSignal;
+  readonly errors: {
+    readonly stopped: () => string;
+    readonly missing: () => string;
+    readonly failed: () => string;
+    readonly timeout: () => string;
+  };
+}
+
+/**
+ * Waits until the thread is idle with a reply newer than `previous` (missions, team mode). A reply
+ * whose id changed only counts once the thread was seen running or its text differs: a transcript
+ * reload can rename a row.
+ */
+export async function waitForThreadReply(
+  host: Pick<MissionHost, "threadStatus" | "lastReply">,
+  ref: MissionThreadRef,
+  previous: MissionReply | undefined,
+  wait: ThreadReplyWait,
+): Promise<MissionReply> {
+  const deadline = Date.now() + wait.timeoutMs;
+  let sawRunning = false;
+  for (;;) {
+    if (wait.stopped?.() || wait.signal?.aborted) throw new MissionError(wait.errors.stopped());
+    const status = host.threadStatus(ref);
+    if (status === "missing") throw new MissionError(wait.errors.missing());
+    if (status === "running") sawRunning = true;
+    const reply = host.lastReply(ref);
+    const replied =
+      reply !== undefined &&
+      (previous === undefined ||
+        (reply.id !== previous.id && (sawRunning || reply.text !== previous.text)));
+    if (status === "failed" && !replied) throw new MissionError(wait.errors.failed());
+    if (status !== "running" && replied) return reply;
+    if (Date.now() > deadline) throw new MissionError(wait.errors.timeout());
+    await delay(wait.pollMs);
   }
 }
 

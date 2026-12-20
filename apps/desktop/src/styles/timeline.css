@@ -445,6 +445,18 @@
   overflow-wrap: anywhere;
 }
 
+.timeline-tool__progress {
+  margin: 4px 0 0 22px;
+  max-height: calc(10 * 1.45em);
+  overflow: hidden;
+  color: var(--muted-strong);
+  font-family: inherit;
+  font-size: calc(12px * var(--ui-scale));
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
 .timeline-tool__diff-stats {
   font-family: var(--font-mono);
   font-size: calc(var(--code-size) - 1px);

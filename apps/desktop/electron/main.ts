@@ -74,6 +74,7 @@ import { NotebookService } from "./jarvis/notebooks";
 import { MissionError, parseMissionInput } from "../contracts/missions";
 import { assertScheduledTaskSchedule } from "../contracts/scheduled-tasks";
 import { createAssistantsExtension } from "./jarvis/assistants-extension";
+import { runTeam, teamProgressText, teamResultText, type TeamHost } from "./jarvis/team";
 import type { AssistantDefinition } from "../contracts/assistants";
 import { ApprovalModes } from "./jarvis/approval-modes";
 import { createApprovalsExtension } from "./jarvis/approvals-extension";
@@ -1509,6 +1510,50 @@ async function askWithoutTools(systemPrompt: string, prompt: string, assistantId
     clearTimeout(timer);
   }
 }
+/**
+ * The team's final review (A7, issue #98): a tool-less side conversation, with the reviewer's
+ * model of automatic approval (#54) when one is set and allowed, else the default model.
+ */
+async function askTeamReviewer(systemPrompt: string, prompt: string, signal?: AbortSignal) {
+  const configured = approvalsConfig().reviewer.model;
+  const wanted = configured ? parseModelRef(configured) : undefined;
+  const model =
+    wanted && modelAllowed(wanted.provider, wanted.model)
+      ? { provider: wanted.provider, modelId: wanted.model }
+      : undefined;
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal?.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, 180_000);
+  try {
+    const conversation = await createSideConversation({
+      agentDir: agentDirSetup.agentDir,
+      cwd: sideConversationDir(),
+      systemPrompt,
+      ...(model ? { model } : {}),
+      ...(reviewerCredentialStore ? { credentialStore: reviewerCredentialStore } : {}),
+    });
+    try {
+      return await conversation.ask(prompt, controller.signal);
+    } finally {
+      conversation.dispose();
+    }
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+/** Team mode (A7): each subtask is a child thread of the asking thread. */
+const teamHost: TeamHost = {
+  startChild: (parent, input) => store.startTeamChildThread(parent, input),
+  sendToThread: (ref, text) => store.sendMissionMessage(ref, text),
+  threadStatus: (ref) => store.missionThreadStatus(ref),
+  lastReply: (ref) => store.missionLastReply(ref),
+  threadUsage: async (ref) => ({
+    costUsd: (await store.getTurnStats(ref)).reduce((sum, turn) => sum + turn.costUsd, 0),
+  }),
+  ask: askTeamReviewer,
+};
 // Notebooks of lessons (A5, issue #96): the user's own, on this computer.
 const notebookService = new NotebookService(path.join(configuredUserDataDir, "notebook.json"), {
   ask: askWithoutTools,
@@ -2194,6 +2239,20 @@ app
               ),
             saveDraft: (raw) => assistantWorkshop.saveDraft(raw),
             notebook: (assistantId) => notebookService.promptSection(assistantId),
+            runTeam: (ctx, plan, run) =>
+              runTeam(plan, sessionRefFromExtensionContext(ctx), teamHost, {
+                key: run.key,
+                name: (id) => {
+                  const assistant = assistantStore.get(id);
+                  return assistant ? assistantDisplayName(assistant) : id;
+                },
+                titles: (index, name) =>
+                  mainT("team.childTitle", { name, n: index + 1, total: plan.subtasks.length }),
+                onProgress: run.onProgress,
+                ...(run.signal ? { signal: run.signal } : {}),
+              }),
+            teamProgress: (state) => teamProgressText(state, mainT),
+            teamResult: teamResultText,
             onActive: (sessionId, assistantId) => {
               if (assistantId) activeAssistants.set(sessionId, assistantId);
               else activeAssistants.delete(sessionId);

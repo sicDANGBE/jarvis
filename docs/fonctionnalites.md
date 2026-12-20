@@ -244,6 +244,13 @@ Un fichier JSON déposé dans `<userData>/assistants` ajoute un assistant, ou re
 même identifiant ; un fichier invalide est ignoré. Format, catalogue et suite (missions, carnet) :
 [assistants.md](assistants.md).
 
+**Mode équipe (issue #98).** Une demande qui touche plusieurs métiers est confiée à une équipe
+d'assistants : Jarvis la découpe en 2 à 5 sous-tâches, chacune traitée par un assistant dans un fil
+enfant de la discussion, avec ses seuls outils ; une relecture finale sans outil vérifie l'ensemble et
+renvoie une fois ses remarques ; Jarvis assemble la réponse. La reconnaissance propose l'équipe (le
+plan s'affiche avant tout travail) ; `/equipe <demande>` la demande directement. La carte de l'outil
+montre l'avancement de chaque sous-tâche. Détails : [assistants.md](assistants.md#mode-équipe-a7-livré).
+
 **Missions (issue #95).** Réglages › Missions (aussi dans la barre latérale) : un travail régulier
 confié à un ou plusieurs assistants, lancé à la main, à heure fixe ou à l'arrivée d'un fichier dans
 un dossier. Chaque traitement est une discussion en arrière-plan qui enchaîne les étapes et se

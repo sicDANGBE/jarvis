@@ -189,7 +189,7 @@ ils s'appuient sur des capacités déjà présentes. Les autres restent des prop
 | A4 (#95) | Missions : déclencheurs, enchaînements, comptes rendus, réactions, tableau de bord             | A1, #37, #84, #88 |
 | A5 (#96) | Carnet : réflexion après réaction, leçons proposées, relecture, plafond et fusion              | A4                |
 | A6 (#97) | Premier lot du catalogue (★) avec leurs jeux d'essai                                           | A1, A3            |
-| A7 (#98) | Mode équipe : orchestration de plusieurs assistants, relecture finale (#54)                    | A2, #88           |
+| A7 (#98) | Mode équipe : orchestration de plusieurs assistants, relecture finale (#54) — livré            | A2, #88           |
 
 ## Format (A1, livré)
 
@@ -324,7 +324,7 @@ Réglages › Missions, aussi dans la barre latérale.
   - un traitement interrompu (Jarvis fermé pendant le travail) est marqué « échoué » au démarrage ;
   - une demande d'accord **met le traitement en attente** jusqu'à la réponse de l'utilisateur ;
   - la réflexion et les leçons du carnet après une réaction : voir « Carnet (A5, livré) » ; le mode
-    équipe viendra avec A7 (#98).
+    équipe : voir « Mode équipe (A7, livré) ». Une étape de mission peut appeler `/equipe`.
 
 ## Carnet (A5, livré)
 
@@ -394,6 +394,51 @@ version 2, les deux nouveaux sont en version 1.
   périmètre, catalogue court) ; `tests/core/assistant-first-lot.spec.ts` active Schémas et
   Recherche documentaire par `@id` sur la vraie surface Electron, vérifie leurs consignes et leurs
   outils, puis lance leur jeu d'essai dans l'atelier.
+
+## Mode équipe (A7, livré)
+
+Une demande qui touche plusieurs métiers (« fais le bilan des ventes de mars, puis une note pour la
+direction ») est confiée à une **équipe** : Jarvis est le chef d'orchestre, chaque assistant traite
+sa part.
+
+- **Déclenchement** :
+  - par la reconnaissance : sans assistant actif, quand au moins deux assistants sont proposables,
+    le catalogue court invite le modèle à appeler l'outil `team_up` si la demande touche
+    plusieurs métiers. En mode « proposer », une fenêtre montre le plan (chaque sous-tâche et son
+    assistant) avant tout travail ; un refus garde Jarvis et l'équipe n'est plus proposée dans la
+    discussion. Si tous les assistants du plan sont en mode « déléguer », l'équipe part sans
+    question ;
+  - par `/equipe <demande>` : l'utilisateur la demande explicitement, sans question ; tous les
+    assistants peuvent être réunis, même ceux en mode « jamais ». L'équipe est menée par Jarvis :
+    un assistant actif est d'abord retiré.
+- **Plan** : 2 à 5 sous-tâches, chacune confiée à un assistant existant, dans l'ordre où elles
+  doivent se faire. Le plan est validé dans le process main ; un plan invalide est renvoyé au
+  modèle avec l'erreur.
+- **Sous-tâches** : chacune est un **fil enfant** de la discussion, rangé sous elle dans la barre
+  latérale (« Équipe · Tableurs (1/2) »). Son premier message commence par `@assistant` : l'assistant
+  y travaille avec sa fiche, ses **seuls outils** et les droits du dossier, jamais plus ; l'outil
+  `team_up` n'y est pas offert. Les sous-tâches se suivent ; chacune reçoit la demande, sa part et
+  les comptes rendus des précédentes, balisés comme des données.
+- **Avancement** : la carte de l'outil montre, pendant le travail, chaque sous-tâche avec son
+  assistant et son état (en attente, en cours, terminé, échec), puis la relecture. Le pilote transmet
+  désormais le texte des mises à jour d'outil (`onUpdate`), les 2 000 derniers caractères.
+- **Relecture finale** : une conversation annexe **sans aucun outil** reçoit la demande et les
+  comptes rendus (comme des données) et répond en JSON : « ok » ou « à reprendre » avec au plus cinq
+  remarques. Elle utilise le modèle du relecteur de l'approbation automatique (#54) s'il est réglé
+  et autorisé, sinon le modèle par défaut, et passe par la passerelle réseau. Une remarque visant
+  une sous-tâche lui est **renvoyée une fois** pour correction ; il n'y a pas de seconde relecture.
+  Une relecture impossible est signalée, jamais tue.
+- **Réponse** : le résultat de l'outil donne à Jarvis chaque compte rendu, les corrections et les
+  remarques ; Jarvis rédige la réponse dans la discussion d'origine, en disant quel assistant a fait
+  quoi et ce qui reste à vérifier.
+- **Limites** : une sous-tâche en échec n'arrête pas les suivantes ; « Arrêter » dans la discussion
+  d'origine arrête l'équipe ; une demande d'accord dans un fil enfant le met en attente jusqu'à la
+  réponse de l'utilisateur ; chaque sous-tâche a au plus 3 h. Les sous-tâches ne tournent pas en
+  parallèle.
+- **Code** : `electron/jarvis/team.ts` (plan, messages, relecture, déroulé),
+  `assistants-extension.ts` (outil `team_up`, commande `/equipe`), fils enfants par
+  `startChildThread` de l'orchestration. Tests : `tests/unit/jarvis-team.spec.ts`,
+  `tests/core/assistant-team.spec.ts`.
 
 ## Choix arrêtés (19 décembre 2026)
 

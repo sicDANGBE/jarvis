@@ -1400,6 +1400,15 @@ export class DesktopAppStore {
     return this.scheduledTaskOwner.startBackgroundThread(workspaceId, title, text);
   }
 
+  /* Team mode (A7, issue #98): one child thread per subtask, under the thread that asked. */
+  async startTeamChildThread(
+    parentRef: SessionRef,
+    input: { readonly prompt: string; readonly title: string; readonly key: string },
+  ): Promise<SessionRef> {
+    await this.initialize();
+    return this.orchestrationOwner.startChildThread(parentRef, input);
+  }
+
   async sendMissionMessage(sessionRef: SessionRef, text: string): Promise<void> {
     await this.conversationOwner.deliverBackgroundInstruction(sessionRef, text);
   }

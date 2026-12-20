@@ -20,6 +20,8 @@ import type { MainMessageKey } from "../i18n/main-messages";
 import type { RecognitionMode } from "./managed-settings";
 import { ATELIER_ENTRY, atelierInstructions, atelierState, DRAFT_TOOL } from "./assistant-atelier";
 import { AssistantError, assistantInstructions, findAssistant, frenchText } from "./assistants";
+import { MAX_SUBTASKS, MIN_SUBTASKS, parseTeamPlan, TEAM_TOOL, TeamError } from "./team";
+import type { TeamPlan, TeamState } from "./team";
 
 export const ASSISTANT_ENTRY = "jarvis-assistant";
 const STATUS_KEY = "assistant";
@@ -46,6 +48,20 @@ export interface AssistantsExtensionDeps {
   readonly saveDraft?: (raw: unknown) => AssistantDefinition;
   /** Leçons acceptées du carnet de l'assistant (A5), ajoutées à ses consignes. */
   readonly notebook?: (assistantId: string) => string | undefined;
+  /** Mode équipe (A7) : déroule le plan dans des fils enfants et rend l'état final. */
+  readonly runTeam?: (
+    ctx: ExtensionContext,
+    plan: TeamPlan,
+    run: {
+      readonly key: string;
+      readonly onProgress: (state: TeamState) => void;
+      readonly signal?: AbortSignal;
+    },
+  ) => Promise<TeamState>;
+  /** Texte de l'avancement de l'équipe, affiché dans la carte de l'outil. */
+  readonly teamProgress?: (state: TeamState) => string;
+  /** Résultat de l'équipe, lu par le modèle pour assembler la réponse. */
+  readonly teamResult?: (state: TeamState) => string;
 }
 
 /** Identifiant de l'assistant actif sur la branche courante, ou undefined. */
@@ -79,10 +95,16 @@ export function parseAssistantMention(text: string): { name: string; rest: strin
 export function recognitionCatalog(
   candidates: readonly AssistantDefinition[],
   displayName: (assistant: AssistantDefinition) => string,
+  team = false,
 ): string {
   return [
     "# Assistants de Jarvis",
     `Des assistants métier peuvent prendre une demande en main. Si la demande de l'utilisateur correspond clairement à l'un d'eux, appelle l'outil ${PROPOSE_TOOL} avant de commencer le travail ; sinon, réponds toi-même. Ne propose jamais un assistant pour une simple question de culture générale.`,
+    ...(team
+      ? [
+          `Si la demande touche clairement plusieurs de ces métiers (par exemple des chiffres à calculer puis un document à rédiger), appelle plutôt ${TEAM_TOOL} : une sous-tâche par assistant (${MIN_SUBTASKS} à ${MAX_SUBTASKS}), dans l'ordre où elles doivent se faire.`,
+        ]
+      : []),
     ...candidates.map((assistant) => {
       const cases = assistant.business.whenToCall.slice(0, 3).join(" ; ");
       return `- ${assistant.id} (${displayName(assistant)}) : ${frenchText(assistant.business.reason)} Pour : ${cases}.`;
@@ -92,12 +114,30 @@ export function recognitionCatalog(
 
 export const PROPOSE_TOOL = "propose_assistant";
 
+/** Consignes quand l'utilisateur a demandé une équipe (`/equipe`) : tous les assistants. */
+export function teamInstructions(
+  assistants: readonly AssistantDefinition[],
+  displayName: (assistant: AssistantDefinition) => string,
+): string {
+  return [
+    "# Équipe d'assistants demandée",
+    `L'utilisateur veut que sa demande soit traitée par une équipe d'assistants. Tu es le chef d'orchestre : découpe la demande en ${MIN_SUBTASKS} à ${MAX_SUBTASKS} sous-tâches, chacune confiée à l'assistant du métier concerné, dans l'ordre où elles doivent se faire, puis appelle ${TEAM_TOOL}. Ne fais pas le travail toi-même. Si la demande ne relève que d'un seul assistant ou d'aucun, dis-le simplement à l'utilisateur.`,
+    ...assistants.map((assistant) => {
+      const cases = assistant.business.whenToCall.slice(0, 3).join(" ; ");
+      return `- ${assistant.id} (${displayName(assistant)}) : ${frenchText(assistant.business.reason)} Pour : ${cases}.`;
+    }),
+  ].join("\n");
+}
+
 export function createAssistantsExtension(deps: AssistantsExtensionDeps): ExtensionFactory {
   return (pi) => {
     // Outils actifs avant la restriction, rendus quand l'assistant s'en va.
     let baseline: string[] | undefined;
     // Assistants que l'utilisateur a refusés dans cette discussion : plus proposés.
     const declined = new Set<string>();
+    // Mode équipe (A7) : demandé par `/equipe`, ou refusé une fois dans cette discussion.
+    let teamRequested = false;
+    let teamDeclined = false;
 
     // Les consignes de l'assistant, suivies de son carnet s'il en a un.
     const instructions = (assistant: AssistantDefinition) => {
@@ -122,6 +162,13 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
     // Entretien de l'atelier ouvert sur la branche courante (relu à chaque `refresh`).
     let atelierOpen = false;
 
+    // L'équipe est offerte s'il y a au moins deux assistants à réunir.
+    const teamOffered = () =>
+      deps.runTeam !== undefined &&
+      (teamRequested
+        ? deps.assistants().length >= MIN_SUBTASKS
+        : !teamDeclined && candidates().length >= MIN_SUBTASKS);
+
     const applyTools = (assistant: AssistantDefinition | undefined) => {
       const allowed = assistant?.technical.tools;
       if (allowed) {
@@ -138,6 +185,7 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
       const wanted = new Map([
         [PROPOSE_TOOL, !assistant && !atelierOpen && candidates().length > 0],
         [DRAFT_TOOL, !assistant && atelierOpen && deps.saveDraft !== undefined],
+        [TEAM_TOOL, !assistant && !atelierOpen && teamOffered()],
       ]);
       const current = pi.getActiveTools();
       const next = [
@@ -185,6 +233,8 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
     pi.on("session_start", (_event, ctx) => {
       baseline = undefined;
       declined.clear();
+      teamRequested = false;
+      teamDeclined = false;
       refresh(ctx);
     });
 
@@ -220,10 +270,15 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
           systemPrompt: `${event.systemPrompt}\n\n${atelierInstructions(tools, base)}`,
         };
       }
+      if (teamRequested && teamOffered()) {
+        return {
+          systemPrompt: `${event.systemPrompt}\n\n${teamInstructions(deps.assistants(), deps.displayName)}`,
+        };
+      }
       const offered = candidates();
       if (offered.length === 0) return undefined;
       return {
-        systemPrompt: `${event.systemPrompt}\n\n${recognitionCatalog(offered, deps.displayName)}`,
+        systemPrompt: `${event.systemPrompt}\n\n${recognitionCatalog(offered, deps.displayName, teamOffered())}`,
       };
     });
 
@@ -291,6 +346,118 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
           ),
           details: { accepted: true, assistant: assistant.id },
         };
+      },
+    });
+
+    pi.registerTool({
+      name: TEAM_TOOL,
+      label: deps.t("tool.label.team"),
+      description: `Hand a request that spans several business areas to a team of Jarvis's assistants. Each subtask runs in its own child thread under the assistant you name, with that assistant's tools only, in the order given; each one receives the reports of the previous ones. A final review, without tools, checks the whole and sends remarks back once. Returns every report and the review, from which you write the answer to the user.`,
+      promptSnippet: `${TEAM_TOOL}: split a request across several business assistants, then review the result.`,
+      parameters: {
+        type: "object",
+        properties: {
+          request: {
+            type: "string",
+            description: "The user's request, restated in full so each assistant understands it.",
+          },
+          subtasks: {
+            type: "array",
+            minItems: MIN_SUBTASKS,
+            maxItems: MAX_SUBTASKS,
+            description: "The subtasks, in the order they must be done.",
+            items: {
+              type: "object",
+              properties: {
+                assistant: { type: "string", description: "The assistant's id." },
+                task: {
+                  type: "string",
+                  description: "What this assistant must do, concrete and self-contained.",
+                },
+              },
+              required: ["assistant", "task"],
+            },
+          },
+        },
+        required: ["request", "subtasks"],
+      },
+      async execute(toolCallId, params, signal, onUpdate, ctx) {
+        const text = (value: string) => ({ content: [{ type: "text" as const, text: value }] });
+        if (!deps.runTeam || active(ctx) || !teamOffered()) {
+          return { ...text("No team can be formed now: answer yourself."), details: {} };
+        }
+        const explicit = teamRequested;
+        const allowed = new Set(
+          (explicit ? deps.assistants() : candidates()).map((assistant) => assistant.id),
+        );
+        let plan: TeamPlan;
+        try {
+          plan = parseTeamPlan(params, (id) => allowed.has(id));
+        } catch (error) {
+          if (!(error instanceof TeamError)) throw error;
+          return {
+            ...text(`The plan is invalid: ${error.message} Fix it and call ${TEAM_TOOL} again.`),
+            details: { error: error.message },
+          };
+        }
+        const name = (id: string) => {
+          const assistant = deps.assistants().find((entry) => entry.id === id);
+          return assistant ? deps.displayName(assistant) : id;
+        };
+        const ask =
+          !explicit &&
+          plan.subtasks.some((subtask) => deps.recognition(subtask.assistantId) === "propose");
+        if (ask) {
+          const accepted = await ctx.ui.confirm(
+            deps.t("team.propose.title"),
+            [
+              ...plan.subtasks.map(
+                (subtask, index) => `${index + 1}. ${name(subtask.assistantId)} — ${subtask.task}`,
+              ),
+              "",
+              deps.t("team.propose.detail"),
+            ].join("\n"),
+          );
+          if (!accepted) {
+            teamDeclined = true;
+            applyTools(undefined);
+            return {
+              ...text(
+                "The user prefers no team. Continue as Jarvis and do not propose a team again in this conversation.",
+              ),
+              details: { accepted: false },
+            };
+          }
+        }
+        teamRequested = false;
+        const progress = (state: TeamState) =>
+          onUpdate?.({
+            content: [{ type: "text", text: deps.teamProgress?.(state) ?? "" }],
+            details: state,
+          });
+        const state = await deps.runTeam(ctx, plan, {
+          key: toolCallId,
+          onProgress: progress,
+          ...(signal ? { signal } : {}),
+        });
+        return { ...text(deps.teamResult?.(state) ?? ""), details: state };
+      },
+    });
+
+    pi.registerCommand("equipe", {
+      description: deps.t("team.command.description"),
+      handler: async (args, ctx) => {
+        const request = args.trim();
+        if (!deps.runTeam) return;
+        if (!request) {
+          ctx.ui.notify(deps.t("team.command.usage"), "warning");
+          return;
+        }
+        // L'équipe est menée par Jarvis lui-même, pas par un assistant.
+        if (active(ctx)) pi.appendEntry<AssistantEntryData>(ASSISTANT_ENTRY, { id: null });
+        teamRequested = true;
+        refresh(ctx);
+        pi.sendUserMessage(deps.t("team.command.kickoff", { request }));
       },
     });
 
