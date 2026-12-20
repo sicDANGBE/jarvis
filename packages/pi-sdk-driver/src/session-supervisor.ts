@@ -125,6 +125,7 @@ import {
 } from "./session-supervisor-utils.js";
 import { forcePersistPiSession } from "./compat/pi-session-persistence.js";
 import { createTurnCaptureExtension } from "./turn-capture.js";
+import { createProviderAttributionExtension } from "./provider-attribution.js";
 import { createTranscriptIdentityExtension } from "./transcript-identity.js";
 import {
   createPlanLimitsExtension,
@@ -481,6 +482,11 @@ export class SessionSupervisor {
           ...this.piAddons,
           ...this.builtinExtensions,
           ...this.hiddenExtensions,
+          {
+            name: "jarvis-provider-attribution",
+            hidden: true,
+            factory: createProviderAttributionExtension(),
+          },
           {
             name: "jarvis-plan-limits",
             hidden: true,

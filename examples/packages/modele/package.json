@@ -28,5 +28,8 @@
       "programs": [],
       "secrets": []
     }
+  },
+  "peerDependencies": {
+    "typebox": "^1.3.27"
   }
 }

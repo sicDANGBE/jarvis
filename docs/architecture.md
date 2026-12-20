@@ -176,7 +176,7 @@ réglages de projet, persistance de session), pour qu'un changement amont casse 
 ## Pilote Pi
 
 [`@jarvis/pi-sdk-driver`](../packages/pi-sdk-driver/src) exécute Pi **dans le process main** via
-son SDK (version `^1.4.0` dans `apps/desktop/package.json`). Il :
+son SDK (version `^1.10.0` dans `apps/desktop/package.json`). Il :
 
 - supervise les runtimes et les sessions
   ([`runtime-supervisor.ts`](../packages/pi-sdk-driver/src/runtime-supervisor.ts),

@@ -40,6 +40,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         "Premier lot d'assistants : Serveurs, Documents, Tableurs et Développement sont revus (outils au plus juste, jeu d'essai de cinq cas) ; deux nouveaux arrivent, @schemas pour les schémas draw.io et @recherche pour retrouver et synthétiser l'information de vos dossiers en citant les sources (les documents numérisés attendront l'OCR).",
         "Un démarrage sur cinquante environ pouvait s'arrêter aussitôt : corrigé.",
         "Utilisation par jour, modèle et projet, avec une alerte au seuil de votre choix.",
+        "Le moteur de l'agent (Pi) passe en version 1.10 : catalogue de modèles à jour, et Jarvis retire les en-têtes par lesquels Pi se signale à certains fournisseurs.",
       ],
       en: [
         "Jarvis runs on its own, without a server or the Internet: you administer its settings.",
@@ -66,6 +67,7 @@ export const RELEASE_NOTES: readonly ReleaseNote[] = [
         "First lot of assistants: Servers, Documents, Spreadsheets and Development are revised (tools kept to what they need, a five-case test set); two new ones arrive, @schemas for draw.io diagrams and @recherche to find and summarise the information in your folders, citing the sources (scanned documents will wait for OCR).",
         "About one start in fifty could stop at once: fixed.",
         "Usage per day, model and project, with an alert at the threshold you choose.",
+        "The agent engine (Pi) moves to version 1.10: an up-to-date model catalogue, and Jarvis removes the headers by which Pi announces itself to some providers.",
       ],
     },
   },

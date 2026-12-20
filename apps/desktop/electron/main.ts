@@ -1248,9 +1248,7 @@ const configuredUserDataDir = process.env.PI_APP_USER_DATA_DIR?.trim() || app.ge
 app.setPath("userData", configuredUserDataDir);
 
 // Jarvis's own agent folder (issue #2): Pi and its child processes read PI_CODING_AGENT_DIR.
-// No usage data leaves this computer: Pi's install telemetry (on by default) also adds pi.dev
-// attribution headers to provider requests. Forced off, whatever settings.json says.
-process.env.PI_TELEMETRY = "0";
+// Pi's pi.dev attribution headers are stripped by the driver (jarvis-provider-attribution).
 const agentDirSetup = setupJarvisAgentDir({ userDataDir: configuredUserDataDir });
 if (agentDirSetup.imported.length > 0) {
   console.log(
