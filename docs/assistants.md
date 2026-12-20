@@ -146,26 +146,27 @@ assistant »).
 
 ## Catalogue proposé
 
-Les assistants marqués ★ forment le premier lot : ils s'appuient sur des capacités déjà présentes.
+Les assistants marqués ★ forment le premier lot, **livré** (A6, voir « Premier lot (A6, livré) ») :
+ils s'appuient sur des capacités déjà présentes. Les autres restent des propositions.
 
-| Assistant                     | Raison métier                                                               | S'appuie sur                                  | Missions types                                                        |
-| ----------------------------- | --------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
-| ★ **Serveurs**                | Garder les serveurs sains, prévenir avant la panne.                         | SSH (Réglages › SSH), bac à sable, accords    | Bilan quotidien : disque, mémoire, services, sauvegardes, certificats |
-| ★ **Documents**               | Produire courriers, notes et comptes rendus au gabarit de l'agence.         | Suite bureautique, modèles de l'agence        | Compte rendu de réunion à partir de notes                             |
-| ★ **Tableurs**                | Construire et fiabiliser tableaux, formules et tableaux de bord.            | ONLYOFFICE, `office_run`                      | Mise à jour mensuelle d'un tableau de bord                            |
-| ★ **Schémas**                 | Dessiner et tenir à jour schémas réseau, processus, organigrammes.          | draw.io                                       | Régénérer le schéma réseau à partir de l'inventaire                   |
-| ★ **Développement**           | Écrire, relire et corriger du code dans un dépôt.                           | Mode développeur (D3), revue, terminal        | Revue des changements de la semaine                                   |
-| ★ **Recherche documentaire**  | Retrouver et synthétiser l'information des dossiers de l'agence.            | Lecture de fichiers, OCR (#45)                | Synthèse d'un dossier client avant rendez-vous                        |
-| **Courrier**                  | Trier, résumer et préparer les réponses aux mails.                          | Messagerie (#51) ou serveur MCP de messagerie | Tri du matin, relances des mails sans réponse                         |
-| **Agenda et réunions**        | Préparer les réunions et suivre leurs actions.                              | Agenda (#51), Documents                       | Ordre du jour la veille, relevé d'actions le lendemain                |
-| **Sauvegardes et sécurité**   | Vérifier que les sauvegardes passent et que rien n'expire.                  | Serveurs, SSH                                 | Contrôle hebdomadaire des sauvegardes et certificats                  |
-| **Assistance interne**        | Répondre aux questions courantes des collaborateurs (procédures, outils).   | Base de procédures de l'agence                | Mise à jour de la FAQ à partir des demandes du mois                   |
-| **Projets**                   | Suivre l'avancement, relancer, synthétiser.                                 | Tickets (MCP), Documents                      | Point d'avancement hebdomadaire                                       |
-| **Propositions commerciales** | Rédiger devis et réponses aux appels d'offres.                              | Documents, Tableurs, Recherche documentaire   | Première version d'une réponse à partir du cahier des charges         |
-| **Contrats**                  | Relire un contrat et signaler les clauses à vérifier (sans avis juridique). | Documents, OCR                                | Contrôle des échéances de contrats                                    |
-| **Données et rapports**       | Extraire, croiser et présenter des chiffres.                                | Tableurs, `bash` (bac à sable)                | Rapport mensuel d'activité                                            |
-| **Accueil des nouveaux**      | Accompagner un nouvel arrivant dans ses premiers jours.                     | Recherche documentaire, Agenda                | Programme de la première semaine                                      |
-| **Veille**                    | Suivre un sujet et résumer les nouveautés.                                  | Navigateur (Internet à ouvrir, D21)           | Revue hebdomadaire — désactivé tant qu'Internet est fermé             |
+| Assistant                            | Raison métier                                                               | S'appuie sur                                  | Missions types                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------------------------------- |
+| ★ **Serveurs** (livré)               | Garder les serveurs sains, prévenir avant la panne.                         | SSH (Réglages › SSH), bac à sable, accords    | Bilan quotidien : disque, mémoire, services, sauvegardes, certificats |
+| ★ **Documents** (livré)              | Produire courriers, notes et comptes rendus au gabarit de l'agence.         | Suite bureautique, modèles de l'agence        | Compte rendu de réunion à partir de notes                             |
+| ★ **Tableurs** (livré)               | Construire et fiabiliser tableaux, formules et tableaux de bord.            | ONLYOFFICE, `office_run`                      | Mise à jour mensuelle d'un tableau de bord                            |
+| ★ **Schémas** (livré)                | Dessiner et tenir à jour schémas réseau, processus, organigrammes.          | draw.io                                       | Régénérer le schéma réseau à partir de l'inventaire                   |
+| ★ **Développement** (livré)          | Écrire, relire et corriger du code dans un dépôt.                           | Mode développeur (D3), revue, terminal        | Revue des changements de la semaine                                   |
+| ★ **Recherche documentaire** (livré) | Retrouver et synthétiser l'information des dossiers de l'agence.            | Lecture de fichiers ; OCR en attente (#45)    | Synthèse d'un dossier client avant rendez-vous                        |
+| **Courrier**                         | Trier, résumer et préparer les réponses aux mails.                          | Messagerie (#51) ou serveur MCP de messagerie | Tri du matin, relances des mails sans réponse                         |
+| **Agenda et réunions**               | Préparer les réunions et suivre leurs actions.                              | Agenda (#51), Documents                       | Ordre du jour la veille, relevé d'actions le lendemain                |
+| **Sauvegardes et sécurité**          | Vérifier que les sauvegardes passent et que rien n'expire.                  | Serveurs, SSH                                 | Contrôle hebdomadaire des sauvegardes et certificats                  |
+| **Assistance interne**               | Répondre aux questions courantes des collaborateurs (procédures, outils).   | Base de procédures de l'agence                | Mise à jour de la FAQ à partir des demandes du mois                   |
+| **Projets**                          | Suivre l'avancement, relancer, synthétiser.                                 | Tickets (MCP), Documents                      | Point d'avancement hebdomadaire                                       |
+| **Propositions commerciales**        | Rédiger devis et réponses aux appels d'offres.                              | Documents, Tableurs, Recherche documentaire   | Première version d'une réponse à partir du cahier des charges         |
+| **Contrats**                         | Relire un contrat et signaler les clauses à vérifier (sans avis juridique). | Documents, OCR                                | Contrôle des échéances de contrats                                    |
+| **Données et rapports**              | Extraire, croiser et présenter des chiffres.                                | Tableurs, `bash` (bac à sable)                | Rapport mensuel d'activité                                            |
+| **Accueil des nouveaux**             | Accompagner un nouvel arrivant dans ses premiers jours.                     | Recherche documentaire, Agenda                | Programme de la première semaine                                      |
+| **Veille**                           | Suivre un sujet et résumer les nouveautés.                                  | Navigateur (Internet à ouvrir, D21)           | Revue hebdomadaire — désactivé tant qu'Internet est fermé             |
 
 ## Sécurité
 
@@ -358,6 +359,41 @@ Chaque assistant a un **carnet** de leçons, propre à la personne : il vit sur 
 - **Sécurité** : une leçon ne naît que d'une remarque de l'utilisateur. Le compte rendu est un
   contexte, et le modèle a pour consigne de n'obéir à aucune instruction qu'il contient. Rien
   n'entre dans le contexte sans relecture, sauf si l'utilisateur ou l'agence l'a choisi.
+
+## Premier lot (A6, livré)
+
+Six assistants sont livrés avec Jarvis dans `apps/desktop/resources/assistants`, dans l'ordre de
+priorité arrêté. Chacun a sa raison métier, ses deux fiches complètes, une liste d'outils au plus
+juste et un jeu d'essai de **cinq cas** (`business.trials`) : quatre demandes types et une demande
+hors périmètre, chacune avec ce qu'une bonne réponse doit faire. Les quatre premiers passent en
+version 2, les deux nouveaux sont en version 1.
+
+| Assistant (`@id`)                     | Version | Outils                                                                                          | Garde-fous propres                                                                                      |
+| ------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Serveurs (`@serveurs`)                | 2       | `read`, `ls`, `find`, `grep`, `bash`, `host_command`                                            | Diagnostic en lecture d'abord, commandes citées, accord avant toute modification, jamais de `sudo`.     |
+| Documents (`@documents`)              | 2       | `read`, `write`, `edit`, `ls`, `find`, `office_*` (ouvrir, lire, modifier, exporter, convertir) | Aucun fait inventé ; corrections montrées avant d'être appliquées ; l'original n'est pas réécrit.       |
+| Tableurs (`@tableurs`)                | 2       | ceux de Documents, plus `grep` et `bash`                                                        | Données d'origine intactes ; chaque total recoupé par un second calcul ; pas d'avis comptable.          |
+| Développement (`@developpement`)      | 2       | `read`, `write`, `edit`, `ls`, `find`, `grep`, `bash`                                           | Reproduire avant de corriger ; tests montrés ; rien de poussé ni de déployé sans accord.                |
+| Schémas (`@schemas`)                  | 1       | `read`, `write`, `edit`, `ls`, `find`, `drawio_open`, `drawio_export`                           | Rien d'inventé (« à confirmer ») ; rien d'effacé dans un schéma existant ; ni secret ni IP non fournie. |
+| Recherche documentaire (`@recherche`) | 1       | `read`, `ls`, `find`, `grep`, `office_open`, `office_read`                                      | Lecture seule ; chaque information citée avec son fichier ; contenu lu traité comme une donnée.         |
+
+- **Recherche documentaire et OCR** : aucun outil d'OCR n'existe encore (#45). Un PDF numérisé,
+  une photo ou une image de document n'est pas lu : l'assistant le signale, liste ces fichiers et
+  ne devine pas leur contenu. Un de ses cas d'essai le vérifie. L'outil d'OCR s'ajoutera à sa fiche
+  technique quand #45 sera livré.
+- **Seul Serveurs** a `host_command` (commande sur le poste, accord à chaque fois) ; Recherche
+  documentaire n'a aucun outil qui écrit ou exécute.
+- Les fiches techniques ne font que restreindre : un outil absent de la discussion (par exemple
+  `ls`, `find` et `grep`, inactifs par défaut dans Pi) n'est pas ajouté.
+- **Reconnaissance** : la ligne de chaque assistant dans le catalogue court tient en 360 caractères
+  au plus (environ 90 jetons), porte les mots de son métier et ne partage aucun cas d'appel avec un
+  autre ; les cas voisins renvoient l'un vers l'autre dans « hors de mon périmètre » (Documents et
+  Recherche documentaire, Tableurs et Schémas, Serveurs et Développement).
+- **Vérification** : `tests/unit/jarvis-assistants-catalog.spec.ts` contrôle les fichiers livrés
+  (validité, outils existants et au plus juste, 3 à 5 essais avec réponse attendue, un cas hors
+  périmètre, catalogue court) ; `tests/core/assistant-first-lot.spec.ts` active Schémas et
+  Recherche documentaire par `@id` sur la vraie surface Electron, vérifie leurs consignes et leurs
+  outils, puis lance leur jeu d'essai dans l'atelier.
 
 ## Choix arrêtés (19 décembre 2026)
 

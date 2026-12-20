@@ -35,6 +35,7 @@ const TOOL_SUGGESTIONS = [
   "office_convert",
   "browser_open",
   "drawio_open",
+  "drawio_export",
 ];
 
 function errorMessage(reason: unknown): string {

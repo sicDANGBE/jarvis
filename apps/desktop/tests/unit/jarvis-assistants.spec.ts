@@ -40,6 +40,8 @@ test.describe("assistants (D25, #92)", () => {
     expect(store.list().map((assistant) => assistant.id)).toEqual([
       "developpement",
       "documents",
+      "recherche",
+      "schemas",
       "serveurs",
       "tableurs",
     ]);
@@ -57,6 +59,8 @@ test.describe("assistants (D25, #92)", () => {
       "office_run",
       "office_export",
       "office_convert",
+      "drawio_open",
+      "drawio_export",
     ]);
     for (const assistant of store.list()) {
       for (const tool of assistant.technical.tools ?? []) expect(known.has(tool)).toBe(true);
@@ -105,6 +109,9 @@ test.describe("assistants (D25, #92)", () => {
     expect(findAssistant(list, "developpement")?.id).toBe("developpement");
     expect(findAssistant(list, "@Développement")?.id).toBe("developpement");
     expect(findAssistant(list, "spreadsheets")?.id).toBe("tableurs");
+    expect(findAssistant(list, "@schemas")?.id).toBe("schemas");
+    expect(findAssistant(list, "Diagrams")?.id).toBe("schemas");
+    expect(findAssistant(list, "recherche documentaire")?.id).toBe("recherche");
     expect(findAssistant(list, "inconnu")).toBeUndefined();
   });
 

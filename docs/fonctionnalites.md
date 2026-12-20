@@ -228,9 +228,20 @@ l'assistant, `/assistant off` rend la main à Jarvis. Tant qu'il est actif :
 - « Exporter » produit un paquet `.tgz`, et « Importer… » lit un `.json` ou un `.tgz` sans rien
   exécuter. Un paquet peut livrer des assistants (`jarvis.assistants`).
 
-Livrés avec Jarvis (`resources/assistants`) : **Serveurs**, **Documents**, **Tableurs**,
-**Développement**. Un fichier JSON déposé dans `<userData>/assistants` ajoute un assistant, ou
-remplace celui livré au même identifiant ; un fichier invalide est ignoré. Format et suite (missions, carnet) :
+**Premier lot (issue #97).** Livrés avec Jarvis (`resources/assistants`), chacun avec ses deux
+fiches, une liste d'outils au plus juste et un jeu d'essai de cinq cas :
+
+| Assistant                                 | Outils                                                                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
+| **Serveurs** (`@serveurs`)                | `read`, `ls`, `find`, `grep`, `bash`, `host_command` (pas d'outil d'écriture ; `host_command` demande un accord à chaque fois) |
+| **Documents** (`@documents`)              | `read`, `write`, `edit`, `ls`, `find`, `office_open`, `office_read`, `office_run`, `office_export`, `office_convert`           |
+| **Tableurs** (`@tableurs`)                | les mêmes, plus `grep` et `bash` (calculs de contrôle sur les CSV)                                                             |
+| **Développement** (`@developpement`)      | `read`, `write`, `edit`, `ls`, `find`, `grep`, `bash`                                                                          |
+| **Schémas** (`@schemas`)                  | `read`, `write`, `edit`, `ls`, `find`, `drawio_open`, `drawio_export`                                                          |
+| **Recherche documentaire** (`@recherche`) | `read`, `ls`, `find`, `grep`, `office_open`, `office_read` (lecture seule ; l'OCR attend #45)                                  |
+
+Un fichier JSON déposé dans `<userData>/assistants` ajoute un assistant, ou remplace celui livré au
+même identifiant ; un fichier invalide est ignoré. Format, catalogue et suite (missions, carnet) :
 [assistants.md](assistants.md).
 
 **Missions (issue #95).** Réglages › Missions (aussi dans la barre latérale) : un travail régulier

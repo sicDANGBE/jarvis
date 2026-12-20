@@ -20,6 +20,17 @@ const system = (request: ScriptedChatRequest) =>
     .map((message) => message.content)
     .join("\n");
 
+// Promoting a lesson writes the version after the one Jarvis ships.
+const promotedVersion = async () =>
+  (
+    JSON.parse(
+      await readFile(
+        join(__dirname, "..", "..", "resources", "assistants", "documents.json"),
+        "utf8",
+      ),
+    ) as { version: number }
+  ).version + 1;
+
 // Issue #96: a reaction to a mission's report makes the assistant reflect and propose lessons;
 // once the user accepts them, they enter the assistant's context. Merge and promotion included.
 test("reactions fill the assistant's notebook, which the user reviews and the assistant follows", async () => {
@@ -184,12 +195,15 @@ test("reactions fill the assistant's notebook, which the user reviews and the as
       .getByTestId("notebook-accepted")
       .getByRole("button", { name: "Write into the assistant" })
       .click();
-    await expect(notebook.getByTestId("notebook-retired")).toContainText("written into version 2");
+    const promoted = await promotedVersion();
+    await expect(notebook.getByTestId("notebook-retired")).toContainText(
+      `written into version ${promoted}`,
+    );
     await expect(notebook.getByTestId("notebook-accepted")).toHaveCount(0);
     await notebook.getByRole("button", { name: "Back to the assistants" }).click();
     await expect(
       surface.getByTestId("assistant-row-documents").locator("..").locator(".."),
-    ).toContainText("version 2");
+    ).toContainText(`version ${promoted}`);
 
     // 5. Everything stays on this computer, in the user's data folder.
     const saved = JSON.parse(await readFile(join(userDataDir, "notebook.json"), "utf8")) as {
