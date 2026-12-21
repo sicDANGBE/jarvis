@@ -1,3 +1,5 @@
+import { DictationButton } from "../dictation/dictation-button";
+import { appendDictation } from "../dictation/dictation-text";
 import { useTranslation } from "../../i18n";
 import { MissionRunBar } from "../missions/mission-reactions";
 import {
@@ -264,6 +266,11 @@ export function ComposerPanel({
                   ) : null}
                 </div>
                 <div className="composer__actions">
+                  <DictationButton
+                    onText={(text, first, protocol) =>
+                      setComposerDraft((draft) => appendDictation(draft, text, { first, protocol }))
+                    }
+                  />
                   <button
                     aria-label={t("composer.attachFiles")}
                     className="icon-button composer__attach"

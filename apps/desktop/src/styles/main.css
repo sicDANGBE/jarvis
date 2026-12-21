@@ -1065,6 +1065,35 @@
   background: transparent;
 }
 
+/* Dictation (#46): the microphone, red while it listens. */
+.composer__dictation {
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-md);
+  color: var(--muted-strong);
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.composer__dictation--on {
+  color: var(--error);
+  background: var(--danger-tint-bg);
+  border-color: var(--danger-tint-border);
+}
+
+.composer__dictation[data-phase="finishing"] {
+  opacity: 0.6;
+}
+
+.composer__dictation-error {
+  max-width: 280px;
+  overflow: hidden;
+  color: var(--error);
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .composer__actions .button--cta-icon {
   width: 32px;
   min-width: 32px;
@@ -4486,4 +4515,9 @@ mark.thread-find-active {
   display: flex;
   justify-content: flex-end;
   gap: var(--space-2);
+}
+
+/* Settings › Voice (#46): addresses and model names are long. */
+.settings-voice__input {
+  width: min(340px, 100%);
 }

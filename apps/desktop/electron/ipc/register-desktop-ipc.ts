@@ -1,3 +1,4 @@
+import type { DictationService } from "../jarvis/dictation-service";
 import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
 import { registerPackagesIpc, type PackageCapabilities } from "./register-packages-ipc";
 import { toAppearanceState } from "../../contracts/appearance";
@@ -313,6 +314,8 @@ export interface DesktopIpcCapabilities {
     redact(details: SessionContextDetails): SessionContextDetails;
     save(window: BrowserWindow, json: string): Promise<string | null>;
   };
+  /** Dictée (issue #46). */
+  readonly dictation: DictationService;
   readonly browser: {
     state(): BrowserState;
     open(url: string): Promise<BrowserState>;
@@ -935,6 +938,30 @@ export function registerDesktopIpc({
   ipcMain.handle(desktopIpc.chooseSandboxFolder, (event) =>
     capabilities.chooseSandboxFolder(windows.windowForSender(event.sender)),
   );
+  ipcMain.handle(desktopIpc.getDictation, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.dictation.availability();
+  });
+  ipcMain.handle(desktopIpc.dictationStart, (event) => {
+    windows.windowForSender(event.sender);
+    const sender = event.sender;
+    return capabilities.dictation.start({
+      id: sender.id,
+      send: (dictationEvent) => {
+        if (!sender.isDestroyed()) sender.send(desktopIpc.dictationEvent, dictationEvent);
+      },
+      once: (name, listener) => sender.once(name, listener),
+    });
+  });
+  ipcMain.on(desktopIpc.dictationAudio, (event, id: unknown, pcm: unknown) => {
+    capabilities.dictation.append(event.sender.id, id, pcm);
+  });
+  ipcMain.on(desktopIpc.dictationStop, (event, id: unknown) => {
+    capabilities.dictation.stop(event.sender.id, id);
+  });
+  ipcMain.on(desktopIpc.dictationCancel, (event, id: unknown) => {
+    capabilities.dictation.cancel(event.sender.id, id);
+  });
   ipcMain.handle(desktopIpc.chooseOfficeProgram, (event) => {
     const window = windows.windowForSender(event.sender);
     return capabilities.chooseOfficeProgram(window);

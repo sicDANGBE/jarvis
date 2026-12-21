@@ -573,7 +573,14 @@ Pour la phase de test, c'est celui de l'**API Albert** (Whisper). Ce service ét
 hôte doit être autorisé dans la configuration de développement (`egress.hosts`), et chaque envoi est
 signalé par la passerelle réseau.
 
-**À préciser.** La taille des tranches, le point d'accès de synthèse vocale et celui de l'OCR.
+**Précisions (2026-12-21, issue #46).** La dictée accepte **deux protocoles** compatibles OpenAI,
+au choix dans Réglages › Voix : `/v1/audio/transcriptions` (tranches coupées sur les silences, de 4 à
+25 s) et `/v1/realtime` (flux continu par WebSocket, texte affiché pendant que l'on parle). Configuration
+recommandée : **Whisper large-v3-turbo sur vLLM** ; Voxtral Mini 4B Realtime sur vLLM pour le temps
+réel ; whisper.cpp sur la boucle locale pour un poste sans GPU. Le texte reconnu va dans le champ de
+saisie, jamais envoyé sans relecture. Détails : [voix.md](voix.md).
+
+**À préciser.** Le point d'accès de synthèse vocale et celui de l'OCR.
 
 ## D19 — Identité visuelle et menu utilisateur
 

@@ -11,6 +11,7 @@ import type {
   MissionRun,
   MissionsState,
 } from "../contracts/missions";
+import type { DictationAvailability, DictationEvent } from "../contracts/dictation";
 import type { Lesson, LessonUpdate, NotebookState } from "../contracts/notebooks";
 import type { PackagePreview, PackageSource, PackagesState } from "../contracts/packages";
 import type { BuiltinPackageId } from "../contracts/features";
@@ -368,6 +369,19 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.getDesktopTools) as Promise<readonly DesktopToolStatus[]>,
   chooseSandboxFolder: () =>
     ipcRenderer.invoke(desktopIpc.chooseSandboxFolder) as Promise<string | null>,
+  getDictation: () => ipcRenderer.invoke(desktopIpc.getDictation) as Promise<DictationAvailability>,
+  startDictation: () => ipcRenderer.invoke(desktopIpc.dictationStart) as Promise<string>,
+  sendDictationAudio: (id: string, pcm: Uint8Array) =>
+    ipcRenderer.send(desktopIpc.dictationAudio, id, pcm),
+  stopDictation: (id: string) => ipcRenderer.send(desktopIpc.dictationStop, id),
+  cancelDictation: (id: string) => ipcRenderer.send(desktopIpc.dictationCancel, id),
+  onDictationEvent: (listener: (event: DictationEvent) => void) => {
+    const handle = (_event: Electron.IpcRendererEvent, event: DictationEvent) => listener(event);
+    ipcRenderer.on(desktopIpc.dictationEvent, handle);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.dictationEvent, handle);
+    };
+  },
   chooseOfficeProgram: () =>
     ipcRenderer.invoke(desktopIpc.chooseOfficeProgram) as Promise<string | null>,
   runProposedCommand: (workspaceId: string, command: string) =>

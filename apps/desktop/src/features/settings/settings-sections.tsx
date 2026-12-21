@@ -6,6 +6,7 @@ import {
   ExtensionIcon,
   GlobeIcon,
   KeyboardIcon,
+  MicIcon,
   LockIcon,
   ModelIcon,
   PackageIcon,
@@ -91,6 +92,15 @@ export const SETTINGS_SECTIONS = [
     icon: <GlobeIcon />,
     keywords: ["internet", "network", "réseau", "proxy", "hosts", "sites", "intranet"],
     descriptionKey: "settings.section.network.description",
+    needsWorkspace: false,
+  },
+  {
+    id: "voice",
+    titleKey: "settings.nav.voice",
+    groupKey: "settings.group.app",
+    icon: <MicIcon />,
+    keywords: ["voix", "voice", "dictée", "dictation", "micro", "whisper", "voxtral", "vllm"],
+    descriptionKey: "settings.section.voice.description",
     needsWorkspace: false,
   },
   {

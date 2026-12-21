@@ -1,3 +1,6 @@
+import { DictationButton } from "../dictation/dictation-button";
+import { appendDictation } from "../dictation/dictation-text";
+import type { DictationProtocol } from "../../../contracts/dictation";
 import { PackagesHint } from "../packages/packages-page";
 import { NetworkChoice } from "../network/network-choice";
 import { packageAvailable, useAppFeatures } from "../../app/app-features";
@@ -138,6 +141,8 @@ export function NewThreadView({
 }: NewThreadViewProps) {
   const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const promptRef = useRef(prompt);
+  promptRef.current = prompt;
   const workspace = workspaces.find((entry) => entry.id === selectedWorkspaceId);
 
   useEffect(() => {
@@ -247,6 +252,14 @@ export function NewThreadView({
                   modelOnboarding={modelOnboarding}
                   hasContent={Boolean(prompt.trim() || attachments.length > 0)}
                   fileInputRef={fileInputRef}
+                  onDictation={(text, first, protocol) => {
+                    // Plusieurs morceaux peuvent arriver avant le rendu suivant.
+                    promptRef.current = appendDictation(promptRef.current, text, {
+                      first,
+                      protocol,
+                    });
+                    onChangePrompt(promptRef.current);
+                  }}
                   onSelectEnvironment={onSelectEnvironment}
                   onSetModel={onSetModel}
                   onSetThinking={onSetThinking}
@@ -279,6 +292,7 @@ interface NewThreadComposerFooterProps {
   readonly extensionFlags: ExtensionFlagValues;
   readonly onSetExtensionFlag: (name: string, value: boolean | string) => void;
   readonly onAddAttachments: (files: File[]) => void;
+  readonly onDictation: (text: string, first: boolean, protocol: DictationProtocol) => void;
   readonly onSubmit: () => void;
 }
 
@@ -297,6 +311,7 @@ function NewThreadComposerFooter({
   extensionFlags,
   onSetExtensionFlag,
   onAddAttachments,
+  onDictation,
   onSubmit,
 }: NewThreadComposerFooterProps) {
   const { t } = useTranslation();
@@ -353,6 +368,7 @@ function NewThreadComposerFooter({
           </div>
 
           <div className="composer__actions">
+            <DictationButton onText={onDictation} />
             <input
               ref={fileInputRef}
               hidden

@@ -1,3 +1,4 @@
+import type { DictationAvailability, DictationEvent } from "./dictation";
 import type {
   AssistantCatalog,
   AssistantDefinition,
@@ -188,6 +189,12 @@ export const uiLocaleArgumentPrefix = "--jarvis-ui-locale=";
 export const desktopIpc = {
   networkActivity: "jarvis:network-activity",
   browserState: "jarvis:browser-state",
+  getDictation: "jarvis:get-dictation",
+  dictationStart: "jarvis:dictation-start",
+  dictationAudio: "jarvis:dictation-audio",
+  dictationStop: "jarvis:dictation-stop",
+  dictationCancel: "jarvis:dictation-cancel",
+  dictationEvent: "jarvis:dictation-event",
   browserActivity: "jarvis:browser-activity",
   getBrowserState: "jarvis:get-browser-state",
   browserOpen: "jarvis:browser-open",
@@ -919,6 +926,15 @@ export interface PiDesktopApi {
   /** A folder to open to the agent's commands; null when cancelled. */
   chooseSandboxFolder(): Promise<string | null>;
   chooseOfficeProgram(): Promise<string | null>;
+  /** Dictée (issue #46) : réglée ou non, et par quel protocole. */
+  getDictation(): Promise<DictationAvailability>;
+  /** Ouvre une dictée ; le texte arrive par `onDictationEvent`. */
+  startDictation(): Promise<string>;
+  /** PCM16 mono 16 kHz capté au micro. */
+  sendDictationAudio(id: string, pcm: Uint8Array): void;
+  stopDictation(id: string): void;
+  cancelDictation(id: string): void;
+  onDictationEvent(listener: (event: DictationEvent) => void): () => void;
   /** The command sandbox's layer (issue #55). */
   getSandboxStatus(): Promise<SandboxStatus>;
   /** The user's consumption from this computer's sessions (issue #49). */

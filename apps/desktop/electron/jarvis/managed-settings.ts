@@ -14,6 +14,8 @@
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 
+import { DICTATION_PROTOCOLS } from "../../contracts/dictation";
+import { isDictationUrl } from "./dictation";
 import { isHostPattern } from "./egress-guard";
 import type { ManagedSettingSource, ManagedSettingView } from "../../contracts/managed-settings";
 
@@ -56,6 +58,18 @@ export const SETTING_DEFINITIONS = {
   "assistants.recognitionByAssistant": { type: "string-list", jarvisDefault: [] },
   /** Leçons du carnet (A5) acceptées sans relecture ; désactivé : l'utilisateur relit chacune. */
   "assistants.lessons.autoAccept": { type: "boolean", jarvisDefault: false },
+  /** Dictée (#46) : bouton micro du champ de saisie, quand un point d'accès est réglé. */
+  "voice.dictation": { type: "boolean", jarvisDefault: true },
+  /** Point d'accès de reconnaissance vocale, compatible OpenAI (`http://serveur:8000/v1`). */
+  "voice.transcription.url": { type: "string", jarvisDefault: "" },
+  /** `transcriptions` (par tranches, Whisper…) ou `realtime` (en continu, Voxtral Realtime). */
+  "voice.transcription.protocol": { type: "string", jarvisDefault: "transcriptions" },
+  /** Modèle servi par le point d'accès, par exemple `openai/whisper-large-v3-turbo`. */
+  "voice.transcription.model": { type: "string", jarvisDefault: "" },
+  /** Langue de la dictée (ISO 639-1) ; vide : détectée par le modèle. */
+  "voice.transcription.language": { type: "string", jarvisDefault: "fr" },
+  /** Nom de la clé d'accès dans le coffre-fort, s'il en faut une. */
+  "voice.transcription.secret": { type: "string", jarvisDefault: "" },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;
@@ -88,6 +102,19 @@ export function isValidSettingValue(key: SettingKey, value: unknown): value is S
       Array.isArray(value) &&
       value.every((entry) => typeof entry === "string" && RECOGNITION_ENTRY.test(entry))
     );
+  }
+  if (key === "voice.transcription.url") return typeof value === "string" && isDictationUrl(value);
+  if (key === "voice.transcription.protocol") {
+    return (DICTATION_PROTOCOLS as readonly unknown[]).includes(value);
+  }
+  if (key === "voice.transcription.model") {
+    return typeof value === "string" && value.length <= 200 && !/[\s]/.test(value);
+  }
+  if (key === "voice.transcription.language") {
+    return typeof value === "string" && /^([a-z]{2,3})?$/.test(value);
+  }
+  if (key === "voice.transcription.secret") {
+    return typeof value === "string" && /^([a-z0-9][a-z0-9._-]{0,63})?$/.test(value);
   }
   if (key === "context.compactionThreshold") {
     return (

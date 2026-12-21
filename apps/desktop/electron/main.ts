@@ -112,6 +112,8 @@ import {
 } from "./jarvis/office-suite";
 import { liteLlmRoute, parseLiteLlmKeyInfo, parseLiteLlmModelInfo } from "./jarvis/litellm";
 import { SandboxProxy } from "./jarvis/sandbox-proxy";
+import { DictationService } from "./jarvis/dictation-service";
+import type { DictationProtocol } from "../contracts/dictation";
 import { hostAllowed, restrictionOf } from "./jarvis/assistant-limits";
 import { reviewAction } from "./jarvis/reviewer";
 import { isApprovalMode, type ApprovalsConfig } from "../contracts/approvals";
@@ -282,6 +284,15 @@ function broadcastNetworkActivity(event: NetworkActivityEvent): void {
 const isDev = Boolean(process.env.ELECTRON_RENDERER_URL);
 const appTestMode = resolveAppTestMode(process.env.PI_APP_TEST_MODE);
 const windowTestMode = appTestMode ?? "foreground";
+// Tests de la dictée (#46) : un micro simulé par Chromium, lisant un fichier WAV s'il est donné.
+const fakeMicrophone = appTestMode ? process.env.JARVIS_TEST_FAKE_MICROPHONE : undefined;
+if (fakeMicrophone) {
+  app.commandLine.appendSwitch("use-fake-device-for-media-stream");
+  app.commandLine.appendSwitch("use-fake-ui-for-media-stream");
+  if (fakeMicrophone !== "1") {
+    app.commandLine.appendSwitch("use-file-for-fake-audio-capture", fakeMicrophone);
+  }
+}
 const devReloadMarkersEnabled = process.env.PI_APP_DEV_RELOAD_MARKERS === "1";
 const TURN_CAPTURE_BACKSTOP_MS = 10_000;
 let store: DesktopAppStore;
@@ -1936,6 +1947,38 @@ function refuseAssistantHost(host: string, assistant: AssistantDefinition) {
   );
 }
 
+/** Dictée (issue #46) : réglée quand un point d'accès et un modèle sont donnés. */
+function dictationSettings() {
+  const protocol: DictationProtocol =
+    managedSettings.getString("voice.transcription.protocol") === "realtime"
+      ? "realtime"
+      : "transcriptions";
+  return {
+    enabled: managedSettings.getBoolean("voice.dictation"),
+    url: managedSettings.getString("voice.transcription.url"),
+    protocol,
+    model: managedSettings.getString("voice.transcription.model"),
+    language: managedSettings.getString("voice.transcription.language"),
+    secret: managedSettings.getString("voice.transcription.secret"),
+  };
+}
+const dictationService = new DictationService({
+  availability: () => {
+    const settings = dictationSettings();
+    return {
+      available: settings.enabled && settings.url !== "" && settings.model !== "",
+      protocol: settings.protocol,
+    };
+  },
+  config: async () => {
+    const { url, protocol, model, language, secret } = dictationSettings();
+    const apiKey = secret ? (await vaultService.opened())?.value(secret) : undefined;
+    if (secret && !apiKey) throw new Error(mainT("dictation.secretMissing", { name: secret }));
+    return { url, protocol, model, language, ...(apiKey ? { apiKey } : {}) };
+  },
+  failed: (detail) => mainT("dictation.failed", { detail }),
+});
+
 // Built-in browser the agent drives (issue #28): shown in the side panel, behind the gateway.
 const agentBrowser = new AgentBrowser({
   onState: (state) => broadcastToWindows(desktopIpc.browserState, state),
@@ -2919,6 +2962,7 @@ app
           }
           return chosen;
         },
+        dictation: dictationService,
         chooseOfficeProgram: async (window) => {
           const result = await dialog.showOpenDialog(window, {
             title: mainT("office.choose"),

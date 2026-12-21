@@ -190,6 +190,30 @@
           "$ref": "#/$defs/booleanSetting",
           "description": "Leçons proposées par la réflexion après une réaction (carnet des assistants) acceptées sans relecture. Défaut de Jarvis : false, l'utilisateur relit chaque leçon."
         },
+        "voice.dictation": {
+          "$ref": "#/$defs/booleanSetting",
+          "description": "Micro de dictée dans le champ de saisie, affiché dès qu'une adresse de service et un modèle sont réglés. Défaut de Jarvis : true."
+        },
+        "voice.transcription.url": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Base de l'API de reconnaissance vocale compatible OpenAI (http ou https, sans identifiants), par exemple http://serveur:8000/v1. Défaut de Jarvis : vide, pas de dictée."
+        },
+        "voice.transcription.protocol": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "transcriptions (/v1/audio/transcriptions, l'audio par tranches) ou realtime (/v1/realtime, flux continu par WebSocket, par exemple Voxtral Realtime sur vLLM). Défaut de Jarvis : transcriptions."
+        },
+        "voice.transcription.model": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Modèle de reconnaissance vocale tel que le service le nomme, par exemple openai/whisper-large-v3-turbo. Défaut de Jarvis : vide."
+        },
+        "voice.transcription.language": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Code de la langue dictée (deux ou trois lettres) ; vide : détectée par le modèle. Défaut de Jarvis : fr."
+        },
+        "voice.transcription.secret": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Nom du secret du coffre-fort envoyé au service (Authorization: Bearer), s'il en demande un. Défaut de Jarvis : vide, aucune clé."
+        },
         "context.compactionThreshold": {
           "$ref": "#/$defs/stringSetting",
           "description": "Taille du contexte, en jetons (nombre entier, au moins 20000), au-delà de laquelle une discussion se résume en arrière-plan. Défaut de Jarvis : 400000. Vide : le déclenchement propre au modèle (fenêtre moins la réserve). Un modèle dont la fenêtre est plus petite se résume avant de la remplir."

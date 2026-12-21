@@ -670,6 +670,10 @@ export const fr: Partial<Messages> = {
   "newThread.openFolder": "Ouvrez un dossier pour commencer",
   "newThread.title": "Que puis-je faire pour vous ?",
   "newThread.promptLabel": "Message de la nouvelle discussion",
+  "dictation.start": "Dicter",
+  "dictation.stop": "Arrêter la dictée",
+  "dictation.finishing": "Fin de la transcription…",
+  "dictation.unavailable": "Dictée impossible : {detail}",
   "composer.attachFiles": "Joindre des fichiers",
   "newThread.start": "Lancer la discussion",
   "customize.intro": "Méthodes réutilisables et modules que Jarvis charge pour {workspace}.",
@@ -1911,6 +1915,31 @@ export const fr: Partial<Messages> = {
     "Il n'accède pas à Internet. Si votre modèle est hébergé en ligne, vous pouvez l'autoriser maintenant, ou plus tard pour chaque site. Chaque accès vous est toujours signalé.",
   "network.choice.intranet": "Rester sur le réseau local",
   "network.choice.internet": "Autoriser Internet",
+  "settings.nav.voice": "Voix",
+  "settings.section.voice.description":
+    "Dictez à Jarvis au lieu d'écrire. L'audio part vers le service de reconnaissance vocale réglé ici, et nulle part ailleurs.",
+  "voice.dictation.group": "Dictée",
+  "voice.dictation.groupHelp":
+    "Un service compatible OpenAI : serveur de l'agence (vLLM avec Whisper ou Voxtral), programme installé sur ce poste, ou fournisseur de confiance. Le texte reconnu arrive dans le champ de saisie ; vous le relisez avant d'envoyer.",
+  "voice.dictation.title": "Micro dans le champ de saisie",
+  "voice.dictation.description": "Affiché dès qu'un service et un modèle sont réglés.",
+  "voice.protocol.title": "Protocole",
+  "voice.protocol.description":
+    "Transcriptions : l'audio part par courtes tranches (Whisper et la plupart des services). Temps réel : un flux continu, le texte s'affiche pendant que vous parlez (vLLM avec Voxtral Realtime).",
+  "voice.protocol.transcriptions": "Transcriptions (/v1/audio/transcriptions)",
+  "voice.protocol.realtime": "Temps réel (/v1/realtime)",
+  "voice.url.title": "Adresse du service",
+  "voice.url.description": "Adresse de base de l'API, terminée par /v1.",
+  "voice.model.title": "Modèle",
+  "voice.model.description":
+    "Tel que le service le nomme, par exemple openai/whisper-large-v3-turbo ou mistralai/Voxtral-Mini-4B-Realtime-2602.",
+  "voice.language.title": "Langue",
+  "voice.language.description": "Code à deux lettres (fr, en) ; vide : détectée par le modèle.",
+  "voice.secret.title": "Clé d'accès",
+  "voice.secret.description":
+    "Nom de la clé dans le coffre-fort, si le service en demande une ; elle n'est jamais affichée ni écrite dans les réglages.",
+  "voice.remoteNotice":
+    "Votre voix quittera ce poste pour ce service. La passerelle réseau décide toujours et vous signale chaque accès.",
   "settings.nav.network": "Réseau",
   "settings.section.network.description":
     "Ce que Jarvis peut joindre. Chaque accès vous est signalé.",

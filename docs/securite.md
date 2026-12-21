@@ -183,6 +183,18 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
   proxy du bac à sable), pas celles du terminal intégré ; le fichier est protégé par les droits Unix (`0600`), pas
   chiffré ni signé.
 
+### Dictée — ✅ (issue #46)
+
+- Le micro n'est ouvert qu'à la demande de l'utilisateur (bouton du champ de saisie) et fermé à
+  l'arrêt de la dictée ou à la sortie de la discussion. L'audio passe du renderer au process main par
+  IPC, validé (session de la fenêtre émettrice, octets bruts, 64 Ko au plus par envoi).
+- Le process main envoie l'audio au service réglé (`voice.transcription.url`), par `fetch` ou
+  WebSocket : la passerelle juge et signale chaque connexion. Réglages › Voix avertit quand le service
+  n'est pas sur le poste.
+- La clé du service est un secret du coffre-fort, désigné par son nom ; elle n'apparaît ni dans les
+  réglages, ni dans les journaux, ni dans le contexte du modèle. Ni l'audio ni le texte ne sont
+  écrits sur le disque. Voir [voix.md](voix.md).
+
 ### Paquets — ✅ (issues #72 à #75)
 
 - Un paquet est **copié puis lu sans être exécuté** ; l'utilisateur voit son contenu, son origine et

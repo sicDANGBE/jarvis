@@ -179,6 +179,7 @@
     "@types/node": "^22.13.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
+    "@types/ws": "^8.18.2",
     "@vitejs/plugin-react": "^4.3.4",
     "app-builder-bin": "5.0.0-alpha.12",
     "axe-core": "4.10.3",
@@ -189,6 +190,7 @@
     "playwright": "^1.58.2",
     "shiki": "4.4.3",
     "vite": "^6.2.0",
-    "vite-tsconfig-paths": "^6.1.1"
+    "vite-tsconfig-paths": "^6.1.1",
+    "ws": "8.21.3"
   }
 }

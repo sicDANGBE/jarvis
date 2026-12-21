@@ -643,6 +643,10 @@ export const en = {
   "newThread.openFolder": "Open a folder to begin",
   "newThread.title": "Let's build",
   "newThread.promptLabel": "New thread prompt",
+  "dictation.start": "Dictate",
+  "dictation.stop": "Stop dictation",
+  "dictation.finishing": "Finishing the transcription…",
+  "dictation.unavailable": "Dictation unavailable: {detail}",
   "composer.attachFiles": "Attach files",
   "newThread.start": "Start thread",
   "customize.intro": "Reusable workflows and runtime add-ons Jarvis loads for {workspace}.",
@@ -1839,6 +1843,31 @@ export const en = {
     "It does not reach the Internet. If your model is hosted online, allow it now, or later for each site. Every access is always shown to you.",
   "network.choice.intranet": "Stay on the local network",
   "network.choice.internet": "Allow the Internet",
+  "settings.nav.voice": "Voice",
+  "settings.section.voice.description":
+    "Dictate to Jarvis instead of typing. The audio goes to the speech-recognition service you set here, and nowhere else.",
+  "voice.dictation.group": "Dictation",
+  "voice.dictation.groupHelp":
+    "An OpenAI-compatible service: an agency server (vLLM with Whisper or Voxtral), a program on this computer, or a provider you trust. The recognized text goes into the composer; you read it before sending.",
+  "voice.dictation.title": "Microphone in the composer",
+  "voice.dictation.description": "Shown once a service and a model are set.",
+  "voice.protocol.title": "Protocol",
+  "voice.protocol.description":
+    "Transcriptions: the audio is sent in short slices (Whisper and most services). Realtime: a continuous stream, the text appears as you speak (vLLM with Voxtral Realtime).",
+  "voice.protocol.transcriptions": "Transcriptions (/v1/audio/transcriptions)",
+  "voice.protocol.realtime": "Realtime (/v1/realtime)",
+  "voice.url.title": "Service address",
+  "voice.url.description": "Base address of the API, ending in /v1.",
+  "voice.model.title": "Model",
+  "voice.model.description":
+    "As the service names it, for example openai/whisper-large-v3-turbo or mistralai/Voxtral-Mini-4B-Realtime-2602.",
+  "voice.language.title": "Language",
+  "voice.language.description": "Two-letter code (fr, en); empty: detected by the model.",
+  "voice.secret.title": "Access key",
+  "voice.secret.description":
+    "Name of the key in the vault, if the service needs one; it is never shown nor written in the settings.",
+  "voice.remoteNotice":
+    "Your voice will leave this computer for this service. The network gateway still decides and tells you of each access.",
   "settings.nav.network": "Network",
   "settings.section.network.description": "What Jarvis can reach. Every access is shown to you.",
   "settings.browser.title": "Built-in browser sign-ins",

@@ -198,6 +198,28 @@ export function JarvisLogoMark() {
   );
 }
 
+export function MicIcon() {
+  return (
+    <Icon>
+      <rect
+        x="7.4"
+        y="2.9"
+        width="5.2"
+        height="9"
+        rx="2.6"
+        stroke="currentColor"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M4.9 9.6a5.1 5.1 0 0 0 10.2 0M10 14.7v2.4"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.6"
+      />
+    </Icon>
+  );
+}
+
 export function StopSquareIcon() {
   return (
     <Icon>

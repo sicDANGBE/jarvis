@@ -311,6 +311,8 @@ const en = {
   "tool.label.proposeAssistant": "Propose an assistant",
   "assistants.toolRefused":
     "The active assistant does not use the {tool} tool. Do the task with its tools, or tell the user to switch back to Jarvis (/assistant off).",
+  "dictation.failed": "Dictation stopped: {detail}",
+  "dictation.secretMissing": 'the key "{name}" is not in the vault (Settings › Vault).',
   "assistants.folderRefused":
     "The {name} assistant may only write in its folders ({folders}): {path} is outside them. Write in one of these folders, or tell the user to switch back to Jarvis (/assistant off).",
   "assistants.noFolder": "none",
@@ -390,6 +392,9 @@ const fr: Record<MainMessageKey, string> = {
   "tool.label.proposeAssistant": "Proposer un assistant",
   "assistants.toolRefused":
     "L'assistant actif n'utilise pas l'outil {tool}. Fais le travail avec ses outils, ou propose à l'utilisateur de revenir à Jarvis (/assistant off).",
+  "dictation.failed": "Dictée interrompue : {detail}",
+  "dictation.secretMissing":
+    "la clé « {name} » n'est pas dans le coffre-fort (Réglages › Coffre-fort).",
   "assistants.folderRefused":
     "L'assistant {name} ne peut écrire que dans ses dossiers ({folders}) : {path} est en dehors. Écris dans un de ces dossiers, ou propose à l'utilisateur de revenir à Jarvis (/assistant off).",
   "assistants.noFolder": "aucun",
