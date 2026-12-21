@@ -5,12 +5,12 @@ import { join } from "node:path";
 import { expect, test, type Page } from "@playwright/test";
 import { WebSocketServer } from "ws";
 import {
+  desktopShortcut,
   launchDesktop,
   makeUserDataDir,
   makeWorkspace,
   openNewThread,
 } from "../helpers/electron-app";
-import { desktopShortcut } from "../helpers/native-input";
 
 /** A WAV the fake microphone loops: a second of "voice" (a tone), then a second of silence. */
 async function writeVoiceWav(path: string): Promise<void> {
