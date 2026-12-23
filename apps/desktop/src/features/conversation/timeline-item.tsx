@@ -1,5 +1,5 @@
 import { useTranslation, type MessageKey, type Translate } from "../../i18n";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, type ReactNode } from "react";
 import type {
   SessionTranscriptCustomMessage,
   SessionTranscriptMessage,
@@ -28,6 +28,8 @@ import { SentAnnotations } from "./annotations/sent-annotations";
 import { ExtensionCardItem, type RunExtensionAction } from "./extension-card";
 import { ImageAttachmentThumb } from "./image-attachment-thumb";
 import { MessageMarkdown } from "./message-markdown";
+import { ReadAloudButton, useReadingAloud } from "../speech/read-aloud-button";
+import { useSpeech } from "../speech/speech-player";
 import { stringifyToolValue, toolOutputImages } from "./tool-output-images";
 import { TurnChangesCard, type OpenTurnChange } from "./turn-changes-card";
 import type { WorkspaceFileLine } from "./workspace-file-line";
@@ -279,8 +281,8 @@ function TimelineMessage({
         text={item.text}
         workspacePath={workspacePath}
       />
-      {forkable ? (
-        <div className="timeline-item__actions">
+      <AssistantActions id={item.id} text={item.text}>
+        {forkable ? (
           <button
             type="button"
             className="timeline-item__action"
@@ -299,10 +301,34 @@ function TimelineMessage({
               {t("conversation.message.forkShort")}
             </span>
           </button>
-        </div>
-      ) : null}
+        ) : null}
+      </AssistantActions>
       {markers}
     </article>
+  );
+}
+
+/**
+ * The row under an answer: read it aloud (issue #47), fork from it. Kept visible while the
+ * answer is read, so the stop button never hides.
+ */
+function AssistantActions({
+  id,
+  text,
+  children,
+}: {
+  readonly id: string;
+  readonly text: string;
+  readonly children: ReactNode;
+}) {
+  const speech = useSpeech();
+  const reading = useReadingAloud(id);
+  if (!speech.available && !children) return null;
+  return (
+    <div className={`timeline-item__actions${reading ? " timeline-item__actions--active" : ""}`}>
+      <ReadAloudButton id={id} text={text} />
+      {children}
+    </div>
   );
 }
 

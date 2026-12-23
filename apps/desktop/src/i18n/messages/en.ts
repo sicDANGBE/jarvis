@@ -1845,7 +1845,7 @@ export const en = {
   "network.choice.internet": "Allow the Internet",
   "settings.nav.voice": "Voice",
   "settings.section.voice.description":
-    "Dictate to Jarvis instead of typing. The audio goes to the speech-recognition service you set here, and nowhere else.",
+    "Dictate to Jarvis instead of typing, and have its answers read aloud. The audio and the text read go only to the services you set here.",
   "voice.dictation.group": "Dictation",
   "voice.dictation.groupHelp":
     "An OpenAI-compatible service: an agency server (vLLM with Whisper or Voxtral), a program on this computer, or a provider you trust. The recognized text goes into the composer; you read it before sending.",
@@ -1866,6 +1866,32 @@ export const en = {
   "voice.secret.title": "Access key",
   "voice.secret.description":
     "Name of the key in the vault, if the service needs one; it is never shown nor written in the settings.",
+  "speech.read": "Read the answer aloud",
+  "speech.readShort": "Read aloud",
+  "speech.stop": "Stop reading",
+  "speech.stopShort": "Stop",
+  "speech.loading": "Preparing…",
+  "voice.speech.group": "Reading aloud",
+  "voice.speech.groupHelp":
+    "An OpenAI-compatible service (/v1/audio/speech): Speaches or openedai-speech with Piper, Kokoro-FastAPI, LocalAI… on this computer or an agency server. A “Read aloud” button appears under each answer; click again to stop.",
+  "voice.speech.title": "“Read aloud” under answers",
+  "voice.speech.description": "Shown once a model is set.",
+  "voice.speech.url.title": "Reading service address",
+  "voice.speech.url.description":
+    "Base address of the API, ending in /v1; empty: the dictation one.",
+  "voice.speech.model.title": "Reading model",
+  "voice.speech.model.description":
+    "As the service names it, for example speaches-ai/piper-fr_FR-siwis-medium or kokoro.",
+  "voice.speech.voice.title": "Voice",
+  "voice.speech.voice.description":
+    "One of the model's voices, for example ff_siwis with Kokoro; empty: the service's.",
+  "voice.speech.speed.title": "Speed",
+  "voice.speech.speed.description": "How fast answers are read.",
+  "voice.speech.secret.title": "Reading service access key",
+  "voice.speech.secret.description":
+    "Name of the key in the vault; empty with the dictation address: the dictation key.",
+  "voice.speech.remoteNotice":
+    "The answers you have read will leave this computer for this service. The network gateway still decides and tells you of each access.",
   "voice.remoteNotice":
     "Your voice will leave this computer for this service. The network gateway still decides and tells you of each access.",
   "settings.nav.network": "Network",

@@ -1917,7 +1917,7 @@ export const fr: Partial<Messages> = {
   "network.choice.internet": "Autoriser Internet",
   "settings.nav.voice": "Voix",
   "settings.section.voice.description":
-    "Dictez à Jarvis au lieu d'écrire. L'audio part vers le service de reconnaissance vocale réglé ici, et nulle part ailleurs.",
+    "Dictez à Jarvis au lieu d'écrire, et faites-lui lire ses réponses. L'audio et le texte lu ne partent que vers les services réglés ici.",
   "voice.dictation.group": "Dictée",
   "voice.dictation.groupHelp":
     "Un service compatible OpenAI : serveur de l'agence (vLLM avec Whisper ou Voxtral), programme installé sur ce poste, ou fournisseur de confiance. Le texte reconnu arrive dans le champ de saisie ; vous le relisez avant d'envoyer.",
@@ -1938,6 +1938,32 @@ export const fr: Partial<Messages> = {
   "voice.secret.title": "Clé d'accès",
   "voice.secret.description":
     "Nom de la clé dans le coffre-fort, si le service en demande une ; elle n'est jamais affichée ni écrite dans les réglages.",
+  "speech.read": "Lire la réponse à voix haute",
+  "speech.readShort": "Lire",
+  "speech.stop": "Arrêter la lecture",
+  "speech.stopShort": "Arrêter",
+  "speech.loading": "Préparation…",
+  "voice.speech.group": "Lecture à voix haute",
+  "voice.speech.groupHelp":
+    "Un service compatible OpenAI (/v1/audio/speech) : Speaches ou openedai-speech avec Piper, Kokoro-FastAPI, LocalAI… sur ce poste ou un serveur de l'agence. Un bouton « Lire » apparaît sous chaque réponse ; un nouveau clic arrête la lecture.",
+  "voice.speech.title": "« Lire » sous les réponses",
+  "voice.speech.description": "Affiché dès qu'un modèle est réglé.",
+  "voice.speech.url.title": "Adresse du service de lecture",
+  "voice.speech.url.description":
+    "Adresse de base de l'API, terminée par /v1 ; vide : celle de la dictée.",
+  "voice.speech.model.title": "Modèle de lecture",
+  "voice.speech.model.description":
+    "Tel que le service le nomme, par exemple speaches-ai/piper-fr_FR-siwis-medium ou kokoro.",
+  "voice.speech.voice.title": "Voix",
+  "voice.speech.voice.description":
+    "Une des voix du modèle, par exemple ff_siwis avec Kokoro ; vide : celle du service.",
+  "voice.speech.speed.title": "Vitesse",
+  "voice.speech.speed.description": "Vitesse de lecture des réponses.",
+  "voice.speech.secret.title": "Clé d'accès du service de lecture",
+  "voice.speech.secret.description":
+    "Nom de la clé dans le coffre-fort ; vide avec l'adresse de la dictée : la clé de la dictée.",
+  "voice.speech.remoteNotice":
+    "Les réponses que vous faites lire quitteront ce poste pour ce service. La passerelle réseau décide toujours et vous signale chaque accès.",
   "voice.remoteNotice":
     "Votre voix quittera ce poste pour ce service. La passerelle réseau décide toujours et vous signale chaque accès.",
   "settings.nav.network": "Réseau",

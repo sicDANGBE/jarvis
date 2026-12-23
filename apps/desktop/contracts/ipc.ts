@@ -1,4 +1,5 @@
 import type { DictationAvailability, DictationEvent } from "./dictation";
+import type { SpeechAudio, SpeechAvailability } from "./speech";
 import type {
   AssistantCatalog,
   AssistantDefinition,
@@ -195,6 +196,9 @@ export const desktopIpc = {
   dictationStop: "jarvis:dictation-stop",
   dictationCancel: "jarvis:dictation-cancel",
   dictationEvent: "jarvis:dictation-event",
+  getSpeech: "jarvis:get-speech",
+  speechSynthesize: "jarvis:speech-synthesize",
+  speechCancel: "jarvis:speech-cancel",
   browserActivity: "jarvis:browser-activity",
   getBrowserState: "jarvis:get-browser-state",
   browserOpen: "jarvis:browser-open",
@@ -935,6 +939,12 @@ export interface PiDesktopApi {
   stopDictation(id: string): void;
   cancelDictation(id: string): void;
   onDictationEvent(listener: (event: DictationEvent) => void): () => void;
+  /** Lecture à voix haute (issue #47) : réglée ou non. */
+  getSpeech(): Promise<SpeechAvailability>;
+  /** Le son d'un morceau de réponse ; une nouvelle demande annule la précédente. */
+  synthesizeSpeech(text: string): Promise<SpeechAudio>;
+  /** Arrête la demande en cours (la lecture s'arrête côté renderer). */
+  cancelSpeech(): void;
   /** The command sandbox's layer (issue #55). */
   getSandboxStatus(): Promise<SandboxStatus>;
   /** The user's consumption from this computer's sessions (issue #49). */

@@ -40,7 +40,7 @@ export function baseUrl(url: string): string {
   return url
     .trim()
     .replace(/\/+$/, "")
-    .replace(/\/(audio\/transcriptions|realtime)$/, "");
+    .replace(/\/(audio\/transcriptions|audio\/speech|realtime)$/, "");
 }
 
 export function transcriptionsUrl(url: string): string {

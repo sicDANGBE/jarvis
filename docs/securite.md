@@ -195,6 +195,15 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
   réglages, ni dans les journaux, ni dans le contexte du modèle. Ni l'audio ni le texte ne sont
   écrits sur le disque. Voir [voix.md](voix.md).
 
+### Lecture à voix haute — ✅ (issue #47)
+
+- Le texte d'une réponse n'est envoyé au service de synthèse (`voice.speech.url`, par défaut celui
+  de la dictée) que sur un clic de l'utilisateur sur « Lire » ; le process main valide la demande
+  (texte de 1 000 caractères au plus) et l'envoie par la passerelle, qui signale chaque accès.
+- Une seule demande par fenêtre : la suivante ou l'arrêt annule la précédente, si bien que rien ne
+  continue de partir après un arrêt. Le son revient en mémoire (32 Mo au plus par morceau), n'est
+  jamais écrit sur le disque, et la clé éventuelle reste dans le coffre-fort.
+
 ### Paquets — ✅ (issues #72 à #75)
 
 - Un paquet est **copié puis lu sans être exécuté** ; l'utilisateur voit son contenu, son origine et

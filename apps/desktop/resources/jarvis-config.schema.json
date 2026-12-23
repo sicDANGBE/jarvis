@@ -214,6 +214,30 @@
           "$ref": "#/$defs/stringSetting",
           "description": "Nom du secret du coffre-fort envoyé au service (Authorization: Bearer), s'il en demande un. Défaut de Jarvis : vide, aucune clé."
         },
+        "voice.speech": {
+          "$ref": "#/$defs/booleanSetting",
+          "description": "Bouton « Lire » sous les réponses, affiché dès qu'un service et un modèle de synthèse vocale sont réglés. Défaut de Jarvis : true."
+        },
+        "voice.speech.url": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Base de l'API de synthèse vocale compatible OpenAI (/v1/audio/speech ; http ou https, sans identifiants). Défaut de Jarvis : vide, l'adresse de la dictée."
+        },
+        "voice.speech.model": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Modèle de synthèse tel que le service le nomme, par exemple speaches-ai/piper-fr_FR-siwis-medium ou kokoro. Défaut de Jarvis : vide, pas de lecture."
+        },
+        "voice.speech.voice": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Voix du modèle, par exemple ff_siwis avec Kokoro. Défaut de Jarvis : vide, la voix du service."
+        },
+        "voice.speech.speed": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Vitesse de lecture : 0.8, 1, 1.2 ou 1.5. Défaut de Jarvis : 1."
+        },
+        "voice.speech.secret": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Nom du secret du coffre-fort envoyé au service de synthèse (Authorization: Bearer). Défaut de Jarvis : vide ; avec l'adresse de la dictée, la clé de la dictée."
+        },
         "context.compactionThreshold": {
           "$ref": "#/$defs/stringSetting",
           "description": "Taille du contexte, en jetons (nombre entier, au moins 20000), au-delà de laquelle une discussion se résume en arrière-plan. Défaut de Jarvis : 400000. Vide : le déclenchement propre au modèle (fenêtre moins la réserve). Un modèle dont la fenêtre est plus petite se résume avant de la remplir."

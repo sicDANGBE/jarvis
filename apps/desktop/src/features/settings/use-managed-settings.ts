@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import type { ManagedSettingView } from "../../../contracts/managed-settings";
 
-const CHANGED = "jarvis:managed-settings-changed";
+export const MANAGED_SETTINGS_CHANGED = "jarvis:managed-settings-changed";
+const CHANGED = MANAGED_SETTINGS_CHANGED;
 
 /** The harness's managed settings, kept in step between the components that show them. */
 export function useManagedSettings() {

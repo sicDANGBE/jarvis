@@ -1,4 +1,4 @@
-# Voix : dictée (issue #46)
+# Voix : dictée (issue #46) et lecture à voix haute (issue #47)
 
 Jarvis capte la voix de l'utilisateur et l'envoie à un **service de reconnaissance vocale compatible
 OpenAI** choisi dans Réglages › Voix ; le texte reconnu arrive dans le champ de saisie, **sans être
@@ -79,8 +79,51 @@ L'agence peut imposer le service à tous les postes :
   lue qu'au début de la dictée, dans le process main.
 - Rien n'est enregistré sur le disque : ni l'audio, ni le texte en dehors du brouillon.
 
+## Lecture à voix haute (issue #47)
+
+Jarvis lit ses réponses à voix haute, à la demande, par un **service de synthèse vocale compatible
+OpenAI** (`POST /v1/audio/speech`).
+
+- Un bouton **« Lire »** apparaît sous chaque réponse dès qu'un modèle de lecture est réglé (et que
+  « « Lire » sous les réponses » est actif). Pendant la lecture, il devient **« Arrêter »** et reste
+  visible ; un clic coupe le son **et** la demande en cours. Lire une autre réponse arrête la
+  première : une seule lecture à la fois.
+- Le texte lu est celui de la réponse **sans sa mise en forme** : ni blocs de code, ni adresses, ni
+  symboles Markdown ; les titres et les éléments de liste deviennent des phrases.
+- La réponse est découpée en **phrases entières** (un premier morceau court, pour que la lecture
+  commence vite, puis des morceaux de 600 caractères au plus) ; le morceau suivant est demandé
+  pendant que le précédent se lit.
+- Sans adresse propre, le service de la dictée est utilisé (avec sa clé) : un même serveur, par
+  exemple Speaches, sert souvent les deux.
+
+| Service                                     | Exemple de réglage                                                             |
+| ------------------------------------------- | ------------------------------------------------------------------------------ |
+| Kokoro-FastAPI (GPU ou processeur)          | modèle `kokoro`, voix `ff_siwis` (française)                                   |
+| Speaches (Piper ou Kokoro, un seul serveur) | le modèle Piper français installé (voix `fr_FR-siwis-medium`, par exemple)     |
+| openedai-speech (Piper)                     | modèle `tts-1`, voix associée à une voix Piper française dans sa configuration |
+| LocalAI                                     | le modèle de synthèse installé                                                 |
+
+Piper tourne sans GPU, sur le poste lui-même (`http://127.0.0.1:…/v1`) : rien ne quitte alors
+l'ordinateur. Le paquet de moteurs locaux (whisper.cpp, Piper) prévu plus tard évitera de les
+installer à part.
+
+| Réglage               | Défaut | Effet                                                                     |
+| --------------------- | ------ | ------------------------------------------------------------------------- |
+| `voice.speech`        | `true` | Bouton « Lire » sous les réponses (s'il y a un modèle).                   |
+| `voice.speech.url`    | `""`   | Base de l'API de synthèse ; vide : celle de la dictée.                    |
+| `voice.speech.model`  | `""`   | Modèle de synthèse tel que le service le nomme.                           |
+| `voice.speech.voice`  | `""`   | Voix du modèle ; vide : celle du service.                                 |
+| `voice.speech.speed`  | `"1"`  | Vitesse : `0.8`, `1`, `1.2` ou `1.5`.                                     |
+| `voice.speech.secret` | `""`   | Nom du secret du coffre-fort ; vide avec l'adresse de la dictée : sa clé. |
+
+Le texte lu part **du process main**, par la passerelle réseau, comme la dictée ; Réglages › Voix
+avertit quand le service n'est pas sur le poste. Le son n'est jamais écrit sur le disque : il est
+joué depuis la mémoire puis libéré.
+
 Code : [`electron/jarvis/dictation.ts`](../apps/desktop/electron/jarvis/dictation.ts) (protocoles),
+[`speech.ts`](../apps/desktop/electron/jarvis/speech.ts) (synthèse),
+[`src/features/speech`](../apps/desktop/src/features/speech) (texte lu, lecteur, bouton « Lire »),
 [`dictation-service.ts`](../apps/desktop/electron/jarvis/dictation-service.ts) (sessions par fenêtre),
 [`src/features/dictation`](../apps/desktop/src/features/dictation) (micro). Tests :
 `tests/unit/jarvis-dictation.spec.ts`, `tests/core/dictation.spec.ts` (faux micro et faux serveurs
-des deux protocoles).
+des deux protocoles), `tests/unit/jarvis-speech.spec.ts`, `tests/core/read-aloud.spec.ts`.

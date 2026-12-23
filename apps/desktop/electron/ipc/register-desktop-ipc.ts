@@ -1,4 +1,5 @@
 import type { DictationService } from "../jarvis/dictation-service";
+import type { SpeechService } from "../jarvis/speech";
 import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
 import { registerPackagesIpc, type PackageCapabilities } from "./register-packages-ipc";
 import { toAppearanceState } from "../../contracts/appearance";
@@ -316,6 +317,7 @@ export interface DesktopIpcCapabilities {
   };
   /** Dictée (issue #46). */
   readonly dictation: DictationService;
+  readonly speech: SpeechService;
   readonly browser: {
     state(): BrowserState;
     open(url: string): Promise<BrowserState>;
@@ -961,6 +963,17 @@ export function registerDesktopIpc({
   });
   ipcMain.on(desktopIpc.dictationCancel, (event, id: unknown) => {
     capabilities.dictation.cancel(event.sender.id, id);
+  });
+  ipcMain.handle(desktopIpc.getSpeech, (event) => {
+    windows.windowForSender(event.sender);
+    return { available: capabilities.speech.available() };
+  });
+  ipcMain.handle(desktopIpc.speechSynthesize, (event, text: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.speech.synthesize(event.sender.id, text);
+  });
+  ipcMain.on(desktopIpc.speechCancel, (event) => {
+    capabilities.speech.cancel(event.sender.id);
   });
   ipcMain.handle(desktopIpc.chooseOfficeProgram, (event) => {
     const window = windows.windowForSender(event.sender);

@@ -198,6 +198,25 @@ export function JarvisLogoMark() {
   );
 }
 
+export function SpeakerIcon() {
+  return (
+    <Icon>
+      <path
+        d="M3.4 7.6h2.7L9.8 4.4v11.2l-3.7-3.2H3.4z"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M12.6 7.4a3.4 3.4 0 0 1 0 5.2M14.6 5.2a6.4 6.4 0 0 1 0 9.6"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.6"
+      />
+    </Icon>
+  );
+}
+
 export function MicIcon() {
   return (
     <Icon>

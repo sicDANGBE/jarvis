@@ -113,6 +113,7 @@ import {
 import { liteLlmRoute, parseLiteLlmKeyInfo, parseLiteLlmModelInfo } from "./jarvis/litellm";
 import { SandboxProxy } from "./jarvis/sandbox-proxy";
 import { DictationService } from "./jarvis/dictation-service";
+import { SpeechService } from "./jarvis/speech";
 import type { DictationProtocol } from "../contracts/dictation";
 import { hostAllowed, restrictionOf } from "./jarvis/assistant-limits";
 import { reviewAction } from "./jarvis/reviewer";
@@ -1979,6 +1980,34 @@ const dictationService = new DictationService({
   failed: (detail) => mainT("dictation.failed", { detail }),
 });
 
+/** Lecture à voix haute (issue #47) : sans adresse propre, le service de la dictée. */
+function speechSettings() {
+  const ownUrl = managedSettings.getString("voice.speech.url");
+  return {
+    enabled: managedSettings.getBoolean("voice.speech"),
+    url: ownUrl || managedSettings.getString("voice.transcription.url"),
+    model: managedSettings.getString("voice.speech.model"),
+    voice: managedSettings.getString("voice.speech.voice"),
+    speed: Number(managedSettings.getString("voice.speech.speed")) || 1,
+    secret:
+      managedSettings.getString("voice.speech.secret") ||
+      (ownUrl ? "" : managedSettings.getString("voice.transcription.secret")),
+  };
+}
+const speechService = new SpeechService({
+  available: () => {
+    const settings = speechSettings();
+    return settings.enabled && settings.url !== "" && settings.model !== "";
+  },
+  config: async () => {
+    const { url, model, voice, speed, secret } = speechSettings();
+    const apiKey = secret ? (await vaultService.opened())?.value(secret) : undefined;
+    if (secret && !apiKey) throw new Error(mainT("dictation.secretMissing", { name: secret }));
+    return { url, model, voice, speed, ...(apiKey ? { apiKey } : {}) };
+  },
+  failed: (detail) => mainT("speech.failed", { detail }),
+});
+
 // Built-in browser the agent drives (issue #28): shown in the side panel, behind the gateway.
 const agentBrowser = new AgentBrowser({
   onState: (state) => broadcastToWindows(desktopIpc.browserState, state),
@@ -2963,6 +2992,7 @@ app
           return chosen;
         },
         dictation: dictationService,
+        speech: speechService,
         chooseOfficeProgram: async (window) => {
           const result = await dialog.showOpenDialog(window, {
             title: mainT("office.choose"),

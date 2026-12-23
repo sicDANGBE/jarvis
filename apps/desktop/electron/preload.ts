@@ -12,6 +12,7 @@ import type {
   MissionsState,
 } from "../contracts/missions";
 import type { DictationAvailability, DictationEvent } from "../contracts/dictation";
+import type { SpeechAudio, SpeechAvailability } from "../contracts/speech";
 import type { Lesson, LessonUpdate, NotebookState } from "../contracts/notebooks";
 import type { PackagePreview, PackageSource, PackagesState } from "../contracts/packages";
 import type { BuiltinPackageId } from "../contracts/features";
@@ -382,6 +383,10 @@ contextBridge.exposeInMainWorld("piApp", {
       ipcRenderer.removeListener(desktopIpc.dictationEvent, handle);
     };
   },
+  getSpeech: () => ipcRenderer.invoke(desktopIpc.getSpeech) as Promise<SpeechAvailability>,
+  synthesizeSpeech: (text: string) =>
+    ipcRenderer.invoke(desktopIpc.speechSynthesize, text) as Promise<SpeechAudio>,
+  cancelSpeech: () => ipcRenderer.send(desktopIpc.speechCancel),
   chooseOfficeProgram: () =>
     ipcRenderer.invoke(desktopIpc.chooseOfficeProgram) as Promise<string | null>,
   runProposedCommand: (workspaceId: string, command: string) =>

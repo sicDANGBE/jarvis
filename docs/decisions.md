@@ -580,7 +580,12 @@ recommandée : **Whisper large-v3-turbo sur vLLM** ; Voxtral Mini 4B Realtime su
 réel ; whisper.cpp sur la boucle locale pour un poste sans GPU. Le texte reconnu va dans le champ de
 saisie, jamais envoyé sans relecture. Détails : [voix.md](voix.md).
 
-**À préciser.** Le point d'accès de synthèse vocale et celui de l'OCR.
+**Précisions (2026-12-23, issue #47).** La synthèse vocale passe par un service compatible OpenAI
+(`/v1/audio/speech` : Piper ou Kokoro derrière Speaches, Kokoro-FastAPI, openedai-speech, LocalAI),
+par défaut celui de la dictée. Lecture **à la demande** (bouton « Lire » sous chaque réponse),
+interruptible à tout moment ; la lecture automatique en conversation vocale reste à faire.
+
+**À préciser.** Le point d'accès de l'OCR ; la lecture automatique des réponses.
 
 ## D19 — Identité visuelle et menu utilisateur
 

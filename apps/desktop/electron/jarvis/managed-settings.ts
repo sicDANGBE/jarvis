@@ -15,6 +15,7 @@ import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 
 import { DICTATION_PROTOCOLS } from "../../contracts/dictation";
+import { SPEECH_SPEEDS } from "../../contracts/speech";
 import { isDictationUrl } from "./dictation";
 import { isHostPattern } from "./egress-guard";
 import type { ManagedSettingSource, ManagedSettingView } from "../../contracts/managed-settings";
@@ -70,6 +71,18 @@ export const SETTING_DEFINITIONS = {
   "voice.transcription.language": { type: "string", jarvisDefault: "fr" },
   /** Nom de la clé d'accès dans le coffre-fort, s'il en faut une. */
   "voice.transcription.secret": { type: "string", jarvisDefault: "" },
+  /** Lecture à voix haute (#47) : bouton « Lire » des réponses, quand un service est réglé. */
+  "voice.speech": { type: "boolean", jarvisDefault: true },
+  /** Point d'accès de synthèse vocale, compatible OpenAI ; vide : celui de la dictée. */
+  "voice.speech.url": { type: "string", jarvisDefault: "" },
+  /** Modèle de synthèse, par exemple `speaches-ai/piper-fr_FR-siwis-medium` ou `kokoro`. */
+  "voice.speech.model": { type: "string", jarvisDefault: "" },
+  /** Voix du service ; vide : celle du service. */
+  "voice.speech.voice": { type: "string", jarvisDefault: "" },
+  /** Vitesse de lecture. */
+  "voice.speech.speed": { type: "string", jarvisDefault: "1" },
+  /** Nom de la clé d'accès dans le coffre-fort ; vide avec l'adresse de la dictée : sa clé. */
+  "voice.speech.secret": { type: "string", jarvisDefault: "" },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;
@@ -102,6 +115,16 @@ export function isValidSettingValue(key: SettingKey, value: unknown): value is S
       Array.isArray(value) &&
       value.every((entry) => typeof entry === "string" && RECOGNITION_ENTRY.test(entry))
     );
+  }
+  if (key === "voice.speech.url") return typeof value === "string" && isDictationUrl(value);
+  if (key === "voice.speech.model" || key === "voice.speech.voice") {
+    return typeof value === "string" && value.length <= 200 && !/[\s]/.test(value);
+  }
+  if (key === "voice.speech.speed") {
+    return (SPEECH_SPEEDS as readonly unknown[]).includes(value);
+  }
+  if (key === "voice.speech.secret") {
+    return typeof value === "string" && /^([a-z0-9][a-z0-9._-]{0,63})?$/.test(value);
   }
   if (key === "voice.transcription.url") return typeof value === "string" && isDictationUrl(value);
   if (key === "voice.transcription.protocol") {

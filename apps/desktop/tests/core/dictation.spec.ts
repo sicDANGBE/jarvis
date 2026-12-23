@@ -61,10 +61,10 @@ async function configure(
   if (fields.protocol) {
     await surface.getByRole("combobox", { name: "Protocol" }).selectOption(fields.protocol);
   }
-  const address = surface.getByRole("textbox", { name: "Service address" });
+  const address = surface.getByRole("textbox", { name: "Service address", exact: true });
   await address.fill(fields.url);
   await address.press("Enter");
-  const model = surface.getByRole("textbox", { name: "Model" });
+  const model = surface.getByRole("textbox", { name: "Model", exact: true });
   await model.fill(fields.model);
   await model.press("Enter");
   // A local service: nothing warns that the voice leaves this computer.

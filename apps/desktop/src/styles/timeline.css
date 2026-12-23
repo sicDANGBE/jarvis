@@ -207,6 +207,22 @@
   transform: none;
 }
 
+.timeline-item__actions--active {
+  opacity: 1;
+  transform: none;
+}
+
+.timeline-item__action--on {
+  color: var(--ink);
+  background: var(--surface-muted);
+  border-color: var(--line);
+}
+
+.timeline-item__action-error {
+  color: var(--error);
+  font-size: calc(12px * var(--ui-scale));
+}
+
 .timeline-item__action {
   display: inline-flex;
   align-items: center;
