@@ -1,3 +1,4 @@
+import { createOcrTool, type OcrDriver } from "../../electron/jarvis/ocr-extension";
 import { readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -35,6 +36,7 @@ const KNOWN_TOOLS = new Set([
     editor: {} as OfficeEditorDriver,
   } as unknown as OfficeDriver).map((tool) => tool.name),
   ...createDrawioTools({} as DrawioDriver).map((tool) => tool.name),
+  createOcrTool({} as OcrDriver).name,
 ]);
 
 /** Outils qui écrivent, exécutent ou agissent hors du dossier : jamais pour un assistant en lecture. */
@@ -60,11 +62,11 @@ test.describe("premier lot d'assistants (A6, #97)", () => {
   test("les assistants revus sont en version 2, les nouveaux en version 1", () => {
     expect(Object.fromEntries(shipped().map((a) => [a.id, a.version]))).toEqual({
       serveurs: 2,
-      documents: 2,
+      documents: 3,
       tableurs: 2,
       developpement: 2,
       schemas: 1,
-      recherche: 1,
+      recherche: 2,
     });
   });
 
@@ -109,6 +111,7 @@ test.describe("premier lot d'assistants (A6, #97)", () => {
     // Recherche documentaire lit et ne modifie rien.
     for (const tool of WRITING_TOOLS) expect(tools("recherche").has(tool), tool).toBe(false);
     expect(tools("recherche").has("office_read")).toBe(true);
+    expect(tools("recherche").has("ocr_read")).toBe(true);
     // Schémas a draw.io et pas la suite bureautique ni le terminal.
     expect([...tools("schemas")].filter((tool) => tool.startsWith("drawio_")).sort()).toEqual([
       "drawio_export",

@@ -37,6 +37,9 @@ const READ_TOOLS = new Set([
   "browser_read",
   // Reads the document open in the office suite (issue #81).
   "office_read",
+  // Reads the text of an image of a granted folder, through the OCR service set in Settings
+  // (issue #45); the network gateway still judges and reports that connection.
+  "ocr_read",
 ]);
 const WRITE_TOOLS = new Set([
   "write",

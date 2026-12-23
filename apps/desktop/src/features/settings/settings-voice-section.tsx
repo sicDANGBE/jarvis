@@ -67,7 +67,7 @@ function isLocalUrl(url: string): boolean {
 }
 
 /** A text setting, saved when the field loses focus or on Enter. */
-function TextSetting({
+export function TextSetting({
   label,
   value,
   placeholder,

@@ -585,7 +585,13 @@ saisie, jamais envoyé sans relecture. Détails : [voix.md](voix.md).
 par défaut celui de la dictée. Lecture **à la demande** (bouton « Lire » sous chaque réponse),
 interruptible à tout moment ; la lecture automatique en conversation vocale reste à faire.
 
-**À préciser.** Le point d'accès de l'OCR ; la lecture automatique des réponses.
+**Précisions (2026-12-23, issue #45).** L'OCR passe par un service réglé dans Réglages › Reconnaissance
+de texte : un modèle de vision compatible OpenAI (`/v1/chat/completions`, recommandé : olmOCR 2 sur
+vLLM) ou un service au format Mistral OCR (`/v1/ocr`, qui lit aussi les PDF). L'agent a l'outil
+`ocr_read` ; pour un modèle sans vision, les images du contexte lui parviennent sous la forme de leur
+texte. Détails : [ocr.md](ocr.md).
+
+**À préciser.** La lecture automatique des réponses.
 
 ## D19 — Identité visuelle et menu utilisateur
 

@@ -217,6 +217,26 @@ export function SpeakerIcon() {
   );
 }
 
+/** A scanned page under a reading frame: text recognition (issue #45). */
+export function ScanTextIcon() {
+  return (
+    <Icon>
+      <path
+        d="M3.6 6.6V4.9c0-.7.6-1.3 1.3-1.3h1.7M13.4 3.6h1.7c.7 0 1.3.6 1.3 1.3v1.7M16.4 13.4v1.7c0 .7-.6 1.3-1.3 1.3h-1.7M6.6 16.4H4.9c-.7 0-1.3-.6-1.3-1.3v-1.7"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.5"
+      />
+      <path
+        d="M6.8 7.6h6.4M6.8 10h6.4M6.8 12.4h4"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.5"
+      />
+    </Icon>
+  );
+}
+
 export function MicIcon() {
   return (
     <Icon>

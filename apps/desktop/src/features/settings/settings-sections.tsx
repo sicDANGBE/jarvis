@@ -7,6 +7,7 @@ import {
   GlobeIcon,
   KeyboardIcon,
   MicIcon,
+  ScanTextIcon,
   LockIcon,
   ModelIcon,
   PackageIcon,
@@ -101,6 +102,15 @@ export const SETTINGS_SECTIONS = [
     icon: <MicIcon />,
     keywords: ["voix", "voice", "dictée", "dictation", "micro", "whisper", "voxtral", "vllm"],
     descriptionKey: "settings.section.voice.description",
+    needsWorkspace: false,
+  },
+  {
+    id: "ocr",
+    titleKey: "settings.nav.ocr",
+    groupKey: "settings.group.app",
+    icon: <ScanTextIcon />,
+    keywords: ["ocr", "texte", "text", "scan", "numérisé", "image", "pdf", "reconnaissance"],
+    descriptionKey: "settings.section.ocr.description",
     needsWorkspace: false,
   },
   {

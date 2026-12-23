@@ -238,6 +238,30 @@
           "$ref": "#/$defs/stringSetting",
           "description": "Nom du secret du coffre-fort envoyé au service de synthèse (Authorization: Bearer). Défaut de Jarvis : vide ; avec l'adresse de la dictée, la clé de la dictée."
         },
+        "ocr.automatic": {
+          "$ref": "#/$defs/booleanSetting",
+          "description": "Pour un modèle qui ne lit pas les images, chaque image du contexte (jointe ou rendue par un outil) lui parvient sous la forme de son texte reconnu par le service d'OCR. Défaut de Jarvis : true."
+        },
+        "ocr.url": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Base de l'API du service de reconnaissance de texte (OCR), compatible OpenAI (http ou https), par exemple http://serveur:8000/v1. Défaut de Jarvis : vide (pas d'OCR)."
+        },
+        "ocr.protocol": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "chat : modèle de vision derrière /v1/chat/completions (olmOCR, Nanonets-OCR, dots.ocr, Qwen2.5-VL sur vLLM) ; mistral : /v1/ocr au format Mistral OCR, qui lit aussi les PDF. Défaut de Jarvis : chat."
+        },
+        "ocr.model": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Modèle d'OCR servi, par exemple allenai/olmOCR-2-7B-1025-FP8 ou mistral-ocr-latest. Défaut de Jarvis : vide."
+        },
+        "ocr.prompt": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Consigne envoyée au modèle de vision (protocole chat), 2000 caractères au plus. Défaut de Jarvis : vide (transcrire tout le texte en Markdown)."
+        },
+        "ocr.secret": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Nom du secret du coffre-fort envoyé au service d'OCR (Authorization: Bearer). Défaut de Jarvis : vide."
+        },
         "context.compactionThreshold": {
           "$ref": "#/$defs/stringSetting",
           "description": "Taille du contexte, en jetons (nombre entier, au moins 20000), au-delà de laquelle une discussion se résume en arrière-plan. Défaut de Jarvis : 400000. Vide : le déclenchement propre au modèle (fenêtre moins la réserve). Un modèle dont la fenêtre est plus petite se résume avant de la remplir."

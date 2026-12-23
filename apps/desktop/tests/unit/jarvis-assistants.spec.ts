@@ -61,6 +61,7 @@ test.describe("assistants (D25, #92)", () => {
       "office_convert",
       "drawio_open",
       "drawio_export",
+      "ocr_read",
     ]);
     for (const assistant of store.list()) {
       for (const tool of assistant.technical.tools ?? []) expect(known.has(tool)).toBe(true);

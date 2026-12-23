@@ -1964,6 +1964,33 @@ export const fr: Partial<Messages> = {
     "Nom de la clé dans le coffre-fort ; vide avec l'adresse de la dictée : la clé de la dictée.",
   "voice.speech.remoteNotice":
     "Les réponses que vous faites lire quitteront ce poste pour ce service. La passerelle réseau décide toujours et vous signale chaque accès.",
+  "settings.nav.ocr": "Reconnaissance de texte",
+  "settings.section.ocr.description":
+    "Lire le texte des images et des documents numérisés. Ils ne partent que vers le service de reconnaissance de texte (OCR) réglé ici.",
+  "ocr.group": "Reconnaissance de texte (OCR)",
+  "ocr.groupHelp":
+    "Un service compatible OpenAI : serveur de l'agence (vLLM avec olmOCR, Nanonets-OCR, dots.ocr ou Qwen2.5-VL) ou service compatible Mistral OCR. L'agent y lit les documents numérisés, et les modèles qui ne lisent pas les images en reçoivent le texte.",
+  "ocr.protocol.title": "Protocole",
+  "ocr.protocol.description":
+    "Modèle de vision : un modèle d'OCR servi derrière /v1/chat/completions, une image à la fois (les PDF numérisés demandent pdftoppm sur ce poste). Mistral OCR : /v1/ocr, qui lit aussi les PDF.",
+  "ocr.protocol.chat": "Modèle de vision",
+  "ocr.protocol.mistral": "Mistral OCR",
+  "ocr.url.title": "Adresse du service d'OCR",
+  "ocr.url.description": "Adresse de base de l'API, terminée par /v1.",
+  "ocr.model.title": "Modèle d'OCR",
+  "ocr.model.description":
+    "Tel que le service le nomme, par exemple allenai/olmOCR-2-7B-1025-FP8 ou mistral-ocr-latest.",
+  "ocr.prompt.title": "Consigne",
+  "ocr.prompt.description":
+    "Ce qui est demandé au modèle de vision ; vide : celle de Jarvis (transcrire tout le texte en Markdown).",
+  "ocr.secret.title": "Clé d'accès du service d'OCR",
+  "ocr.secret.description":
+    "Nom de la clé dans le coffre-fort, si le service en demande une ; elle n'est jamais affichée ni écrite dans les réglages.",
+  "ocr.automatic.title": "Images en texte pour les modèles sans vision",
+  "ocr.automatic.description":
+    "Quand le modèle d'une discussion ne lit pas les images, chaque image (jointe ou montrée par un outil) lui parvient sous la forme de son texte reconnu.",
+  "ocr.remoteNotice":
+    "Les images et documents quitteront ce poste pour ce service. La passerelle réseau décide toujours et vous signale chaque accès.",
   "voice.remoteNotice":
     "Votre voix quittera ce poste pour ce service. La passerelle réseau décide toujours et vous signale chaque accès.",
   "settings.nav.network": "Réseau",

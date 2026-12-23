@@ -29,6 +29,7 @@ import { SettingsProvidersSection } from "./settings-providers-section";
 import { type SettingsSection, settingsSectionDefinition } from "./settings-sections";
 import { SettingsShortcutsSection } from "./settings-shortcuts-section";
 import { SettingsNetworkSection } from "./settings-network-section";
+import { SettingsOcrSection } from "./settings-ocr-section";
 import { SettingsVoiceSection } from "./settings-voice-section";
 import { SettingsApplicationSection } from "./settings-application-section";
 import { SettingsActivitySection } from "./settings-activity-section";
@@ -207,6 +208,7 @@ export function SettingsView({
           {section === "network" ? <SettingsNetworkSection /> : null}
 
           {section === "voice" ? <SettingsVoiceSection /> : null}
+          {section === "ocr" ? <SettingsOcrSection /> : null}
 
           {section === "packages" ? <PackagesPage folders={folders} /> : null}
 

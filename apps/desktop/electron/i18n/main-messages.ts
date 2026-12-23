@@ -188,6 +188,7 @@ const en = {
   "hostCommand.disabled": "Running commands outside the sandbox is turned off by the agency.",
   "tool.label.drawioOpen": "Open diagram",
   "tool.label.officeConvert": "Convert document",
+  "tool.label.ocrRead": "Read text (OCR)",
   "tool.label.officeOpen": "Open document",
   "tool.label.officeRead": "Read document",
   "tool.label.officeRun": "Edit document",
@@ -313,6 +314,13 @@ const en = {
     "The active assistant does not use the {tool} tool. Do the task with its tools, or tell the user to switch back to Jarvis (/assistant off).",
   "dictation.failed": "Dictation stopped: {detail}",
   "speech.failed": "Reading aloud stopped: {detail}",
+  "ocr.notConfigured":
+    "Text recognition is not set up: an OCR service and a model are needed (Settings › Text recognition).",
+  "ocr.imageText": "Text recognized in the image (OCR)",
+  "ocr.imageFailed": "Image: its text could not be recognized ({detail})",
+  "ocr.failed": "Text recognition failed: {detail}",
+  "ocr.pdfUnavailable":
+    "a scanned PDF needs either the Mistral OCR protocol or pdftoppm (poppler-utils) on this computer",
   "dictation.secretMissing": 'the key "{name}" is not in the vault (Settings › Vault).',
   "assistants.folderRefused":
     "The {name} assistant may only write in its folders ({folders}): {path} is outside them. Write in one of these folders, or tell the user to switch back to Jarvis (/assistant off).",
@@ -395,6 +403,13 @@ const fr: Record<MainMessageKey, string> = {
     "L'assistant actif n'utilise pas l'outil {tool}. Fais le travail avec ses outils, ou propose à l'utilisateur de revenir à Jarvis (/assistant off).",
   "dictation.failed": "Dictée interrompue : {detail}",
   "speech.failed": "Lecture interrompue : {detail}",
+  "ocr.notConfigured":
+    "La reconnaissance de texte n'est pas réglée : il faut un service d'OCR et un modèle (Réglages › Reconnaissance de texte).",
+  "ocr.imageText": "Texte reconnu dans l'image (OCR)",
+  "ocr.imageFailed": "Image : texte non reconnu ({detail})",
+  "ocr.failed": "Reconnaissance de texte impossible : {detail}",
+  "ocr.pdfUnavailable":
+    "un PDF numérisé demande le protocole Mistral OCR ou pdftoppm (paquet poppler-utils) sur ce poste",
   "dictation.secretMissing":
     "la clé « {name} » n'est pas dans le coffre-fort (Réglages › Coffre-fort).",
   "assistants.folderRefused":
@@ -613,6 +628,7 @@ const fr: Record<MainMessageKey, string> = {
     "L'exécution de commandes hors du bac à sable est désactivée par l'agence.",
   "tool.label.drawioOpen": "Ouvrir le diagramme",
   "tool.label.officeConvert": "Convertir le document",
+  "tool.label.ocrRead": "Lire le texte (OCR)",
   "tool.label.officeOpen": "Ouvrir le document",
   "tool.label.officeRead": "Lire le document",
   "tool.label.officeRun": "Modifier le document",

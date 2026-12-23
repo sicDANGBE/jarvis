@@ -204,6 +204,18 @@ sockets) et [`network-gateway.spec.ts`](../apps/desktop/tests/core/network-gatew
   continue de partir après un arrêt. Le son revient en mémoire (32 Mo au plus par morceau), n'est
   jamais écrit sur le disque, et la clé éventuelle reste dans le coffre-fort.
 
+### Reconnaissance de texte — ✅ (issue #45)
+
+- Une image ou un document n'est envoyé qu'au service d'OCR réglé (`ocr.url`), depuis le process
+  main : la passerelle juge et signale chaque connexion. Réglages avertit quand le service n'est pas
+  sur le poste.
+- `ocr_read` ne lit que le dossier de la discussion et les dossiers accordés (chemins résolus, liens
+  compris) ; 20 Mo au plus. Un PDF est rendu en images par `pdftoppm` dans le bac à sable, sur une
+  copie dans un dossier temporaire supprimé ensuite.
+- La clé éventuelle reste dans le coffre-fort ; le texte reconnu est gardé en mémoire (cache par
+  empreinte) et n'est écrit sur le disque que comme résultat d'outil de la transcription. Voir
+  [ocr.md](ocr.md).
+
 ### Paquets — ✅ (issues #72 à #75)
 
 - Un paquet est **copié puis lu sans être exécuté** ; l'utilisateur voit son contenu, son origine et

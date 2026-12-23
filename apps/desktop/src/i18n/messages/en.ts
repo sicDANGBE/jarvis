@@ -1892,6 +1892,33 @@ export const en = {
     "Name of the key in the vault; empty with the dictation address: the dictation key.",
   "voice.speech.remoteNotice":
     "The answers you have read will leave this computer for this service. The network gateway still decides and tells you of each access.",
+  "settings.nav.ocr": "Text recognition",
+  "settings.section.ocr.description":
+    "Read the text of images and scanned documents. They go only to the text-recognition (OCR) service you set here.",
+  "ocr.group": "Text recognition (OCR)",
+  "ocr.groupHelp":
+    "An OpenAI-compatible service: an agency server (vLLM with olmOCR, Nanonets-OCR, dots.ocr or Qwen2.5-VL) or a Mistral OCR-compatible one. The agent reads scanned documents with it, and models that do not read images receive their text.",
+  "ocr.protocol.title": "Protocol",
+  "ocr.protocol.description":
+    "Vision model: an OCR model served behind /v1/chat/completions, one image at a time (scanned PDFs need pdftoppm on this computer). Mistral OCR: /v1/ocr, which also reads PDFs.",
+  "ocr.protocol.chat": "Vision model",
+  "ocr.protocol.mistral": "Mistral OCR",
+  "ocr.url.title": "OCR service address",
+  "ocr.url.description": "Base address of the API, ending in /v1.",
+  "ocr.model.title": "OCR model",
+  "ocr.model.description":
+    "As the service names it, for example allenai/olmOCR-2-7B-1025-FP8 or mistral-ocr-latest.",
+  "ocr.prompt.title": "Instruction",
+  "ocr.prompt.description":
+    "What the vision model is asked; empty: Jarvis's (transcribe all the text as Markdown).",
+  "ocr.secret.title": "OCR service access key",
+  "ocr.secret.description":
+    "Name of the key in the vault, if the service needs one; it is never shown nor written in the settings.",
+  "ocr.automatic.title": "Images as text for models without vision",
+  "ocr.automatic.description":
+    "When the model of a conversation does not read images, each image (attached or shown by a tool) reaches it as its recognized text.",
+  "ocr.remoteNotice":
+    "Images and documents will leave this computer for this service. The network gateway still decides and tells you of each access.",
   "voice.remoteNotice":
     "Your voice will leave this computer for this service. The network gateway still decides and tells you of each access.",
   "settings.nav.network": "Network",

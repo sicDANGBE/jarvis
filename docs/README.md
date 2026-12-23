@@ -23,6 +23,7 @@ Cette documentation décrit **l'état réel du code**. Chaque fonctionnalité y 
 | [Paquets](paquets.md)                         | Ajouter des fonctions, écrire un paquet, proposer une bibliothèque.                              |
 | [Assistants](assistants.md)                   | Capacités métier activées au besoin, missions, apprentissage : modèle et catalogue proposés.     |
 | [Voix](voix.md)                               | Dictée et lecture à voix haute : protocoles, modèles, réglages, confidentialité.                 |
+| [Reconnaissance de texte](ocr.md)             | OCR des images et documents numérisés : outil de l'agent, modèles sans vision, service réglé.    |
 | [Exploitation](exploitation.md)               | Installation, profil AppArmor, clé Ed25519 et signature, workflow de release, variables.         |
 | [Spécification](specification.md)             | La cible fonctionnelle de Jarvis (document de référence produit).                                |
 | [Décisions](decisions.md)                     | Décisions de direction prises pour le plan de développement.                                     |

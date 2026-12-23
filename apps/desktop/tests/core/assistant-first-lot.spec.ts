@@ -38,8 +38,8 @@ const NEW_ASSISTANTS = [
     fr: "Recherche documentaire",
     en: "Document research",
     request: "Prépare la synthèse du dossier client Martin",
-    tools: ["read", "ls", "find", "grep", "office_open", "office_read"],
-    required: ["office_open", "office_read"],
+    tools: ["read", "ls", "find", "grep", "office_open", "office_read", "ocr_read"],
+    required: ["office_open", "office_read", "ocr_read"],
   },
 ] as const;
 

@@ -113,6 +113,9 @@ import {
 import { liteLlmRoute, parseLiteLlmKeyInfo, parseLiteLlmModelInfo } from "./jarvis/litellm";
 import { SandboxProxy } from "./jarvis/sandbox-proxy";
 import { DictationService } from "./jarvis/dictation-service";
+import { OcrCache, recognizeText } from "./jarvis/ocr";
+import { createOcrExtension, type OcrDriver } from "./jarvis/ocr-extension";
+import { pdfRasterizer } from "./jarvis/pdf-pages";
 import { SpeechService } from "./jarvis/speech";
 import type { DictationProtocol } from "../contracts/dictation";
 import { hostAllowed, restrictionOf } from "./jarvis/assistant-limits";
@@ -1980,6 +1983,51 @@ const dictationService = new DictationService({
   failed: (detail) => mainT("dictation.failed", { detail }),
 });
 
+/** Reconnaissance de texte (issue #45) : réglée quand un point d'accès et un modèle sont donnés. */
+function ocrSettings() {
+  return {
+    url: managedSettings.getString("ocr.url"),
+    protocol: (managedSettings.getString("ocr.protocol") === "mistral" ? "mistral" : "chat") as
+      "chat" | "mistral",
+    model: managedSettings.getString("ocr.model"),
+    prompt: managedSettings.getString("ocr.prompt"),
+    secret: managedSettings.getString("ocr.secret"),
+  };
+}
+const ocrCache = new OcrCache();
+const rasterizePdf = pdfRasterizer({
+  wrap: (argv, folder) => sandboxWrap(argv, [folder]),
+  unavailable: () => mainT("ocr.pdfUnavailable"),
+});
+const ocrDriver: OcrDriver = {
+  available: () => {
+    const settings = ocrSettings();
+    return settings.url !== "" && settings.model !== "";
+  },
+  automatic: () => managedSettings.getBoolean("ocr.automatic"),
+  folders: () => {
+    const config = sandboxConfig();
+    return [...config.readPaths, ...config.writePaths];
+  },
+  recognize: (document, signal) =>
+    ocrCache.get(document, async () => {
+      const { url, protocol, model, prompt, secret } = ocrSettings();
+      const apiKey = secret ? (await vaultService.opened())?.value(secret) : undefined;
+      if (secret && !apiKey) throw new Error(mainT("dictation.secretMissing", { name: secret }));
+      try {
+        return await recognizeText(
+          { url, protocol, model, prompt, ...(apiKey ? { apiKey } : {}) },
+          document,
+          { rasterize: rasterizePdf, ...(signal ? { signal } : {}) },
+        );
+      } catch (error) {
+        throw new Error(
+          mainT("ocr.failed", { detail: error instanceof Error ? error.message : String(error) }),
+        );
+      }
+    }),
+};
+
 /** Lecture à voix haute (issue #47) : sans adresse propre, le service de la dictée. */
 function speechSettings() {
   const ownUrl = managedSettings.getString("voice.speech.url");
@@ -2621,6 +2669,13 @@ app
               reveal: () => broadcastToWindows(desktopIpc.officeEditorReveal, null),
             },
           }),
+        },
+        {
+          name: "jarvis-ocr",
+          displayName: "Text recognition (OCR)",
+          description:
+            "Lets pi read the text of images and scanned PDFs, and gives the text of images to models without vision",
+          factory: createOcrExtension(ocrDriver),
         },
         {
           name: "jarvis-drawio",

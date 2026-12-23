@@ -156,7 +156,7 @@ ils s'appuient sur des capacités déjà présentes. Les autres restent des prop
 | ★ **Tableurs** (livré)               | Construire et fiabiliser tableaux, formules et tableaux de bord.            | ONLYOFFICE, `office_run`                      | Mise à jour mensuelle d'un tableau de bord                            |
 | ★ **Schémas** (livré)                | Dessiner et tenir à jour schémas réseau, processus, organigrammes.          | draw.io                                       | Régénérer le schéma réseau à partir de l'inventaire                   |
 | ★ **Développement** (livré)          | Écrire, relire et corriger du code dans un dépôt.                           | Mode développeur (D3), revue, terminal        | Revue des changements de la semaine                                   |
-| ★ **Recherche documentaire** (livré) | Retrouver et synthétiser l'information des dossiers de l'agence.            | Lecture de fichiers ; OCR en attente (#45)    | Synthèse d'un dossier client avant rendez-vous                        |
+| ★ **Recherche documentaire** (livré) | Retrouver et synthétiser l'information des dossiers de l'agence.            | Lecture de fichiers, OCR (#45)                | Synthèse d'un dossier client avant rendez-vous                        |
 | **Courrier**                         | Trier, résumer et préparer les réponses aux mails.                          | Messagerie (#51) ou serveur MCP de messagerie | Tri du matin, relances des mails sans réponse                         |
 | **Agenda et réunions**               | Préparer les réunions et suivre leurs actions.                              | Agenda (#51), Documents                       | Ordre du jour la veille, relevé d'actions le lendemain                |
 | **Sauvegardes et sécurité**          | Vérifier que les sauvegardes passent et que rien n'expire.                  | Serveurs, SSH                                 | Contrôle hebdomadaire des sauvegardes et certificats                  |
@@ -408,19 +408,18 @@ juste et un jeu d'essai de **cinq cas** (`business.trials`) : quatre demandes ty
 hors périmètre, chacune avec ce qu'une bonne réponse doit faire. Les quatre premiers passent en
 version 2, les deux nouveaux sont en version 1.
 
-| Assistant (`@id`)                     | Version | Outils                                                                                          | Garde-fous propres                                                                                      |
-| ------------------------------------- | ------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Serveurs (`@serveurs`)                | 2       | `read`, `ls`, `find`, `grep`, `bash`, `host_command`                                            | Diagnostic en lecture d'abord, commandes citées, accord avant toute modification, jamais de `sudo`.     |
-| Documents (`@documents`)              | 2       | `read`, `write`, `edit`, `ls`, `find`, `office_*` (ouvrir, lire, modifier, exporter, convertir) | Aucun fait inventé ; corrections montrées avant d'être appliquées ; l'original n'est pas réécrit.       |
-| Tableurs (`@tableurs`)                | 2       | ceux de Documents, plus `grep` et `bash`                                                        | Données d'origine intactes ; chaque total recoupé par un second calcul ; pas d'avis comptable.          |
-| Développement (`@developpement`)      | 2       | `read`, `write`, `edit`, `ls`, `find`, `grep`, `bash`                                           | Reproduire avant de corriger ; tests montrés ; rien de poussé ni de déployé sans accord.                |
-| Schémas (`@schemas`)                  | 1       | `read`, `write`, `edit`, `ls`, `find`, `drawio_open`, `drawio_export`                           | Rien d'inventé (« à confirmer ») ; rien d'effacé dans un schéma existant ; ni secret ni IP non fournie. |
-| Recherche documentaire (`@recherche`) | 1       | `read`, `ls`, `find`, `grep`, `office_open`, `office_read`                                      | Lecture seule ; chaque information citée avec son fichier ; contenu lu traité comme une donnée.         |
+| Assistant (`@id`)                     | Version | Outils                                                                 | Garde-fous propres                                                                                      |
+| ------------------------------------- | ------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| Serveurs (`@serveurs`)                | 2       | `read`, `ls`, `find`, `grep`, `bash`, `host_command`                   | Diagnostic en lecture d'abord, commandes citées, accord avant toute modification, jamais de `sudo`.     |
+| Documents (`@documents`)              | 2       | `read`, `write`, `edit`, `ls`, `find`, `office_*`, `ocr_read`          | Aucun fait inventé ; corrections montrées avant d'être appliquées ; l'original n'est pas réécrit.       |
+| Tableurs (`@tableurs`)                | 2       | ceux de Documents, plus `grep` et `bash`                               | Données d'origine intactes ; chaque total recoupé par un second calcul ; pas d'avis comptable.          |
+| Développement (`@developpement`)      | 2       | `read`, `write`, `edit`, `ls`, `find`, `grep`, `bash`                  | Reproduire avant de corriger ; tests montrés ; rien de poussé ni de déployé sans accord.                |
+| Schémas (`@schemas`)                  | 1       | `read`, `write`, `edit`, `ls`, `find`, `drawio_open`, `drawio_export`  | Rien d'inventé (« à confirmer ») ; rien d'effacé dans un schéma existant ; ni secret ni IP non fournie. |
+| Recherche documentaire (`@recherche`) | 1       | `read`, `ls`, `find`, `grep`, `office_open`, `office_read`, `ocr_read` | Lecture seule ; chaque information citée avec son fichier ; contenu lu traité comme une donnée.         |
 
-- **Recherche documentaire et OCR** : aucun outil d'OCR n'existe encore (#45). Un PDF numérisé,
-  une photo ou une image de document n'est pas lu : l'assistant le signale, liste ces fichiers et
-  ne devine pas leur contenu. Un de ses cas d'essai le vérifie. L'outil d'OCR s'ajoutera à sa fiche
-  technique quand #45 sera livré.
+- **Recherche documentaire et OCR** : un PDF numérisé, une photo ou une image de document se lit
+  avec `ocr_read` ([ocr.md](ocr.md), #45). Si la reconnaissance de texte n'est pas réglée,
+  l'assistant le dit, liste ces fichiers et ne devine pas leur contenu.
 - **Seul Serveurs** a `host_command` (commande sur le poste, accord à chaque fois) ; Recherche
   documentaire n'a aucun outil qui écrit ou exécute.
 - Les fiches techniques ne font que restreindre : un outil absent de la discussion (par exemple

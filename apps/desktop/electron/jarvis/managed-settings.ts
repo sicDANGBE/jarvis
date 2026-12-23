@@ -15,6 +15,7 @@ import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import { isAbsolute } from "node:path";
 
 import { DICTATION_PROTOCOLS } from "../../contracts/dictation";
+import { OCR_PROTOCOLS } from "../../contracts/ocr";
 import { SPEECH_SPEEDS } from "../../contracts/speech";
 import { isDictationUrl } from "./dictation";
 import { isHostPattern } from "./egress-guard";
@@ -83,6 +84,18 @@ export const SETTING_DEFINITIONS = {
   "voice.speech.speed": { type: "string", jarvisDefault: "1" },
   /** Nom de la clé d'accès dans le coffre-fort ; vide avec l'adresse de la dictée : sa clé. */
   "voice.speech.secret": { type: "string", jarvisDefault: "" },
+  /** Reconnaissance de texte (#45) : images en texte pour les modèles qui ne les lisent pas. */
+  "ocr.automatic": { type: "boolean", jarvisDefault: true },
+  /** Point d'accès d'OCR, compatible OpenAI (`http://serveur:8000/v1`). */
+  "ocr.url": { type: "string", jarvisDefault: "" },
+  /** `chat` (modèle de vision, `/v1/chat/completions`) ou `mistral` (`/v1/ocr`). */
+  "ocr.protocol": { type: "string", jarvisDefault: "chat" },
+  /** Modèle servi, par exemple `allenai/olmOCR-2-7B-1025-FP8`. */
+  "ocr.model": { type: "string", jarvisDefault: "" },
+  /** Consigne du protocole `chat` ; vide : celle de Jarvis. */
+  "ocr.prompt": { type: "string", jarvisDefault: "" },
+  /** Nom de la clé d'accès dans le coffre-fort, s'il en faut une. */
+  "ocr.secret": { type: "string", jarvisDefault: "" },
 } as const satisfies Record<string, SettingDefinition>;
 
 export type SettingKey = keyof typeof SETTING_DEFINITIONS;
@@ -115,6 +128,15 @@ export function isValidSettingValue(key: SettingKey, value: unknown): value is S
       Array.isArray(value) &&
       value.every((entry) => typeof entry === "string" && RECOGNITION_ENTRY.test(entry))
     );
+  }
+  if (key === "ocr.url") return typeof value === "string" && isDictationUrl(value);
+  if (key === "ocr.protocol") return (OCR_PROTOCOLS as readonly unknown[]).includes(value);
+  if (key === "ocr.model") {
+    return typeof value === "string" && value.length <= 200 && !/[\s]/.test(value);
+  }
+  if (key === "ocr.prompt") return typeof value === "string" && value.length <= 2000;
+  if (key === "ocr.secret") {
+    return typeof value === "string" && /^([a-z0-9][a-z0-9._-]{0,63})?$/.test(value);
   }
   if (key === "voice.speech.url") return typeof value === "string" && isDictationUrl(value);
   if (key === "voice.speech.model" || key === "voice.speech.voice") {

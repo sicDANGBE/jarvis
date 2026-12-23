@@ -1,6 +1,6 @@
 {
   "id": "documents",
-  "version": 2,
+  "version": 3,
   "name": { "fr": "Documents", "en": "Documents" },
   "icon": "📄",
   "business": {
@@ -68,6 +68,7 @@
       "find",
       "office_open",
       "office_read",
+      "ocr_read",
       "office_run",
       "office_export",
       "office_convert"

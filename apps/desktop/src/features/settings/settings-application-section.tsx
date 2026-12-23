@@ -160,6 +160,7 @@ export function SettingsApplicationSection({
       !setting.key.startsWith("sandbox.") &&
       !setting.key.startsWith("assistants.") &&
       !setting.key.startsWith("voice.") &&
+      !setting.key.startsWith("ocr.") &&
       setting.key !== "packages.catalogs" &&
       (setting.key !== "traces.internet.upload" || setting.source === "agency"),
   );
