@@ -55,6 +55,10 @@ const BUILTIN_COPY = {
     "extensions.builtin.jarvis-scheduled-tasks.title",
     "extensions.builtin.jarvis-scheduled-tasks.description",
   ],
+  "jarvis-watches": [
+    "extensions.builtin.jarvis-watches.title",
+    "extensions.builtin.jarvis-watches.description",
+  ],
   codemode: ["extensions.builtin.codemode.title", "extensions.builtin.codemode.description"],
   mcp: ["extensions.builtin.mcp.title", "extensions.builtin.mcp.description"],
   "tool-search": [

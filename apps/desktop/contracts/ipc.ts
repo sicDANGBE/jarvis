@@ -15,6 +15,7 @@ import type {
   MissionRun,
   MissionsState,
 } from "./missions";
+import type { WatchSummary } from "./watches";
 import type { Lesson, LessonUpdate, NotebookState } from "./notebooks";
 import type { PackagePreview, PackageSource, PackagesState } from "./packages";
 import type { BuiltinPackageId } from "./features";
@@ -278,6 +279,8 @@ export const desktopIpc = {
   runMission: "jarvis:run-mission",
   reactToMissionRun: "jarvis:react-to-mission-run",
   chooseMissionFolder: "jarvis:choose-mission-folder",
+  getWatches: "jarvis:get-watches",
+  stopWatch: "jarvis:stop-watch",
   getNotebook: "jarvis:get-notebook",
   updateLesson: "jarvis:update-lesson",
   addLesson: "jarvis:add-lesson",
@@ -405,6 +408,7 @@ export const desktopIpc = {
   openSystemNotificationSettings: "jarvis:open-system-notification-settings",
   notificationPermissionStatusChanged: "jarvis:notification-permission-status-changed",
   missionsChanged: "jarvis:missions-changed",
+  watchesChanged: "jarvis:watches-changed",
   appUpdateChanged: "jarvis:app-update-changed",
   notebookChanged: "jarvis:notebook-changed",
   pickComposerAttachments: "jarvis:pick-composer-attachments",
@@ -997,6 +1001,10 @@ export interface PiDesktopApi {
   chooseMissionFolder(): Promise<string | null>;
   /** A mission or a run changed (a run started, moved on or ended). */
   onMissionsChanged(callback: () => void): () => void;
+  /** Watches: what the agent follows on its own, all discussions together. */
+  getWatches(): Promise<readonly WatchSummary[]>;
+  stopWatch(id: string): Promise<void>;
+  onWatchesChanged(callback: () => void): () => void;
   /** Notebooks of lessons (A5, issue #96), one per assistant, kept on this computer. */
   getNotebook(): Promise<NotebookState>;
   /** Accept (optionally edited), refuse, edit, retire, restore, remove, or promote (admin). */

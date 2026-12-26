@@ -433,6 +433,9 @@ export const fr: Partial<Messages> = {
   "activity.kind.setting": "Réglage",
   "activity.type.started": "Journal démarré",
   "activity.type.assistant": "Changement d'assistant",
+  "activity.type.watchStarted": "Veille démarrée",
+  "activity.type.watchWoke": "Réveil par une veille",
+  "activity.type.watchEnded": "Veille terminée",
   "activity.type.assistantSaved": "Assistant enregistré",
   "activity.type.stopped": "Journal arrêté",
   "activity.type.purged": "Anciennes entrées supprimées",
@@ -1498,6 +1501,10 @@ export const fr: Partial<Messages> = {
   "missions.reaction.neverNote":
     "Que ne faut-il plus jamais faire ? Cela devient une règle de la mission.",
   "missions.reaction.send": "Envoyer",
+  "watches.bar.following": "Jarvis suit « {title} » jusqu'à {until}.",
+  "watches.bar.lastWake": "Dernier réveil à {at}.",
+  "watches.bar.stop": "Arrêter",
+  "watches.bar.stopLabel": "Arrêter la veille « {title} »",
   "missions.bar.running": "Mission « {title} » : traitement en cours.",
   "missions.bar.ready": "Mission « {title} » : le compte rendu est prêt. Votre réaction :",
   "missions.bar.reacted": "Mission « {title} » : {reaction}.",
@@ -2283,6 +2290,9 @@ export const fr: Partial<Messages> = {
   "extensions.builtin.jarvis-scheduled-tasks.title": "Tâches planifiées",
   "extensions.builtin.jarvis-scheduled-tasks.description":
     "Crée et modifie les tâches planifiées de Jarvis",
+  "extensions.builtin.jarvis-watches.title": "Veilles",
+  "extensions.builtin.jarvis-watches.description":
+    "Suit seul un travail long et réagit aux événements, pour une durée limitée",
   "extensions.builtin.codemode.title": "Mode code",
   "extensions.builtin.codemode.description":
     "Le modèle écrit des scripts qui appellent des outils, y compris MCP",

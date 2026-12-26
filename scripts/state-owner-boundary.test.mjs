@@ -33,6 +33,8 @@ const durableStateOwners = [
       "apps/desktop/electron/scheduled-tasks/scheduled-task-store.ts",
       "apps/desktop/electron/jarvis/managed-config.ts",
       "apps/desktop/electron/jarvis/secret-vault.ts",
+      // Watches: a new durable state (watches.json), written by its own service only.
+      "apps/desktop/electron/jarvis/watches.ts",
       reviewedStore,
       checkpointStore,
     ],

@@ -191,6 +191,7 @@ Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 | -------------------- | ------------------------------------------------------------------------------------------------------- | ---- |
 | Thread orchestration | `create_child_thread`, `list_threads`, `read_thread`, `send_message_to_thread`, `archive_child_threads` | ✅   |
 | Scheduled tasks      | `create_scheduled_task`, `list_scheduled_tasks`, `update_scheduled_task`                                | ✅   |
+| Watches              | `start_watch`, `list_watches`, `stop_watch` (décision D26)                                              | ✅   |
 | Built-in browser     | `browser_open`, `browser_read`, `browser_click`, `browser_fill` (#28)                                   | ✅   |
 | Diagrams (draw.io)   | `drawio_open`, `drawio_export` (#29)                                                                    | ✅   |
 | Office suite         | `office_convert` : PDF, DOCX, ODT, XLSX, ODS, PPTX, ODP, HTML, texte, avec LibreOffice (#30)            | ✅   |
@@ -319,6 +320,35 @@ Code : [`src/features/scheduled-tasks`](../apps/desktop/src/features/scheduled-t
 | Exécution application fermée par un daemon `systemd --user`                                                   | 🧱 (unités générées par `user-daemon.ts`, mais `--daemon --run-due` n'est pas géré par `main.ts`) |
 | Démarrage à l'ouverture de session (autostart XDG, `--background`)                                            | 🧱 (fichier `.desktop` généré, option `--background` non gérée)                                   |
 | Déclencheur `at-login` (briefing du matin)                                                                    | 📐                                                                                                |
+
+### Veilles (décision D26)
+
+Pour suivre un travail qui dure plus qu'une réponse, l'agent crée lui-même une **veille**
+(`start_watch`), sans demander d'accord. Il termine sa réponse, puis Jarvis le réveille dans la même
+discussion par un message « [Veille Jarvis] » qui dit ce qui s'est passé et rappelle la consigne.
+
+| Déclencheur                                                                 | Exemple                              |
+| --------------------------------------------------------------------------- | ------------------------------------ |
+| `every_minutes` : à intervalle régulier (1 minute au moins)                 | Un point toutes les 20 minutes       |
+| `contains` : un texte ajouté à un fichier, sans tenir compte des majuscules | « 502 », « terminé » dans un journal |
+| `on_change` : un fichier ou un dossier apparaît, change ou disparaît        | Un export qui arrive                 |
+| `quiet_minutes` : un fichier ou un dossier ne bouge plus                    | Un envoi bloqué                      |
+| `pid` : la fin d'un processus                                               | La fin d'un script                   |
+
+- Les déclencheurs se combinent. Ils sont vérifiés toutes les 5 secondes ; les réveils d'une veille
+  sont espacés d'au moins 30 secondes, et ce qui arrive entre-temps, ou pendant une réponse, est
+  regroupé.
+- Une veille dure 4 heures par défaut, 24 au plus ; 5 par discussion. Elle se termine par un dernier
+  point, ou dès que l'agent constate la fin du travail (`stop_watch`).
+- Une barre au-dessus du champ de saisie montre chaque veille de la discussion, sa fin et son dernier
+  réveil, avec un bouton **Arrêter**.
+- Les veilles fonctionnent tant que Jarvis est ouvert et reprennent à sa réouverture si leur durée
+  n'est pas écoulée. Elles suivent les fichiers et processus **de ce poste** : une discussion ouverte
+  par SSH n'a pas ces outils.
+
+Règles de sécurité : [securite.md](securite.md#veilles---décision-d26). Code :
+[`watches.ts`](../apps/desktop/electron/jarvis/watches.ts),
+[`watches-extension.ts`](../apps/desktop/electron/jarvis/watches-extension.ts).
 
 ## Compétences et extensions (« Skills and extensions »)
 

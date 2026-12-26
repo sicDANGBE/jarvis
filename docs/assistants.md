@@ -410,10 +410,10 @@ version 2, les deux nouveaux sont en version 1.
 
 | Assistant (`@id`)                     | Version | Outils                                                                 | Garde-fous propres                                                                                      |
 | ------------------------------------- | ------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
-| Serveurs (`@serveurs`)                | 2       | `read`, `ls`, `find`, `grep`, `bash`, `host_command`                   | Diagnostic en lecture d'abord, commandes citées, accord avant toute modification, jamais de `sudo`.     |
+| Serveurs (`@serveurs`)                | 3       | `read`, `ls`, `find`, `grep`, `bash`, `host_command`, veilles          | Diagnostic en lecture d'abord, commandes citées, accord avant toute modification, jamais de `sudo`.     |
 | Documents (`@documents`)              | 2       | `read`, `write`, `edit`, `ls`, `find`, `office_*`, `ocr_read`          | Aucun fait inventé ; corrections montrées avant d'être appliquées ; l'original n'est pas réécrit.       |
 | Tableurs (`@tableurs`)                | 2       | ceux de Documents, plus `grep` et `bash`                               | Données d'origine intactes ; chaque total recoupé par un second calcul ; pas d'avis comptable.          |
-| Développement (`@developpement`)      | 2       | `read`, `write`, `edit`, `ls`, `find`, `grep`, `bash`                  | Reproduire avant de corriger ; tests montrés ; rien de poussé ni de déployé sans accord.                |
+| Développement (`@developpement`)      | 3       | `read`, `write`, `edit`, `ls`, `find`, `grep`, `bash`, veilles         | Reproduire avant de corriger ; tests montrés ; rien de poussé ni de déployé sans accord.                |
 | Schémas (`@schemas`)                  | 1       | `read`, `write`, `edit`, `ls`, `find`, `drawio_open`, `drawio_export`  | Rien d'inventé (« à confirmer ») ; rien d'effacé dans un schéma existant ; ni secret ni IP non fournie. |
 | Recherche documentaire (`@recherche`) | 1       | `read`, `ls`, `find`, `grep`, `office_open`, `office_read`, `ocr_read` | Lecture seule ; chaque information citée avec son fichier ; contenu lu traité comme une donnée.         |
 
@@ -422,6 +422,8 @@ version 2, les deux nouveaux sont en version 1.
   l'assistant le dit, liste ces fichiers et ne devine pas leur contenu.
 - **Seul Serveurs** a `host_command` (commande sur le poste, accord à chaque fois) ; Recherche
   documentaire n'a aucun outil qui écrit ou exécute.
+- **Veilles** (`start_watch`, `list_watches`, `stop_watch`, décision D26) : Serveurs et
+  Développement, qui lancent des travaux longs, peuvent les suivre seuls.
 - Les fiches techniques ne font que restreindre : un outil absent de la discussion (par exemple
   `ls`, `find` et `grep`, inactifs par défaut dans Pi) n'est pas ajouté.
 - **Reconnaissance** : la ligne de chaque assistant dans le catalogue court tient en 360 caractères

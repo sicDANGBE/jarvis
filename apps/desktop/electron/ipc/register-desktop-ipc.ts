@@ -30,6 +30,7 @@ import type {
   MissionRun,
   MissionsState,
 } from "../../contracts/missions";
+import type { WatchSummary } from "../../contracts/watches";
 import {
   MAX_LESSON_TEXT,
   type Lesson,
@@ -363,6 +364,11 @@ export interface DesktopIpcCapabilities {
     readonly run: (id: string) => Promise<MissionRun>;
     readonly react: (reaction: MissionReactionInput) => Promise<void>;
     readonly chooseFolder: (window: BrowserWindow) => Promise<string | null>;
+  };
+  /** Watches: created by the agent only; the window shows and stops them. */
+  readonly watches: {
+    readonly list: () => readonly WatchSummary[];
+    readonly stop: (id: string) => Promise<void>;
   };
   /** Notebooks (A5, issue #96): lessons are validated and cleaned of secrets in the main process. */
   readonly notebooks: {
@@ -774,6 +780,21 @@ export function registerDesktopIpc({
     desktopIpc.chooseMissionFolder,
     () => undefined,
     (_input, request) => missions.chooseFolder(request.window),
+  );
+  handleMainFrame(
+    desktopIpc.getWatches,
+    () => undefined,
+    () => capabilities.watches.list(),
+  );
+  handleMainFrame(
+    desktopIpc.stopWatch,
+    (raw): string => {
+      if (typeof raw !== "string" || !/^[0-9a-f-]{36}$/.test(raw)) {
+        throw new Error("Invalid watch id.");
+      }
+      return raw;
+    },
+    (id) => capabilities.watches.stop(id),
   );
   // Notebooks feed the assistants' context: only the app's own frame may touch them.
   const notebooks = capabilities.notebooks;

@@ -31,6 +31,7 @@ dans le code et ce qui reste à préciser. L'état actuel du code est décrit da
 | [D22](#d22--paquets)                                            | Paquets                                             | 2026-12-16 |
 | [D23](#d23--identité-sobre-et-réglable)                         | Identité sobre et réglable                          | 2026-12-16 |
 | [D24](#d24--suite-bureautique-onlyoffice-hors-ligne)            | Suite bureautique ONLYOFFICE hors ligne             | 2026-12-18 |
+| [D26](#d26--veilles)                                            | Veilles : l'agent suit seul un travail              | 2026-12-26 |
 
 ## D1 — Source de la configuration
 
@@ -756,3 +757,23 @@ les droits du projet ; rien n'est appris en silence ; une leçon ne naît que d'
 l'utilisateur, jamais d'un contenu lu. Le mot « assistant » remplace « profil d'agent » partout ;
 la reconnaissance (proposer, déléguer, jamais) se règle par utilisateur et par assistant ; chaque
 personne a son carnet. Détail, catalogue et découpage : [assistants.md](assistants.md).
+
+## D26 — Veilles
+
+**Décision.** L'agent peut **suivre seul un travail long** : il crée, sans demander d'accord, une
+**veille** temporaire qui le réveille dans sa discussion quand un événement survient.
+
+**Pourquoi.** Un envoi, une compilation ou un script durent plus longtemps qu'une réponse. Sans
+veille, l'agent ne reprend la main que lorsque l'utilisateur écrit ; une tâche planifiée (« humain
+obligatoire », sans fin) ne convient pas à un suivi de quelques heures.
+
+**Conséquences**
+
+- Une veille **ne donne aucun droit** : le réveil est un message dans la même discussion, soumis au
+  même mode de validation, aux mêmes règles plancher et aux limites de l'assistant en charge. Sans
+  personne devant l'écran, une action qui demande un accord est donc toujours refusée.
+- Elle est **bornée** : 24 heures et 100 réveils au plus après le dernier message de l'utilisateur
+  qui a lancé une veille, renouvellements par l'agent compris.
+- Elle est **visible** au-dessus du champ de saisie et s'arrête d'un clic ; après cet arrêt, l'agent
+  ne peut pas en recréer tant que l'utilisateur n'a pas écrit.
+- Les tâches planifiées restent la voie des habitudes durables, avec l'accord de l'utilisateur.

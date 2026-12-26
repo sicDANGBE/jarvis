@@ -1,3 +1,7 @@
+import {
+  createWatchTools,
+  type WatchesExtensionDeps,
+} from "../../electron/jarvis/watches-extension";
 import { createOcrTool, type OcrDriver } from "../../electron/jarvis/ocr-extension";
 import { readFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -37,6 +41,7 @@ const KNOWN_TOOLS = new Set([
   } as unknown as OfficeDriver).map((tool) => tool.name),
   ...createDrawioTools({} as DrawioDriver).map((tool) => tool.name),
   createOcrTool({} as OcrDriver).name,
+  ...createWatchTools({} as WatchesExtensionDeps).map((tool) => tool.name),
 ]);
 
 /** Outils qui écrivent, exécutent ou agissent hors du dossier : jamais pour un assistant en lecture. */
@@ -59,12 +64,12 @@ test.describe("premier lot d'assistants (A6, #97)", () => {
     }
   });
 
-  test("les assistants revus sont en version 2, les nouveaux en version 1", () => {
+  test("les assistants revus sont à leur version", () => {
     expect(Object.fromEntries(shipped().map((a) => [a.id, a.version]))).toEqual({
-      serveurs: 2,
+      serveurs: 3,
       documents: 3,
       tableurs: 2,
-      developpement: 2,
+      developpement: 3,
       schemas: 1,
       recherche: 2,
     });
@@ -121,7 +126,7 @@ test.describe("premier lot d'assistants (A6, #97)", () => {
     expect(tools("schemas").has("bash")).toBe(false);
     // Documents n'a pas de terminal ; Développement n'a ni bureautique ni draw.io.
     expect(tools("documents").has("bash")).toBe(false);
-    expect([...tools("developpement")].some((tool) => tool.includes("_"))).toBe(false);
+    expect([...tools("developpement")].some((tool) => /^(office|drawio)_/.test(tool))).toBe(false);
     expect(tools("developpement").has("bash")).toBe(true);
   });
 

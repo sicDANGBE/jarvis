@@ -144,6 +144,7 @@ Le process main appelle `app.setName("Jarvis")` ; sous Linux le dossier de donn�
 | `catalogs.json`        | `@jarvis/catalogs` | Espaces de travail, sessions, worktrees, métadonnées de fichiers de session. |
 | `ui-state.json`        | Persistance        | État d'interface (version 19), modèles d'atelier par tâche.                  |
 | `scheduled-tasks.json` | Tâches planifiées  | Tâches, planification, cible, dernier passage.                               |
+| `watches.json`         | Jarvis             | Veilles en cours de l'agent et période d'autonomie de chaque discussion.     |
 | `attachments/`         | Persistance        | Pièces jointes du compositeur.                                               |
 | `reviewed-files.json`  | Atelier            | Fichiers marqués comme relus (5 000 au plus).                                |
 | `turn-checkpoints/`    | Atelier            | Index et dépôt Git nu (`objects.git`) des captures avant/après chaque tour.  |
@@ -210,7 +211,8 @@ Trois mécanismes coexistent.
    - `jarvis-thread-orchestration` : outils `create_child_thread`, `list_threads`,
      `read_thread`, `send_message_to_thread`, `archive_child_threads` ;
    - `jarvis-scheduled-tasks` : outils `create_scheduled_task`, `list_scheduled_tasks`,
-     `update_scheduled_task`.
+     `update_scheduled_task` ;
+   - `jarvis-watches` : outils `start_watch`, `list_watches`, `stop_watch`.
 2. **Extensions Pi ordinaires** (projet, utilisateur, paquets) découvertes et chargées par Pi
    lui-même ; Jarvis affiche leurs outils, commandes et réglages. Une extension peut ajouter dans
    la conversation une carte (`pi.appendEntry("jarvis.card", …)`) ou une carte épinglée au-dessus
@@ -233,6 +235,7 @@ Trois mécanismes coexistent.
 | [`managed-config.ts`](../apps/desktop/electron/jarvis/managed-config.ts) | Lecture, vérification Ed25519 et mise en cache du bundle de configuration de l'agence. |
 | [`egress-guard.ts`](../apps/desktop/electron/jarvis/egress-guard.ts)     | Liste d'hôtes autorisés et `fetch` gardé qui refuse les redirections hors liste.       |
 | [`secret-vault.ts`](../apps/desktop/electron/jarvis/secret-vault.ts)     | Coffre chiffré par `safeStorage`, références `{{secret:nom}}`, masquage des sorties.   |
+| [`watches.ts`](../apps/desktop/electron/jarvis/watches.ts)               | Veilles : l'agent suit seul un travail et réagit aux événements (D26).                 |
 | [`user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts)       | Refus de root, autostart XDG, unités `systemd --user` des tâches planifiées.           |
 
 Ces modules sont couverts par

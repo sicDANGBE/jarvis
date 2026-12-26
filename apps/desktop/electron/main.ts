@@ -77,6 +77,8 @@ import {
   trialSystemPrompt,
 } from "./jarvis/assistant-workshop";
 import { MissionService } from "./jarvis/missions";
+import { WatchService } from "./jarvis/watches";
+import { createWatchesExtension } from "./jarvis/watches-extension";
 import { NotebookService } from "./jarvis/notebooks";
 import { MissionError, parseMissionInput } from "../contracts/missions";
 import { assertScheduledTaskSchedule } from "../contracts/scheduled-tasks";
@@ -308,6 +310,11 @@ const devReloadMarkersEnabled = process.env.PI_APP_DEV_RELOAD_MARKERS === "1";
 const TURN_CAPTURE_BACKSTOP_MS = 10_000;
 let store: DesktopAppStore;
 let missionService: MissionService | undefined;
+let watchService: WatchService | undefined;
+function requireWatches(): WatchService {
+  if (!watchService) throw new Error("Watches are not ready yet.");
+  return watchService;
+}
 function requireMissions(): MissionService {
   if (!missionService) throw new Error("Missions are not ready yet.");
   return missionService;
@@ -2782,6 +2789,15 @@ app
             }
           }),
         },
+        {
+          name: "jarvis-watches",
+          displayName: "Watches",
+          description: "Lets pi follow a long job on its own and react to events",
+          factory: createWatchesExtension({
+            service: requireWatches,
+            threadRef: sessionRefFromExtensionContext,
+          }),
+        },
       ],
     };
     store = new DesktopAppStore({
@@ -2956,6 +2972,27 @@ app
       for (const window of windowOwner.allWindows()) {
         if (canPublishToWindow(window)) window.webContents.send(desktopIpc.missionsChanged);
       }
+    });
+    // Watches: the agent follows its own long jobs, while Jarvis is open.
+    watchService = new WatchService(path.join(configuredUserDataDir, "watches.json"), {
+      sendToThread: (ref, text) => missionStore.sendMissionMessage(ref, text),
+      threadStatus: (ref) => missionStore.missionThreadStatus(ref),
+      onEvent: (event, watch, detail) =>
+        auditLog.record({
+          type: `watch-${event}`,
+          sessionId: watch.sessionId,
+          target: watch.id,
+          // Only why it ended: titles and paths are content.
+          ...(event === "ended" ? { reason: detail } : {}),
+        }),
+    });
+    watchService.onChange(() => {
+      for (const window of windowOwner.allWindows()) {
+        if (canPublishToWindow(window)) window.webContents.send(desktopIpc.watchesChanged);
+      }
+    });
+    void watchService.start().catch((error: unknown) => {
+      console.error("[watches] start failed", error);
     });
     void notebookService.start().catch((error: unknown) => {
       console.error("[notebook] start failed", error);
@@ -3207,6 +3244,10 @@ app
             return result.canceled ? null : (result.filePaths[0] ?? null);
           },
         },
+        watches: {
+          list: () => requireWatches().list(),
+          stop: (id) => requireWatches().stopByUser(id),
+        },
         notebooks: {
           state: () => notebookService.state(),
           update: (update) => notebookService.update(update),
@@ -3448,6 +3489,7 @@ app.on("window-all-closed", () => {
 let auditStopped = false;
 app.on("before-quit", (event) => {
   missionService?.stop();
+  watchService?.stop();
   if (!auditStopped) {
     auditStopped = true;
     auditLog.stop();

@@ -648,6 +648,26 @@ Les tests du harnais lancent l'application en _Accès complet_
 (`JARVIS_APPROVAL_DEFAULT_MODE=full`, build non empaqueté seulement), les règles plancher restant
 actives.
 
+## Veilles — ✅ (décision D26)
+
+L'agent crée une veille **sans accord** (`start_watch`, classe lecture) pour être réveillé pendant un
+travail long. Ce qui rend ce choix acceptable :
+
+- **Aucun droit nouveau.** Un réveil est un message dans la discussion d'origine. Chaque action passe
+  par la même validation : mode, règles plancher, relecteur, limites et budget de l'assistant. Une
+  demande d'accord sans réponse en 5 minutes est refusée ; `host_command` attend toujours un humain.
+- **Pas d'autonomie sans fin.** Un message de l'utilisateur suivi d'une veille ouvre une période de
+  24 heures et 100 réveils au plus, commune à la discussion. Une veille créée pendant un réveil reste
+  dans cette période ; le process main le vérifie, pas le modèle.
+- **L'utilisateur garde la main.** Barre visible, bouton Arrêter ; l'arrêt ferme la période jusqu'à
+  son prochain message.
+- **Pas d'injection par le réveil.** Le message cite le chemin et le texte cherché, jamais le contenu
+  du fichier : l'agent le lit ensuite avec ses propres outils.
+- **Refus plancher** : suivre un fichier de `~/.config/Jarvis`, ou placer une référence
+  `{{secret:…}}` dans une veille (elle est enregistrée dans `watches.json`).
+- Aucun accès réseau. Journal d'audit : `watch-started`, `watch-woke`, `watch-ended`, sans titre ni
+  chemin.
+
 ## Journal d'audit — ✅ (issue #31, décision D12)
 
 Désactivé par défaut ; seule la configuration de l'agence l'active (bloc `audit` de

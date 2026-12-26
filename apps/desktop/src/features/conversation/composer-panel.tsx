@@ -2,6 +2,7 @@ import { DictationButton } from "../dictation/dictation-button";
 import { appendDictation } from "../dictation/dictation-text";
 import { useTranslation } from "../../i18n";
 import { MissionRunBar } from "../missions/mission-reactions";
+import { WatchBar } from "../watches/watch-bar";
 import {
   type ClipboardEvent,
   type Dispatch,
@@ -175,6 +176,7 @@ export function ComposerPanel({
       <div className="conversation conversation--composer" inert={preparingTaskDraft}>
         <ExtensionNotices notices={extensionNotices} />
         <MissionRunBar sessionId={selectedSession.id} />
+        <WatchBar sessionId={selectedSession.id} />
         <ComposerSurface
           lastError={lastError}
           activeSlashCommand={activeSlashCommand}

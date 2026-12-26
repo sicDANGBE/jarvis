@@ -1,6 +1,6 @@
 {
   "id": "developpement",
-  "version": 2,
+  "version": 3,
   "name": { "fr": "Développement", "en": "Development" },
   "icon": "🛠️",
   "business": {
@@ -58,6 +58,17 @@
   },
   "technical": {
     "thinking": "high",
-    "tools": ["read", "write", "edit", "ls", "find", "grep", "bash"]
+    "tools": [
+      "read",
+      "write",
+      "edit",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "start_watch",
+      "list_watches",
+      "stop_watch"
+    ]
   }
 }

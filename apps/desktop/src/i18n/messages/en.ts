@@ -414,6 +414,9 @@ export const en = {
   "activity.kind.setting": "Setting",
   "activity.type.started": "Log started",
   "activity.type.assistant": "Assistant changed",
+  "activity.type.watchStarted": "Watch started",
+  "activity.type.watchWoke": "Woken by a watch",
+  "activity.type.watchEnded": "Watch ended",
   "activity.type.assistantSaved": "Assistant saved",
   "activity.type.stopped": "Log stopped",
   "activity.type.purged": "Old entries removed",
@@ -1439,6 +1442,10 @@ export const en = {
     "What should be done differently? A new run starts with your instruction.",
   "missions.reaction.neverNote": "What must never be done again? It becomes a rule of the mission.",
   "missions.reaction.send": "Send",
+  "watches.bar.following": 'Jarvis is following "{title}" until {until}.',
+  "watches.bar.lastWake": "Last woken at {at}.",
+  "watches.bar.stop": "Stop",
+  "watches.bar.stopLabel": 'Stop the watch "{title}"',
   "missions.bar.running": 'Mission "{title}": run under way.',
   "missions.bar.ready": 'Mission "{title}": the report is ready. Your reaction:',
   "missions.bar.reacted": 'Mission "{title}": {reaction}.',
@@ -2208,6 +2215,9 @@ export const en = {
   "extensions.builtin.jarvis-scheduled-tasks.title": "Scheduled tasks",
   "extensions.builtin.jarvis-scheduled-tasks.description":
     "Creates and updates Jarvis scheduled tasks",
+  "extensions.builtin.jarvis-watches.title": "Watches",
+  "extensions.builtin.jarvis-watches.description":
+    "Follows a long job on its own and reacts to events, for a limited time",
   "extensions.builtin.codemode.title": "Code mode",
   "extensions.builtin.codemode.description":
     "Lets the model run scripts that call tools, including MCP tools",

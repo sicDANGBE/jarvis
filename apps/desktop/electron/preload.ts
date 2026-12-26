@@ -13,6 +13,7 @@ import type {
   MissionRun,
   MissionsState,
 } from "../contracts/missions";
+import type { WatchSummary } from "../contracts/watches";
 import type { DictationAvailability, DictationEvent } from "../contracts/dictation";
 import type { SpeechAudio, SpeechAvailability } from "../contracts/speech";
 import type { Lesson, LessonUpdate, NotebookState } from "../contracts/notebooks";
@@ -343,6 +344,15 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.on(desktopIpc.missionsChanged, handler);
     return () => {
       ipcRenderer.removeListener(desktopIpc.missionsChanged, handler);
+    };
+  },
+  getWatches: () => ipcRenderer.invoke(desktopIpc.getWatches) as Promise<readonly WatchSummary[]>,
+  stopWatch: (id: string) => ipcRenderer.invoke(desktopIpc.stopWatch, id) as Promise<void>,
+  onWatchesChanged: (callback: () => void) => {
+    const handler = () => callback();
+    ipcRenderer.on(desktopIpc.watchesChanged, handler);
+    return () => {
+      ipcRenderer.removeListener(desktopIpc.watchesChanged, handler);
     };
   },
   getNotebook: () => ipcRenderer.invoke(desktopIpc.getNotebook) as Promise<NotebookState>,

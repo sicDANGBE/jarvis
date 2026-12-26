@@ -1,6 +1,6 @@
 {
   "id": "serveurs",
-  "version": 2,
+  "version": 3,
   "name": { "fr": "Serveurs", "en": "Servers" },
   "icon": "🖥️",
   "business": {
@@ -61,6 +61,16 @@
   },
   "technical": {
     "thinking": "medium",
-    "tools": ["read", "ls", "find", "grep", "bash", "host_command"]
+    "tools": [
+      "read",
+      "ls",
+      "find",
+      "grep",
+      "bash",
+      "host_command",
+      "start_watch",
+      "list_watches",
+      "stop_watch"
+    ]
   }
 }

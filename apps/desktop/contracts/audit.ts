@@ -22,6 +22,9 @@ export type AuditEventType =
   | "setting-changed"
   | "assistant-changed"
   | "assistant-saved"
+  | "watch-started"
+  | "watch-woke"
+  | "watch-ended"
   | "unreadable";
 
 export type AuditDecision = "allowed" | "denied";

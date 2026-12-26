@@ -12,6 +12,8 @@
  * - humain obligatoire : fichiers exécutés plus tard (hooks git, CI, `.envrc`, `AGENTS.md`…),
  *   tâches planifiées, compétences et extensions, envoi hors du poste d'un texte qui ressemble à
  *   un secret, exécution d'un fichier créé par l'agent dans la session.
+ *
+ * Une veille (`start_watch`) se crée sans accord : elle ne donne aucun droit, voir `watches.ts`.
  */
 import { mainT } from "../i18n/main-messages";
 import { homedir, tmpdir } from "node:os";
@@ -29,6 +31,10 @@ const READ_TOOLS = new Set([
   "list_threads",
   "read_thread",
   "list_scheduled_tasks",
+  // Watches: they grant nothing, only wake the agent in its own discussion, for a limited time.
+  "start_watch",
+  "list_watches",
+  "stop_watch",
   "tool_search",
   "list_mcp_resources",
   "list_mcp_resource_templates",
@@ -280,6 +286,19 @@ export function floorVerdict(
     }
   }
 
+  if (toolName === "start_watch") {
+    // A watch is saved and sent back to the model: never a secret, nor Jarvis's own files.
+    if (allText(input).includes("{{secret:")) {
+      return { kind: "deny", reason: mainT("approval.reason.watchSecret") };
+    }
+    if (
+      pathsOf(input).some((raw) =>
+        within(resolve(context.cwd, raw.replace(/^~(?=\/|$)/, home)), jarvisDir),
+      )
+    ) {
+      return { kind: "deny", reason: mainT("approval.reason.jarvisFiles") };
+    }
+  }
   if (HUMAN_TOOLS.has(toolName)) {
     return { kind: "human", reason: mainT("approval.reason.scheduled") };
   }
