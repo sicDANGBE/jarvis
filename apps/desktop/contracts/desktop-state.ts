@@ -1,3 +1,4 @@
+import type { ThreadMark } from "./thread-marks";
 import type { BuiltinPackageId } from "./features";
 import { DEFAULT_APPEARANCE_STATE, type AppearanceState } from "./appearance";
 import type { ShortcutBindings } from "./shortcuts";
@@ -138,6 +139,8 @@ export interface SessionRecord {
   readonly status: SessionStatus;
   readonly runningSince?: string;
   readonly hasUnseenUpdate: boolean;
+  /** Unread and hidden marks a person put on the thread (issue #86). */
+  readonly mark?: ThreadMark;
   readonly config?: SessionConfig;
 }
 
@@ -529,6 +532,8 @@ export interface DesktopAppState {
   readonly lastViewedAtBySession: Readonly<Record<string, string>>;
   readonly lastInteractedAtBySession: Readonly<Record<string, string>>;
   readonly pinnedAtBySession: Readonly<Record<string, string>>;
+  /** The start of each unsent draft, by session key (issue #86). */
+  readonly composerDraftPreviews: Readonly<Record<string, string>>;
   readonly pinnedSessionOrder: readonly string[];
   readonly workspaceOrder: readonly string[];
   readonly modelSettingsScopeMode: ModelSettingsScopeMode;
@@ -593,6 +598,7 @@ export function createEmptyDesktopAppState(): DesktopAppState {
     lastViewedAtBySession: {},
     lastInteractedAtBySession: {},
     pinnedAtBySession: {},
+    composerDraftPreviews: {},
     pinnedSessionOrder: [],
     workspaceOrder: [],
     modelSettingsScopeMode: "app-global",

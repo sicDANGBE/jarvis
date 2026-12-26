@@ -410,6 +410,12 @@
   font-weight: 500;
 }
 
+/* An unsent draft (issue #86), in place of the time. */
+.session-row__draft {
+  color: var(--accent);
+  font-style: italic;
+}
+
 .workspace-row__actions {
   display: flex;
   align-items: center;

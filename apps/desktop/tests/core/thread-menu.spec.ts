@@ -89,7 +89,12 @@ test("right-click thread menu supports rename, archive/restore, mark read, and c
       "Pin thread",
       "Archive thread",
       "Mark as read",
+      "Hide for 1 hour",
+      "Hide for 1 day",
+      "Hide for 1 week",
+      "Hide until it answers",
       "Add scheduled task…",
+      "Open in a new window",
       "Copy session ID",
     ]);
     await captureProof(window, "01-open-menu.png");

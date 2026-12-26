@@ -1,3 +1,4 @@
+import { isThreadUnread } from "../../../contracts/thread-marks";
 import { displayThreadTitle } from "../../../contracts/thread-title";
 import {
   ProjectHeader,
@@ -198,6 +199,7 @@ export function Sidebar(props: SidebarProps) {
     ).catch((error: unknown) => console.error("[renderer] project action failed", error));
   });
   const [archivedOpen, setArchivedOpen] = useState(false);
+  const [hiddenOpen, setHiddenOpen] = useState(false);
   const [sshDialogOpen, setSshDialogOpen] = useState(false);
   const [expandedHistory, setExpandedHistory] = useState<ReadonlySet<string>>(() => new Set());
   const [collapsedThreads, setCollapsedThreads] = useState<ReadonlySet<string>>(() => new Set());
@@ -786,6 +788,20 @@ export function Sidebar(props: SidebarProps) {
                         />
                       ))
                     : null}
+                  {threadSidebarModel.hiddenThreads.length > 0 ? (
+                    <ArchivedThreadsSection
+                      kind="hidden"
+                      archivedThreads={threadSidebarModel.hiddenThreads}
+                      open={hiddenOpen}
+                      onToggle={() => setHiddenOpen((current) => !current)}
+                      selectedWorkspace={selectedWorkspace}
+                      selectedSession={selectedSession}
+                      threadMenu={threadMenu}
+                      onUnarchiveSession={onArchiveSession}
+                      onSelectSession={onSelectSession}
+                      onSetSessionPinned={onSetSessionPinned}
+                    />
+                  ) : null}
                   {threadSidebarModel.archivedThreads.length > 0 ? (
                     <ArchivedThreadsSection
                       archivedThreads={threadSidebarModel.archivedThreads}
@@ -1502,7 +1518,9 @@ function ThreadGroupingControl({
   );
 }
 
+/** A folded group of threads out of the list: archived, or hidden for a while (issue #86). */
 function ArchivedThreadsSection({
+  kind = "archived",
   archivedThreads,
   open,
   onToggle,
@@ -1513,6 +1531,7 @@ function ArchivedThreadsSection({
   onSelectSession,
   onSetSessionPinned,
 }: {
+  readonly kind?: "archived" | "hidden";
   readonly archivedThreads: readonly ThreadListEntry[];
   readonly open: boolean;
   readonly onToggle: () => void;
@@ -1528,7 +1547,7 @@ function ArchivedThreadsSection({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="archived-thread-group">
+    <div className="archived-thread-group" data-testid={`${kind}-threads`}>
       <button
         aria-expanded={open}
         className="archived-thread-group__toggle"
@@ -1541,7 +1560,7 @@ function ArchivedThreadsSection({
         >
           <ChevronDownIcon />
         </span>
-        <span>{t("sidebar.archived")}</span>
+        <span>{t(kind === "hidden" ? "sidebar.hidden" : "sidebar.archived")}</span>
         <span className="archived-thread-group__count">{archivedThreads.length}</span>
       </button>
       {open ? (
@@ -1554,7 +1573,7 @@ function ArchivedThreadsSection({
               <ThreadSessionRow
                 key={`${thread.workspaceId}:${thread.session.id}`}
                 active={active}
-                archived
+                archived={kind === "archived"}
                 thread={thread}
                 showContext
                 threadMenu={threadMenu}
@@ -1707,7 +1726,7 @@ function sessionIndicatorVariant(
   if (thread.session.status === "failed") {
     return "failed";
   }
-  if (thread.session.hasUnseenUpdate) {
+  if (isThreadUnread(thread.session)) {
     return "unseen";
   }
   return "none";
@@ -1869,7 +1888,17 @@ const ThreadSessionRow = forwardRef<HTMLDivElement, ThreadSessionRowProps>(
               </span>
             ) : (
               <span className="session-row__time">
-                {formatRelativeTime(sessionLastInteractedAt(thread.session), t)}
+                {thread.draft && !active ? (
+                  <span
+                    className="session-row__draft"
+                    data-testid="thread-draft"
+                    title={thread.draft}
+                  >
+                    {t("threads.row.draft")}
+                  </span>
+                ) : (
+                  formatRelativeTime(sessionLastInteractedAt(thread.session), t)
+                )}
               </span>
             )}
             <span className="session-row__action-cluster">

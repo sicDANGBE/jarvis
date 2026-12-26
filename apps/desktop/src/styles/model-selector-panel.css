@@ -142,6 +142,33 @@
   font-weight: 500;
 }
 
+/* A model and its favorite star (issue #86). */
+.model-selector__row {
+  display: flex;
+  align-items: center;
+}
+
+.model-selector__star {
+  flex: none;
+  padding: 4px 8px;
+  border: none;
+  background: none;
+  color: var(--muted-soft);
+  font-size: calc(13px * var(--ui-scale));
+  cursor: pointer;
+  opacity: 0;
+}
+
+.model-selector__row:hover .model-selector__star,
+.model-selector__star:focus-visible,
+.model-selector__star--on {
+  opacity: 1;
+}
+
+.model-selector__star--on {
+  color: var(--accent);
+}
+
 .model-selector__item-label {
   flex: 1;
 }

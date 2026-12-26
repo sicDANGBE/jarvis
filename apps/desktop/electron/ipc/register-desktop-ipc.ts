@@ -1,3 +1,4 @@
+import { isThreadMarkChange } from "../../contracts/thread-marks";
 import type { DictationService } from "../jarvis/dictation-service";
 import type { SpeechService } from "../jarvis/speech";
 import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
@@ -182,6 +183,8 @@ type ConversationOwner = Pick<
   | "unarchiveSession"
   | "markSessionRead"
   | "setSessionPinned"
+  | "setSessionMark"
+  | "searchSessions"
   | "createSession"
   | "startThread"
   | "forkThread"
@@ -438,6 +441,7 @@ export interface DesktopIpcCapabilities {
     options: { readonly sourcePath?: string },
   ) => Promise<void>;
   readonly relaunchApplication: () => void;
+  readonly openSessionInNewWindow: (target: WorkspaceSessionTarget) => void;
 }
 
 export interface RegisterDesktopIpcOptions {
@@ -1203,6 +1207,20 @@ export function registerDesktopIpc({
     const pinned = expectBoolean(rawPinned, "pinned");
     // Pin metadata has an explicit target and must not wait for an active prompt to finish.
     return immediate(event, () => owners.conversation.setSessionPinned(target, pinned));
+  });
+  ipcMain.handle(desktopIpc.setSessionMark, (event, rawTarget: unknown, rawChange: unknown) => {
+    const target = expectSessionTarget(rawTarget);
+    if (!isThreadMarkChange(rawChange)) throw new Error("Invalid thread mark change.");
+    return immediate(event, () => owners.conversation.setSessionMark(target, rawChange));
+  });
+  ipcMain.handle(desktopIpc.openSessionInNewWindow, (event, rawTarget: unknown) => {
+    senderWindow(windows, event);
+    capabilities.openSessionInNewWindow(expectSessionTarget(rawTarget));
+  });
+  ipcMain.handle(desktopIpc.searchSessions, (event, rawQuery: unknown) => {
+    senderWindow(windows, event);
+    if (typeof rawQuery !== "string" || rawQuery.length > 200) throw new Error("Invalid search.");
+    return owners.conversation.searchSessions(rawQuery);
   });
   ipcMain.handle(desktopIpc.setActiveView, (event, rawView: unknown) => {
     const view = expectAppView(rawView);

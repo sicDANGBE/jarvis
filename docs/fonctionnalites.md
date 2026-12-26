@@ -46,6 +46,7 @@ Code : [`src/features/threads`](../apps/desktop/src/features/threads).
 | Tri de la barre latérale par date, par dossier ou par projet (« Sans projet » pour le reste), choix mémorisé (issue #20)                                        | ✅   |
 | Fils groupés par dossier, fils épinglés et récents, tri par activité                                                                                            | ✅   |
 | Actions sur un fil : renommer, épingler, archiver ou restaurer, marquer comme lu, ajouter une tâche planifiée, copier l'identifiant de session                  | ✅   |
+| Non lu, masquer, recherche, brouillons, fenêtres détachées, modèles favoris (issue #86) : voir l'encadré ci-dessous                                             | ✅   |
 | Ouvrir le dossier du fil dans un éditeur détecté ou dans le gestionnaire de fichiers                                                                            | ✅   |
 | Changement rapide de fil (sélecteur et raccourcis)                                                                                                              | ✅   |
 | Découverte des sessions Pi existantes du dossier (celles du dossier de l'agent de Jarvis depuis l'issue #2)                                                     | ✅   |
@@ -54,6 +55,21 @@ Code : [`src/features/threads`](../apps/desktop/src/features/threads).
 | Personnalisation de la barre latérale (regroupement)                                                                                                            | ✅   |
 | Bloc utilisateur en bas de la barre latérale : prénom, rôle ou forfait, accès aux réglages (en mode local, l'utilisateur du poste)                              | ✅   |
 | Menu du compte (issue #49) : Paramètres, Raccourcis clavier, Utilisation, Langue, Aide, Tutoriel, Nouveautés, En savoir plus ; souris et clavier                | ✅   |
+
+> **Discussions (issue #86).** Le menu d'une discussion la **marque comme non lue** (point dans la
+> barre latérale jusqu'à son ouverture) ou la **masque** 1 heure, 1 jour, 1 semaine ou **jusqu'à
+> sa réponse** (nouvelle activité) ; les discussions masquées sont rangées dans « Masquées », et
+> l'ouvrir ou « Afficher à nouveau » la fait revenir. Non lu et masqué survivent au redémarrage
+> (`threadMarksBySession` dans `ui-state.json`). La palette (`Ctrl+K`) cherche aussi, au-delà de
+> deux lettres, dans le **texte des conversations** de tous les dossiers, archives comprises, sans
+> tenir compte de la casse ni des accents, et montre le passage trouvé ; la recherche lit les
+> fichiers de session Pi sur le poste et rien n'est envoyé. Une discussion avec un **brouillon**
+> non envoyé l'affiche à la place de l'heure ; `Ctrl+H` (raccourci modifiable) liste les brouillons
+> et les **discussions fermées** (archivées), qu'un choix rouvre. Le sélecteur de modèle place en
+> tête les **favoris** (étoile) puis les cinq derniers choisis, gardés sur le poste. « Ouvrir dans
+> une nouvelle fenêtre » détache une discussion ; les fenêtres détachées ouvertes à la fermeture
+> de Jarvis reviennent au démarrage suivant, à leur place (`detached-windows.json` dans le dossier
+> de données de Jarvis).
 
 > **Menu du compte (issue #49).** Un clic (ou `Entrée`) sur le bloc utilisateur ouvre le menu ;
 > flèches, `Début`, `Fin` et `Échap` au clavier. **Utilisation** additionne les réponses des

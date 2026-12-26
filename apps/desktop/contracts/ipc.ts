@@ -1,3 +1,5 @@
+import type { SessionSearchHit } from "./session-search";
+import type { ThreadMarkChange } from "./thread-marks";
 import type { DictationAvailability, DictationEvent } from "./dictation";
 import type { SpeechAudio, SpeechAvailability } from "./speech";
 import type {
@@ -337,6 +339,9 @@ export const desktopIpc = {
   unarchiveSession: "jarvis:unarchive-session",
   markSessionRead: "jarvis:mark-session-read",
   setSessionPinned: "jarvis:set-session-pinned",
+  setSessionMark: "jarvis:set-session-mark",
+  searchSessions: "jarvis:search-sessions",
+  openSessionInNewWindow: "jarvis:open-session-in-new-window",
   createSession: "jarvis:create-session",
   startThread: "jarvis:start-thread",
   forkThread: "jarvis:fork-thread",
@@ -458,6 +463,7 @@ export const desktopCommands = {
   toggleSidebar: "toggle-sidebar",
   openCommandPalette: "open-command-palette",
   openFilePalette: "open-file-palette",
+  openThreadHistory: "open-thread-history",
   renameThread: "rename-thread",
   archiveThread: "archive-thread",
   selectRecentThread1: "select-recent-thread-1",
@@ -824,7 +830,9 @@ export function getDesktopCommandFromShortcut(
  */
 export function isPaletteCommand(command: PiDesktopCommand | undefined): boolean {
   return (
-    command === desktopCommands.openCommandPalette || command === desktopCommands.openFilePalette
+    command === desktopCommands.openCommandPalette ||
+    command === desktopCommands.openFilePalette ||
+    command === desktopCommands.openThreadHistory
   );
 }
 
@@ -1089,6 +1097,15 @@ export interface PiDesktopApi {
   unarchiveSession(target: WorkspaceSessionTarget): Promise<DesktopAppState>;
   markSessionRead(target: WorkspaceSessionTarget): Promise<DesktopAppState>;
   setSessionPinned(target: WorkspaceSessionTarget, pinned: boolean): Promise<DesktopAppState>;
+  /** Marks a thread unread, or hides it for a while (issue #86). */
+  setSessionMark(
+    target: WorkspaceSessionTarget,
+    change: ThreadMarkChange,
+  ): Promise<DesktopAppState>;
+  /** Threads whose title or messages hold the query, every project at once (issue #86). */
+  searchSessions(query: string): Promise<readonly SessionSearchHit[]>;
+  /** Opens the thread in a window of its own, brought back at the next start (issue #86). */
+  openSessionInNewWindow(target: WorkspaceSessionTarget): Promise<void>;
   createSession(input: CreateSessionInput): Promise<DesktopAppState>;
   startThread(input: StartThreadInput): Promise<DesktopAppState>;
   forkThread(input: ForkThreadInput): Promise<DesktopAppState>;

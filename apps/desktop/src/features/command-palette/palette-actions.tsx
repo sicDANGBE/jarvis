@@ -22,7 +22,7 @@ import {
   SkillIcon,
 } from "../../ui/icons";
 
-export type PaletteMode = "commands" | "files" | "models";
+export type PaletteMode = "commands" | "files" | "models" | "history";
 
 export interface PaletteAction {
   readonly id: string;
@@ -89,12 +89,22 @@ export function buildPaletteActions(
       run: context.newThread,
     });
   }
-  actions.push({
-    id: "open-folder",
-    title: t("commandPalette.action.openFolder"),
-    icon: <FolderIcon />,
-    run: context.openFolder,
-  });
+  actions.push(
+    {
+      id: "open-folder",
+      title: t("commandPalette.action.openFolder"),
+      icon: <FolderIcon />,
+      run: context.openFolder,
+    },
+    {
+      id: "thread-history",
+      title: t("commandPalette.action.threadHistory"),
+      icon: <ClockIcon />,
+      hint: shortcutLabel(platform, "open-thread-history"),
+      keepsOpen: true,
+      run: () => context.openPaletteMode("history"),
+    },
+  );
   if (thread) {
     actions.push(
       {

@@ -135,6 +135,14 @@ export function useThreadActions({
     archive: (subject) => archive(targetFor(subject)),
     restore: (subject) => restore(targetFor(subject)),
     markRead: (subject) => mutate((desktopApi) => desktopApi.markSessionRead(targetFor(subject))),
+    openInNewWindow: (subject) => {
+      if (!api) return;
+      void api.openSessionInNewWindow(targetFor(subject)).catch((error: unknown) => {
+        console.error("[renderer] openSessionInNewWindow failed", error);
+      });
+    },
+    setMark: (subject, change) =>
+      mutate((desktopApi) => desktopApi.setSessionMark(targetFor(subject), change)),
     openScheduledTask: (subject) => {
       const binding = nonCompletedBindingForSession(scheduledTasks, subject.session.id);
       openScheduledEditor(

@@ -1,3 +1,4 @@
+import type { ThreadMark } from "../../contracts/thread-marks";
 import { randomUUID } from "node:crypto";
 import type {
   ExtensionFlagValues,
@@ -53,6 +54,8 @@ export class SessionStateMap {
   readonly lastViewedAtBySession = new Map<string, string>();
   readonly lastInteractedAtBySession = new Map<string, string>();
   readonly pinnedAtBySession = new Map<string, string>();
+  /** Unread and hidden marks a person put on threads (issue #86). */
+  readonly threadMarksBySession = new Map<string, ThreadMark>();
   /** Flag values each thread's pi session started with; re-applied when it reopens. */
   readonly extensionFlagsBySession = new Map<string, ExtensionFlagValues>();
   pinnedSessionOrder: string[] = [];
@@ -102,6 +105,7 @@ export class SessionStateMap {
       this.lastViewedAtBySession,
       this.lastInteractedAtBySession,
       this.pinnedAtBySession,
+      this.threadMarksBySession,
       this.extensionFlagsBySession,
       this.sessionErrorsBySession,
       this.sessionSubscriptions,
@@ -137,6 +141,7 @@ export class SessionStateMap {
       this.lastViewedAtBySession,
       this.lastInteractedAtBySession,
       this.pinnedAtBySession,
+      this.threadMarksBySession,
       this.extensionFlagsBySession,
     ]) {
       for (const key of map.keys()) {
@@ -170,6 +175,7 @@ export class SessionStateMap {
     this.lastViewedAtBySession.delete(key);
     this.lastInteractedAtBySession.delete(key);
     this.pinnedAtBySession.delete(key);
+    this.threadMarksBySession.delete(key);
     this.extensionFlagsBySession.delete(key);
     this.pinnedSessionOrder = this.pinnedSessionOrder.filter((entry) => entry !== key);
     this.sessionErrorsBySession.delete(key);

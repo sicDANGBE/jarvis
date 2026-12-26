@@ -131,6 +131,7 @@ export function useDesktopCommands(input: DesktopCommandsInput) {
   const paletteGates = useRef({
     commands: createChordPairGate(),
     files: createChordPairGate(),
+    history: createChordPairGate(),
   });
   const handleCommandRef = useRef<(command: PiDesktopCommand, source?: ChordSource) => boolean>(
     () => false,
@@ -199,7 +200,7 @@ export function useDesktopCommands(input: DesktopCommandsInput) {
     () => setPrimarySidebarCollapsed(true),
     [setPrimarySidebarCollapsed],
   );
-  const togglePalette = (mode: "commands" | "files", source: ChordSource) => {
+  const togglePalette = (mode: "commands" | "files" | "history", source: ChordSource) => {
     if (threadSidebarModel && paletteGates.current[mode](source, performance.now())) {
       setPaletteMode((current) => (current === mode ? null : mode));
     }
@@ -242,6 +243,7 @@ export function useDesktopCommands(input: DesktopCommandsInput) {
     [desktopCommands.toggleSidebar]: togglePrimarySidebar,
     [desktopCommands.openCommandPalette]: (source) => togglePalette("commands", source),
     [desktopCommands.openFilePalette]: (source) => togglePalette("files", source),
+    [desktopCommands.openThreadHistory]: (source) => togglePalette("history", source),
     [desktopCommands.renameThread]: () => runThreadAction("rename-thread"),
     [desktopCommands.archiveThread]: () => runThreadAction("archive-thread"),
     [desktopCommands.selectRecentThread1]: () => selectRecentThread(0),

@@ -7,6 +7,12 @@ import {
   type ComposerModelOption,
   thinkingOptionCopy,
 } from "./composer-commands";
+import {
+  modelKey,
+  recordRecentModel,
+  toggleFavoriteModel,
+  useModelPreferences,
+} from "./model-preferences";
 
 interface ModelSelectorProps {
   readonly runtime: RuntimeSnapshot | undefined;
@@ -73,7 +79,36 @@ export function ModelSelector({
     [filteredModels, provider, modelId],
   );
   const hiddenCount = filteredModels.length - shownModels.length;
-  const groupedModels = useMemo(() => groupByProvider(shownModels), [shownModels]);
+  const preferences = useModelPreferences();
+  const groupedModels = useMemo(() => {
+    const groups = groupByProvider(shownModels);
+    // Favorites, then the last ones chosen, above the providers (issue #86); a search lists all.
+    if (modelFilter.trim()) return groups;
+    const byKey = new Map(
+      modelOptions.map((option) => [modelKey(option.providerId, option.modelId), option] as const),
+    );
+    const pick = (keys: readonly string[]) =>
+      keys.flatMap((key) => {
+        const option = byKey.get(key);
+        return option ? [option] : [];
+      });
+    const favorites = pick(preferences.favorites);
+    const recents = pick(preferences.recents.filter((key) => !preferences.favorites.includes(key)));
+    // Each model shows once: a favorite or recent one leaves its provider's list.
+    const pinned = new Set([...favorites, ...recents]);
+    const rest = groups
+      .map((group) => ({ ...group, items: group.items.filter((option) => !pinned.has(option)) }))
+      .filter((group) => group.items.length > 0);
+    return [
+      ...(favorites.length > 0
+        ? [{ provider: t("conversation.model.favorites"), items: favorites, id: "favorites" }]
+        : []),
+      ...(recents.length > 0
+        ? [{ provider: t("conversation.model.recents"), items: recents, id: "recents" }]
+        : []),
+      ...rest,
+    ];
+  }, [shownModels, modelFilter, modelOptions, preferences, t]);
   const hasAvailableModelOptions = modelOptions.length > 0;
   const selectedModel = runtime?.models.find(
     (model) => model.providerId === provider && model.modelId === modelId,
@@ -152,29 +187,51 @@ export function ModelSelector({
                 />
               </div>
               {groupedModels.map((group) => (
-                <div key={group.provider}>
+                <div key={group.id ?? group.provider} data-model-group={group.id ?? "provider"}>
                   <div className="model-selector__group-title">{group.provider}</div>
                   {group.items.map((option) => {
                     const isActive = option.providerId === provider && option.modelId === modelId;
+                    const key = modelKey(option.providerId, option.modelId);
+                    const favorite = preferences.favorites.includes(key);
                     return (
-                      <button
-                        className={`model-selector__item${isActive ? " model-selector__item--active" : ""}`}
-                        key={`${option.providerId}:${option.modelId}`}
-                        type="button"
-                        onClick={() => {
-                          if (!isActive) {
-                            onSetModel(option.providerId, option.modelId);
-                          }
-                          setOpen("none");
-                        }}
-                      >
-                        <span className="model-selector__item-label">{option.label}</span>
-                        {isActive ? (
-                          <span className="model-selector__item-meta">
-                            {t("conversation.model.active")}
-                          </span>
-                        ) : null}
-                      </button>
+                      <div className="model-selector__row" key={key}>
+                        <button
+                          className={`model-selector__item${isActive ? " model-selector__item--active" : ""}`}
+                          type="button"
+                          onClick={() => {
+                            if (!isActive) {
+                              recordRecentModel(key);
+                              onSetModel(option.providerId, option.modelId);
+                            }
+                            setOpen("none");
+                          }}
+                        >
+                          <span className="model-selector__item-label">{option.label}</span>
+                          {isActive ? (
+                            <span className="model-selector__item-meta">
+                              {t("conversation.model.active")}
+                            </span>
+                          ) : null}
+                        </button>
+                        <button
+                          aria-label={t(
+                            favorite
+                              ? "conversation.model.unfavorite"
+                              : "conversation.model.favorite",
+                          )}
+                          title={t(
+                            favorite
+                              ? "conversation.model.unfavorite"
+                              : "conversation.model.favorite",
+                          )}
+                          aria-pressed={favorite}
+                          className={`model-selector__star${favorite ? " model-selector__star--on" : ""}`}
+                          type="button"
+                          onClick={() => toggleFavoriteModel(key)}
+                        >
+                          {favorite ? "★" : "☆"}
+                        </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -274,6 +331,7 @@ function limitOptions(
 
 interface ModelGroup {
   readonly provider: string;
+  readonly id?: string;
   readonly items: readonly ComposerModelOption[];
 }
 

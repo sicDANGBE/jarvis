@@ -1,3 +1,4 @@
+import type { ThreadMark } from "../../contracts/thread-marks";
 import { randomUUID } from "node:crypto";
 import type {
   SessionCatalogEntry,
@@ -126,6 +127,7 @@ export function buildWorkspaceRecords(
   lastViewedAtBySession: Map<string, string>,
   lastInteractedAtBySession: Map<string, string>,
   pinnedAtBySession: Map<string, string>,
+  threadMarksBySession: ReadonlyMap<string, ThreadMark> = new Map(),
 ): WorkspaceRecord[] {
   const workspaceRoots = resolveWorkspaceRoots(workspaces, worktrees);
 
@@ -155,6 +157,7 @@ export function buildWorkspaceRecords(
             lastViewedAtBySession,
             lastInteractedAtBySession,
             pinnedAtBySession,
+            threadMarksBySession,
           ),
         ),
     };
@@ -253,6 +256,7 @@ function buildSessionRecord(
   lastViewedAtBySession: Map<string, string>,
   lastInteractedAtBySession: Map<string, string>,
   pinnedAtBySession: Map<string, string>,
+  threadMarksBySession: ReadonlyMap<string, ThreadMark>,
 ): SessionRecord {
   const key = sessionKey(session.sessionRef);
   const transcript = transcriptCache.get(key) ?? [];
@@ -260,6 +264,7 @@ function buildSessionRecord(
   const lastViewedAt = lastViewedAtBySession.get(key);
   const lastInteractedAt = lastInteractedAtBySession.get(key);
   const pinnedAt = pinnedAtBySession.get(key);
+  const mark = threadMarksBySession.get(key);
   return {
     id: session.sessionRef.sessionId,
     title: session.title,
@@ -277,6 +282,7 @@ function buildSessionRecord(
       lastViewedAt,
       transcript,
     ),
+    ...(mark ? { mark } : {}),
     config: sessionConfigBySession.get(key),
   };
 }

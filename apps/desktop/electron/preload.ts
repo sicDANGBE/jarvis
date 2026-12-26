@@ -1,3 +1,5 @@
+import type { SessionSearchHit } from "../contracts/session-search";
+import type { ThreadMarkChange } from "../contracts/thread-marks";
 import type {
   AssistantCatalog,
   AssistantDefinition,
@@ -628,6 +630,12 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.markSessionRead, target) as Promise<DesktopAppState>,
   setSessionPinned: (target: WorkspaceSessionTarget, pinned: boolean) =>
     ipcRenderer.invoke(desktopIpc.setSessionPinned, target, pinned) as Promise<DesktopAppState>,
+  openSessionInNewWindow: (target: WorkspaceSessionTarget) =>
+    ipcRenderer.invoke(desktopIpc.openSessionInNewWindow, target) as Promise<void>,
+  searchSessions: (query: string) =>
+    ipcRenderer.invoke(desktopIpc.searchSessions, query) as Promise<readonly SessionSearchHit[]>,
+  setSessionMark: (target: WorkspaceSessionTarget, change: ThreadMarkChange) =>
+    ipcRenderer.invoke(desktopIpc.setSessionMark, target, change) as Promise<DesktopAppState>,
   createSession: (input: CreateSessionInput) =>
     ipcRenderer.invoke(desktopIpc.createSession, input) as Promise<DesktopAppState>,
   startThread: (input: StartThreadInput) =>

@@ -1,3 +1,4 @@
+import { useHiddenThreadsClock } from "../features/threads/hooks/use-hidden-threads-clock";
 import { displayThreadTitle } from "../../contracts/thread-title";
 import {
   builtinToolAvailable,
@@ -59,7 +60,10 @@ import { useWorkbenchWidth } from "../features/workbench/use-workbench-width";
 import type { WorkspaceFileLine } from "../features/conversation/workspace-file-line";
 import { buildModelOptions } from "../features/conversation/composer-commands";
 import { getDesktopShortcutLabel } from "../../contracts/ipc";
-import { CommandPaletteSurface } from "../features/command-palette/command-palette-surface";
+import {
+  CommandPaletteSurface,
+  paletteThreads,
+} from "../features/command-palette/command-palette-surface";
 import { deriveModelOnboardingState } from "../features/settings/model-onboarding";
 import type { SettingsSection } from "../features/settings/settings-view";
 import { SecondarySurfaces } from "./secondary-surfaces";
@@ -382,9 +386,11 @@ export default function App() {
   const isSelectedExtensionDockExpanded =
     selectedExtensionUiInstance !== undefined &&
     dockExpandedBySession[selectedSessionKey] === selectedExtensionUiInstance;
+  // A thread hidden for a while comes back on its own (issue #86): the list follows the clock.
+  const sidebarNow = useHiddenThreadsClock(snapshot);
   const threadSidebarModel = useMemo(
-    () => (snapshot ? buildThreadSidebarModel(snapshot) : undefined),
-    [snapshot],
+    () => (snapshot ? buildThreadSidebarModel(snapshot, sidebarNow) : undefined),
+    [snapshot, sidebarNow],
   );
   const threadSidebarModelRef = useRef(threadSidebarModel);
   threadSidebarModelRef.current = threadSidebarModel;
@@ -943,7 +949,7 @@ export default function App() {
         mode={commands.paletteMode}
         onModeChange={commands.setPaletteMode}
         onClose={() => commands.setPaletteMode(null)}
-        threads={threadSidebarModel.recencyOrder}
+        {...paletteThreads(threadSidebarModel)}
         workspaces={threadSidebarModel.folders}
         currentThread={selectedThreadTarget}
         actions={commands.paletteActions}
@@ -1031,7 +1037,7 @@ export default function App() {
           selectedWorkspace={selectedWorkspace}
           selectedSession={selectedSession}
           visibleWorkspaces={visibleWorkspaces}
-          threadSidebarModel={threadSidebarModel ?? buildThreadSidebarModel(snapshot)}
+          threadSidebarModel={threadSidebarModel ?? buildThreadSidebarModel(snapshot, sidebarNow)}
           threadShortcutOrderRef={threadShortcutOrderRef}
           threadGrouping={snapshot.threadGrouping}
           projects={snapshot.projects}

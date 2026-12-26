@@ -40,6 +40,7 @@ const SHORTCUT_GROUPS: readonly ShortcutGroup[] = [
     shortcuts: [
       { titleKey: "settings.shortcuts.commandPalette", command: "open-command-palette" },
       { titleKey: "settings.shortcuts.goToFile", command: "open-file-palette" },
+      { titleKey: "settings.shortcuts.threadHistory", command: "open-thread-history" },
       { titleKey: "settings.shortcuts.openSettings", command: "open-settings" },
       { titleKey: "settings.shortcuts.toggleSidebar", command: "toggle-sidebar" },
       { titleKey: "settings.shortcuts.toggleSidePanel", command: "toggle-side-panel" },

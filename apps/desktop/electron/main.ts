@@ -1,4 +1,11 @@
 import { createPackageCapabilities } from "./jarvis/package-capabilities";
+import {
+  detachedWindowsPath,
+  readDetachedWindows,
+  writeDetachedWindows,
+  type DetachedWindowBounds,
+  type DetachedWindowRecord,
+} from "./jarvis/detached-windows";
 import { PackageStore } from "./jarvis/package-store";
 import {
   app,
@@ -853,8 +860,12 @@ function createWindow(): BrowserWindow {
   return window;
 }
 
-function createAppWindow(sourceView?: DesktopAppViewState): BrowserWindow {
+function createAppWindow(
+  sourceView?: DesktopAppViewState,
+  bounds?: DetachedWindowBounds,
+): BrowserWindow {
   const window = createWindow();
+  if (bounds) window.setBounds(bounds);
   const webContentsId = window.webContents.id;
   windowOwner.add(window, sourceView);
   themeManager.trackWindow(window);
@@ -880,6 +891,66 @@ function createAppWindow(sourceView?: DesktopAppViewState): BrowserWindow {
   });
 
   return window;
+}
+
+/** Threads opened in a window of their own (issue #86), saved so they come back at the next start. */
+const detachedWindows = new Map<BrowserWindow, DetachedWindowRecord>();
+const detachedWindowsFile = (): string => detachedWindowsPath(app.getPath("userData"));
+
+function saveDetachedWindows(): void {
+  void writeDetachedWindows(detachedWindowsFile(), [...detachedWindows.values()]).catch(
+    (error: unknown) => {
+      console.error("[main] saving detached windows failed", error);
+    },
+  );
+}
+
+function openDetachedWindow(
+  target: { readonly workspaceId: string; readonly sessionId: string },
+  bounds?: DetachedWindowBounds,
+): BrowserWindow {
+  const window = createAppWindow(
+    {
+      selectedWorkspaceId: target.workspaceId,
+      selectedSessionId: target.sessionId,
+      activeView: "threads",
+    },
+    bounds,
+  );
+  detachedWindows.set(window, { workspaceId: target.workspaceId, sessionId: target.sessionId });
+  // The window keeps the thread it shows when it closes, and its place on screen.
+  window.on("close", () => {
+    if (!detachedWindows.has(window) || window.isDestroyed()) return;
+    const view = windowOwner.viewForWindow(window);
+    detachedWindows.set(window, {
+      workspaceId: view.selectedWorkspaceId ?? target.workspaceId,
+      sessionId: view.selectedSessionId ?? target.sessionId,
+      bounds: window.getNormalBounds(),
+    });
+    saveDetachedWindows();
+  });
+  window.once("closed", () => {
+    // Quitting keeps the list for the next start; closing the window forgets it.
+    if (quitFlush === "idle") {
+      detachedWindows.delete(window);
+      saveDetachedWindows();
+    }
+  });
+  saveDetachedWindows();
+  return window;
+}
+
+function restoreDetachedWindows(): void {
+  const state = store.snapshot();
+  for (const record of readDetachedWindows(detachedWindowsFile())) {
+    const exists = state.workspaces.some(
+      (workspace) =>
+        workspace.id === record.workspaceId &&
+        workspace.sessions.some((session) => session.id === record.sessionId),
+    );
+    if (exists) openDetachedWindow(record, record.bounds);
+  }
+  saveDetachedWindows();
 }
 
 function canPublishToWindow(window: BrowserWindow): boolean {
@@ -3321,10 +3392,19 @@ app
         getFileDiff,
         stageFile,
         relaunchApplication: requestApplicationRelaunch,
+        openSessionInNewWindow: (target) => {
+          openDetachedWindow(target);
+        },
       },
     });
 
     createAppWindow();
+    void store
+      .initialize()
+      .then(restoreDetachedWindows)
+      .catch((error: unknown) => {
+        console.error("[main] restoring detached windows failed", error);
+      });
     void notificationPermissionService.getCurrentStatus().catch((error: unknown) => {
       console.error("[main] getCurrentStatus failed", error);
     });

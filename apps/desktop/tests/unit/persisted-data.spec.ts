@@ -21,6 +21,8 @@ for (const invalid of [
   { version: 19, extensionFlagsByWorkspace: { ws: { retries: 3 } } },
   { version: 19, extensionFlagsBySession: { "ws:sess": ["plan"] } },
   { version: 19, collapsedWorkspaceIds: ["alpha", 42] },
+  { version: 19, threadMarksBySession: { "ws:sess": { unreadAt: 42 } } },
+  { version: 19, threadMarksBySession: { "ws:sess": { hiddenUntilReply: false } } },
   [],
 ]) {
   test(`preserves invalid UI state ${JSON.stringify(invalid)}`, async () => {
@@ -96,6 +98,17 @@ test("reads ui-state without folded folders and writes the collapsed ids", async
   expect(written.version).toBe(19);
   expect(written.collapsedWorkspaceIds).toEqual(["alpha"]);
   expect((await readPersistedUiState(path)).collapsedWorkspaceIds).toEqual(["alpha"]);
+});
+
+test("thread marks round-trip through ui-state (issue #86)", async () => {
+  const path = join(await mkdtemp(join(tmpdir(), "ui-state-marks-")), "ui-state.json");
+  const marks = {
+    "ws:unread": { unreadAt: "2026-12-26T10:00:00.000Z" },
+    "ws:hidden": { hiddenAt: "2026-12-26T10:00:00.000Z", hiddenUntil: "2026-12-27T10:00:00.000Z" },
+    "ws:reply": { hiddenAt: "2026-12-26T10:00:00.000Z", hiddenUntilReply: true as const },
+  };
+  await writePersistedUiState(path, { threadMarksBySession: marks });
+  expect((await readPersistedUiState(path)).threadMarksBySession).toEqual(marks);
 });
 
 test("backup recovery retains damaged bytes and the good backup", async () => {

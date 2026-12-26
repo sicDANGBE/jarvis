@@ -5,9 +5,10 @@ import type { PiDesktopApi } from "../../../contracts/ipc";
 import { sessionLastInteractedAt } from "../../../contracts/thread-recency";
 import { useTranslation, type MessageKey } from "../../i18n";
 import { formatRelativeTime } from "../../lib/string-utils";
-import { ChatIcon, FileIcon, FolderIcon, ModelIcon } from "../../ui/icons";
+import { ChatIcon, FileIcon, FolderIcon, ModelIcon, SearchIcon } from "../../ui/icons";
+import { useSessionSearch } from "./use-session-search";
 import type { ComposerModelOption } from "../conversation/composer-commands";
-import type { ThreadListEntry } from "../threads/thread-groups";
+import type { ThreadListEntry, ThreadSidebarModel } from "../threads/thread-groups";
 import { CommandPalette, type PaletteSection } from "./command-palette";
 import { rankPaths } from "./fuzzy-match";
 import type { PaletteAction, PaletteMode } from "./palette-actions";
@@ -34,6 +35,28 @@ export interface PaletteModelScope {
   readonly currentModelId?: string;
 }
 
+export interface PaletteHistory {
+  /** Threads with an unsent draft, archived or not, most recent first. */
+  readonly drafts: readonly ThreadListEntry[];
+  /** Archived threads, most recent first: closed, and opened again from here. */
+  readonly archived: readonly ThreadListEntry[];
+}
+
+/** The threads the palette lists: open and hidden ones, then drafts and closed ones. */
+export function paletteThreads(model: ThreadSidebarModel): {
+  readonly threads: readonly ThreadListEntry[];
+  readonly history: PaletteHistory;
+} {
+  const threads = [...model.recencyOrder, ...model.hiddenThreads];
+  return {
+    threads,
+    history: {
+      drafts: [...threads, ...model.archivedThreads].filter((thread) => Boolean(thread.draft)),
+      archived: model.archivedThreads,
+    },
+  };
+}
+
 /** Mount one per mode (key it by mode) so each list starts with an empty query. */
 interface CommandPaletteSurfaceProps {
   readonly api: PiDesktopApi;
@@ -49,6 +72,8 @@ interface CommandPaletteSurfaceProps {
   readonly fileScope?: PaletteFileScope;
   readonly modelScope?: PaletteModelScope;
   readonly onOpenThread: (target: WorkspaceSessionTarget) => void;
+  /** Archived threads, and the start of every unsent draft (issue #86). */
+  readonly history?: PaletteHistory;
   readonly onOpenWorkspace: (workspaceId: string) => void;
   readonly onOpenFile: (path: string) => void;
   readonly onSelectModel: (provider: string, modelId: string) => void;
@@ -64,6 +89,9 @@ const SECTION_LABEL_KEYS: Readonly<Record<string, MessageKey>> = {
   "open-files": "commandPalette.section.openFiles",
   files: "commandPalette.section.files",
   models: "commandPalette.models.section",
+  drafts: "commandPalette.section.drafts",
+  closed: "commandPalette.section.closed",
+  contents: "commandPalette.section.contents",
 };
 
 type FileListing =
@@ -83,6 +111,7 @@ export function CommandPaletteSurface({
   fileScope,
   modelScope,
   onOpenThread,
+  history,
   onOpenWorkspace,
   onOpenFile,
   onSelectModel,
@@ -125,6 +154,70 @@ export function CommandPaletteSurface({
       current = false;
     };
   }, [api, fileWorkspaceId, mode]);
+
+  // Titles and contents of every thread, archived included, past two letters (issue #86).
+  const searchQuery = mode === "commands" || mode === "history" ? query : "";
+  const contentHits = useSessionSearch(api, searchQuery);
+  const openOrRestore = (target: WorkspaceSessionTarget, archived: boolean) => {
+    onClose();
+    if (!archived) {
+      onOpenThread(target);
+      return;
+    }
+    // Reopening a closed thread brings it back from the archive first.
+    void api
+      .unarchiveSession(target)
+      .then(() => onOpenThread(target))
+      .catch((error: unknown) => {
+        console.error("[renderer] reopen archived thread failed", error);
+      });
+  };
+  const historyCandidate = (thread: ThreadListEntry, detail?: string): PaletteCandidate => {
+    const target = { workspaceId: thread.workspaceId, sessionId: thread.session.id };
+    const archived = Boolean(thread.session.archivedAt);
+    return {
+      id: `history:${archived ? "archived" : "draft"}:${target.workspaceId}:${target.sessionId}`,
+      title: displayThreadTitle(thread.session.title, t("nav.newThread")),
+      detail:
+        detail ??
+        [thread.contextLabel, formatRelativeTime(sessionLastInteractedAt(thread.session), t)]
+          .filter(Boolean)
+          .join(" · "),
+      icon: <ChatIcon />,
+      hint: archived ? t("commandPalette.hint.reopen") : undefined,
+      run: () => openOrRestore(target, archived),
+    };
+  };
+  const shownChatIds = new Set(
+    threads.map((thread) => `${thread.workspaceId}:${thread.session.id}`),
+  );
+  const contentSection: PaletteSection | undefined =
+    contentHits.length > 0
+      ? {
+          id: "contents",
+          label: "In conversations",
+          items: contentHits
+            // A title match of an open thread already shows in Chats.
+            .filter(
+              (hit) =>
+                !hit.inTitle ||
+                hit.archived ||
+                !shownChatIds.has(`${hit.workspaceId}:${hit.sessionId}`),
+            )
+            .map((hit) => ({
+              id: `content:${hit.workspaceId}:${hit.sessionId}`,
+              title: displayThreadTitle(hit.title, t("nav.newThread")),
+              detail: hit.snippet ?? formatRelativeTime(hit.updatedAt, t),
+              icon: <SearchIcon />,
+              hint: hit.archived ? t("commandPalette.hint.reopen") : undefined,
+              run: () =>
+                openOrRestore(
+                  { workspaceId: hit.workspaceId, sessionId: hit.sessionId },
+                  hit.archived,
+                ),
+            })),
+        }
+      : undefined;
 
   // Cheap for hundreds of threads; only the file ranking is memoized.
   const chatCandidates: readonly PaletteCandidate[] = threads.map((thread) => {
@@ -241,6 +334,27 @@ export function CommandPaletteSurface({
     emptyText = modelScope?.options.length
       ? t("commandPalette.models.noMatches")
       : t("commandPalette.models.none");
+  } else if (mode === "history") {
+    label = t("commandPalette.history.label");
+    placeholder = t("commandPalette.history.placeholder");
+    const drafts = buildListSection({
+      id: "drafts",
+      label: "Drafts",
+      query,
+      candidates: (history?.drafts ?? []).map((thread) => historyCandidate(thread, thread.draft)),
+    });
+    const closed = buildListSection({
+      id: "closed",
+      label: "Closed",
+      query,
+      candidates: (history?.archived ?? []).map((thread) => historyCandidate(thread)),
+    });
+    sections = [...drafts, ...closed, ...(contentSection ? [contentSection] : [])].filter(
+      (section) => section.items.length > 0,
+    );
+    emptyText = query.trim()
+      ? t("commandPalette.commands.noMatches")
+      : t("commandPalette.history.empty");
   } else {
     label = t("commandPalette.commands.label");
     placeholder = t("commandPalette.commands.placeholder");
@@ -251,6 +365,12 @@ export function CommandPaletteSurface({
       workspaces: workspaceCandidates,
       actions: actionCandidates,
     });
+    if (contentSection && (filter === "all" || filter === "chats")) {
+      const items = contentSection.items.filter(
+        (item) => !sections.some((section) => section.items.some((shown) => shown.id === item.id)),
+      );
+      if (items.length > 0) sections = [...sections, { ...contentSection, items }];
+    }
     emptyText = query.trim()
       ? t("commandPalette.commands.noMatches")
       : t("commandPalette.commands.empty");
@@ -266,7 +386,7 @@ export function CommandPaletteSurface({
       query={query}
       sections={sections.map(translateLabel)}
       settling={mode === "files" && query !== fileQuery}
-      onBack={mode === "models" ? () => onModeChange("commands") : undefined}
+      onBack={mode === "models" || mode === "history" ? () => onModeChange("commands") : undefined}
       onClose={onClose}
       onFilterChange={setFilter}
       onQueryChange={setQuery}

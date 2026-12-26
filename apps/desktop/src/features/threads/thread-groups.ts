@@ -1,3 +1,4 @@
+import { isThreadHidden } from "../../../contracts/thread-marks";
 import type {
   ChildThreadLink,
   DesktopAppState,
@@ -27,6 +28,8 @@ export interface ThreadListEntry {
   readonly session: SessionRecord;
   readonly environment: ThreadEnvironmentMeta;
   readonly contextLabel: string;
+  /** The start of the thread's unsent draft (issue #86). */
+  readonly draft?: string;
   /** Set when this row is drawn nested under its parent thread's row. */
   readonly parentKey?: string;
   /** Child threads drawn nested under this row, most recent first. */
@@ -63,6 +66,8 @@ export interface ThreadSidebarModel {
   readonly pinnedThreads: readonly ThreadListEntry[];
   readonly recencySections: readonly RecencyThreadSection[];
   readonly archivedThreads: readonly ThreadListEntry[];
+  /** Threads the person hid for a while (issue #86): out of the list until then. */
+  readonly hiddenThreads: readonly ThreadListEntry[];
   readonly recencyOrder: readonly ThreadListEntry[];
 }
 
@@ -70,7 +75,22 @@ export function buildThreadSidebarModel(
   state: DesktopAppState,
   nowMs: number = Date.now(),
 ): ThreadSidebarModel {
-  const entries = nestThreads(collectThreadEntries(state), state.childThreadLinks);
+  const now = new Date(nowMs);
+  const drafts = state.composerDraftPreviews ?? {};
+  const allEntries = nestThreads(
+    collectThreadEntries(state).map((entry) => {
+      const draft = drafts[`${entry.workspaceId}:${entry.session.id}`];
+      return draft ? { ...entry, draft } : entry;
+    }),
+    state.childThreadLinks,
+  );
+  const hidden = (entry: ThreadListEntry) =>
+    !entry.session.archivedAt && isThreadHidden(entry.session, now);
+  const hiddenThreads = allEntries
+    .filter(hidden)
+    .sort((left, right) => compareByRecency(left.session, right.session));
+  const entries =
+    hiddenThreads.length > 0 ? allEntries.filter((entry) => !hidden(entry)) : allEntries;
   const pinnedThreads = entries
     .filter((entry) => !entry.session.archivedAt && Boolean(entry.session.pinnedAt))
     .sort((left, right) => comparePinnedThreads(left, right, state.pinnedSessionOrder));
@@ -110,6 +130,7 @@ export function buildThreadSidebarModel(
       return threads ? [{ bucket, label: RECENCY_BUCKET_LABELS[bucket], threads }] : [];
     }),
     archivedThreads,
+    hiddenThreads,
     recencyOrder,
   };
 }

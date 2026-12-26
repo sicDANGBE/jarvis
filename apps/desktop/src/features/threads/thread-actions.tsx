@@ -1,12 +1,23 @@
 import type { ReactNode } from "react";
 import type { SessionRecord } from "../../../contracts/desktop-state";
 import { shortcutLabel } from "../../ui/shortcut-labels";
-import { translate, type Translate } from "../../i18n";
+import { translate, type MessageKey, type Translate } from "../../i18n";
+import {
+  isThreadHidden,
+  isThreadUnread,
+  THREAD_HIDE_DURATIONS,
+  type ThreadHideDuration,
+  type ThreadMarkChange,
+} from "../../../contracts/thread-marks";
 import {
   ArchiveIcon,
   CheckIcon,
   ClockIcon,
   CopyIcon,
+  DotIcon,
+  EyeIcon,
+  EyeOffIcon,
+  NewWindowIcon,
   PencilIcon,
   PinIcon,
   RestoreIcon,
@@ -23,7 +34,14 @@ export type ThreadActionId =
   | "archive-thread"
   | "restore-thread"
   | "mark-read"
+  | "mark-unread"
+  | "hide-1h"
+  | "hide-1d"
+  | "hide-1w"
+  | "hide-reply"
+  | "unhide-thread"
   | "scheduled-task"
+  | "new-window"
   | "copy-session-id";
 
 export interface ThreadAction {
@@ -48,9 +66,18 @@ export interface ThreadActionHandlers {
   readonly archive: (subject: ThreadActionSubject) => void;
   readonly restore: (subject: ThreadActionSubject) => void;
   readonly markRead: (subject: ThreadActionSubject) => void;
+  readonly setMark: (subject: ThreadActionSubject, change: ThreadMarkChange) => void;
   readonly openScheduledTask: (subject: ThreadActionSubject) => void;
   readonly copySessionId: (subject: ThreadActionSubject) => void;
+  readonly openInNewWindow: (subject: ThreadActionSubject) => void;
 }
+
+const HIDE_TITLES: Record<ThreadHideDuration, MessageKey> = {
+  "1h": "threads.action.hide1h",
+  "1d": "threads.action.hide1d",
+  "1w": "threads.action.hide1w",
+  reply: "threads.action.hideUntilReply",
+};
 
 export function renameThreadShortcut(platform: NodeJS.Platform): string | undefined {
   return shortcutLabel(platform, "rename-thread");
@@ -101,13 +128,39 @@ export function buildThreadActions(
       },
     );
   }
-  if (session.hasUnseenUpdate) {
+  if (isThreadUnread(session)) {
     actions.push({
       id: "mark-read",
       title: t("threads.action.markRead"),
       icon: <CheckIcon />,
       run: () => handlers.markRead(subject),
     });
+  } else if (!archived) {
+    actions.push({
+      id: "mark-unread",
+      title: t("threads.action.markUnread"),
+      icon: <DotIcon />,
+      run: () => handlers.setMark(subject, { unread: true }),
+    });
+  }
+  if (!archived) {
+    if (isThreadHidden(session, new Date())) {
+      actions.push({
+        id: "unhide-thread",
+        title: t("threads.action.unhide"),
+        icon: <EyeIcon />,
+        run: () => handlers.setMark(subject, { hide: null }),
+      });
+    } else {
+      for (const duration of THREAD_HIDE_DURATIONS) {
+        actions.push({
+          id: `hide-${duration}`,
+          title: t(HIDE_TITLES[duration]),
+          icon: <EyeOffIcon />,
+          run: () => handlers.setMark(subject, { hide: duration }),
+        });
+      }
+    }
   }
   actions.push(
     {
@@ -117,6 +170,12 @@ export function buildThreadActions(
         : t("threads.action.addScheduledTask"),
       icon: <ClockIcon />,
       run: () => handlers.openScheduledTask(subject),
+    },
+    {
+      id: "new-window",
+      title: t("threads.action.newWindow"),
+      icon: <NewWindowIcon />,
+      run: () => handlers.openInNewWindow(subject),
     },
     {
       id: "copy-session-id",

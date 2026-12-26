@@ -1,3 +1,11 @@
+import type { SessionSearchHit } from "../../contracts/session-search";
+import { searchSessions, SessionTextCache } from "../jarvis/session-search";
+import {
+  applyThreadMarkChange,
+  liveThreadMark,
+  type ThreadMark,
+  type ThreadMarkChange,
+} from "../../contracts/thread-marks";
 import {
   builtinPackageExtensions,
   builtinPackageIds,
@@ -221,6 +229,26 @@ export interface DesktopAppStoreOptions {
   ) => Promise<string | null | undefined>;
 }
 
+/** The start of each unsent draft; the previous object when nothing changed. */
+function draftPreviews(
+  drafts: ReadonlyMap<string, string>,
+  previous: Readonly<Record<string, string>>,
+): Readonly<Record<string, string>> {
+  const next: Record<string, string> = {};
+  for (const [key, draft] of drafts) {
+    const text = draft.replace(/\s+/g, " ").trim();
+    if (text) next[key] = text.length > 120 ? `${text.slice(0, 120)}…` : text;
+  }
+  const keys = Object.keys(next);
+  if (
+    keys.length === Object.keys(previous).length &&
+    keys.every((key) => previous[key] === next[key])
+  ) {
+    return previous;
+  }
+  return next;
+}
+
 export class DesktopAppStore {
   private state = createEmptyDesktopAppState();
   private readonly listeners = new Set<StateListener>();
@@ -285,6 +313,7 @@ export class DesktopAppStore {
   private scheduledTasksWritable = false;
   private readonly attachmentStore: AttachmentStore;
   private readonly sessionState = new SessionStateMap();
+  private readonly sessionTextCache = new SessionTextCache();
   private readonly taskWorkbenchTemplatesBySession = new Map<string, TaskWorkbenchTemplate>();
   private readonly runtimeByWorkspace = new Map<string, RuntimeSnapshot>();
   private readonly extensionCommandCompatibilityByWorkspace = new Map<
@@ -1005,12 +1034,15 @@ export class DesktopAppStore {
   }
 
   async selectSession(target: WorkspaceSessionTarget): Promise<DesktopAppState> {
+    await this.initialize();
+    if (this.clearThreadMarksOnOpen(toSessionRef(target))) await this.persistUiState();
     return this.workspaceOwner.selectSession(target);
   }
 
   async selectSessionFast(target: WorkspaceSessionTarget): Promise<DesktopAppState> {
     await this.initialize();
     const sessionRef = toSessionRef(target);
+    if (this.clearThreadMarksOnOpen(sessionRef)) await this.persistUiState();
     if (!this.sessionFromState(sessionRef)) {
       return this.withErrorHandling(async () =>
         this.refreshState({
@@ -1056,7 +1088,15 @@ export class DesktopAppStore {
         mainT("error.unknownSession", { id: `${target.workspaceId}:${target.sessionId}` }),
       );
     }
-    if (!this.markSessionViewed(sessionRef)) {
+    const cleared = this.setThreadMark(
+      sessionRef,
+      applyThreadMarkChange(
+        this.sessionState.threadMarksBySession.get(sessionKey(sessionRef)),
+        { unread: false },
+        new Date(),
+      ),
+    );
+    if (!this.markSessionViewed(sessionRef) && !cleared) {
       return structuredClone(this.state);
     }
     this.state = {
@@ -1066,6 +1106,90 @@ export class DesktopAppStore {
     };
     await this.persistUiState();
     return this.emit();
+  }
+
+  /** Marks a thread unread, or hides it for a while (issue #86). */
+  async setSessionMark(
+    target: WorkspaceSessionTarget,
+    change: ThreadMarkChange,
+  ): Promise<DesktopAppState> {
+    await this.initialize();
+    const sessionRef = toSessionRef(target);
+    if (!this.sessionFromState(sessionRef)) {
+      return this.withError(
+        mainT("error.unknownSession", { id: `${target.workspaceId}:${target.sessionId}` }),
+      );
+    }
+    const key = sessionKey(sessionRef);
+    const next = applyThreadMarkChange(
+      this.sessionState.threadMarksBySession.get(key),
+      change,
+      new Date(),
+    );
+    if (!this.setThreadMark(sessionRef, next)) return structuredClone(this.state);
+    this.state = { ...this.state, lastError: undefined, revision: this.state.revision + 1 };
+    await this.persistUiState();
+    return this.emit();
+  }
+
+  /** Opening a thread reads it and shows it again. True when a mark changed. */
+  private clearThreadMarksOnOpen(sessionRef: SessionRef): boolean {
+    const current = this.sessionState.threadMarksBySession.get(sessionKey(sessionRef));
+    if (!current) return false;
+    const now = new Date();
+    const changed = this.setThreadMark(
+      sessionRef,
+      applyThreadMarkChange(
+        applyThreadMarkChange(current, { unread: false }, now),
+        { hide: null },
+        now,
+      ),
+    );
+    if (changed) this.state = { ...this.state, revision: this.state.revision + 1 };
+    return changed;
+  }
+
+  /** Stores a thread's marks and puts them on its record. True when they changed. */
+  private setThreadMark(sessionRef: SessionRef, mark: ThreadMark | undefined): boolean {
+    const key = sessionKey(sessionRef);
+    const current = this.sessionState.threadMarksBySession.get(key);
+    if (JSON.stringify(current) === JSON.stringify(mark)) return false;
+    if (mark) this.sessionState.threadMarksBySession.set(key, mark);
+    else this.sessionState.threadMarksBySession.delete(key);
+    this.state = {
+      ...this.state,
+      workspaces: this.state.workspaces.map((workspace) =>
+        workspace.id === sessionRef.workspaceId
+          ? {
+              ...workspace,
+              sessions: workspace.sessions.map((session) => {
+                if (session.id !== sessionRef.sessionId) return session;
+                const { mark: _previous, ...rest } = session;
+                return mark ? { ...rest, mark } : rest;
+              }),
+            }
+          : workspace,
+      ),
+    };
+    return true;
+  }
+
+  /** Threads whose title or messages hold the query, every project at once (issue #86). */
+  async searchSessions(query: string): Promise<SessionSearchHit[]> {
+    await this.initialize();
+    const { sessions } = await this.driver.listSessions();
+    return searchSessions(
+      sessions.map((session) => ({
+        workspaceId: session.workspaceId,
+        sessionId: session.sessionRef.sessionId,
+        title: session.title,
+        updatedAt: session.updatedAt,
+        ...(session.archivedAt ? { archivedAt: session.archivedAt } : {}),
+        ...(session.sessionFilePath ? { sessionFilePath: session.sessionFilePath } : {}),
+      })),
+      query,
+      { cache: this.sessionTextCache },
+    );
   }
 
   async setSessionPinned(
@@ -2568,6 +2692,13 @@ export class DesktopAppStore {
       this.sessionState.pinnedAtBySession,
       persisted.pinnedSessionOrder ?? [],
     ).slice();
+    this.sessionState.threadMarksBySession.clear();
+    const loadedAt = new Date();
+    for (const [key, mark] of Object.entries(persisted.threadMarksBySession ?? {})) {
+      // A timed hide that ran out while Jarvis was closed is dropped.
+      const live = mark.hiddenUntil ? liveThreadMark(mark, undefined, loadedAt) : mark;
+      if (live) this.sessionState.threadMarksBySession.set(key, live);
+    }
     this.sessionState.composerDraftsBySession.clear();
     for (const [key, draft] of Object.entries(persisted.composerDraftsBySession ?? {})) {
       if (draft) {
@@ -2716,6 +2847,7 @@ export class DesktopAppStore {
         this.sessionState.lastViewedAtBySession,
         this.sessionState.lastInteractedAtBySession,
         this.sessionState.pinnedAtBySession,
+        this.sessionState.threadMarksBySession,
       );
       const worktreesByWorkspace = buildWorktreeRecords(
         workspacesSnapshot.workspaces,
@@ -4391,6 +4523,10 @@ export class DesktopAppStore {
       lastViewedAtBySession: mapToRecord(this.sessionState.lastViewedAtBySession),
       lastInteractedAtBySession: mapToRecord(this.sessionState.lastInteractedAtBySession),
       pinnedAtBySession: mapToRecord(this.sessionState.pinnedAtBySession),
+      threadMarksBySession:
+        this.sessionState.threadMarksBySession.size > 0
+          ? mapToRecord(this.sessionState.threadMarksBySession)
+          : undefined,
       pinnedSessionOrder:
         this.sessionState.pinnedSessionOrder.length > 0
           ? this.sessionState.pinnedSessionOrder
@@ -4526,7 +4662,14 @@ export class DesktopAppStore {
     // happens to climb back past the renderer's high-water mark. Stamp the
     // revision at the publish point instead of trusting the mutation sites.
     this.publishRevision = Math.max(this.publishRevision, this.state.revision) + 1;
-    this.state = { ...this.state, revision: this.publishRevision };
+    this.state = {
+      ...this.state,
+      revision: this.publishRevision,
+      composerDraftPreviews: draftPreviews(
+        this.sessionState.composerDraftsBySession,
+        this.state.composerDraftPreviews,
+      ),
+    };
     // Same reasoning as projectStateForView: listeners only read the snapshot or
     // send it over IPC, so it does not need a defensive deep copy.
     const snapshot = this.state;

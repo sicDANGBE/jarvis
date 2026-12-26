@@ -599,6 +599,66 @@ export function ExtensionIcon() {
   );
 }
 
+/** A filled dot: a thread marked unread (issue #86). */
+export function DotIcon() {
+  return (
+    <Icon>
+      <circle cx="10" cy="10" r="3.4" fill="currentColor" />
+    </Icon>
+  );
+}
+
+/** A window with an arrow out of it: open a thread in its own window (issue #86). */
+export function NewWindowIcon() {
+  return (
+    <Icon>
+      <path
+        d="M9 4.5H5.5a1.5 1.5 0 0 0-1.5 1.5v8.5a1.5 1.5 0 0 0 1.5 1.5H14a1.5 1.5 0 0 0 1.5-1.5V11"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeWidth="1.35"
+      />
+      <path
+        d="M11.5 3.8h4.7v4.7M16 4l-6 6"
+        stroke="currentColor"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth="1.35"
+      />
+    </Icon>
+  );
+}
+
+/** An open eye: show a hidden thread again (issue #86). */
+export function EyeIcon() {
+  return (
+    <Icon>
+      <path
+        d="M2.9 10s2.6-4.8 7.1-4.8 7.1 4.8 7.1 4.8-2.6 4.8-7.1 4.8S2.9 10 2.9 10Z"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="1.35"
+      />
+      <circle cx="10" cy="10" r="2.1" stroke="currentColor" strokeWidth="1.35" />
+    </Icon>
+  );
+}
+
+/** A struck eye: hide a thread for a while (issue #86). */
+export function EyeOffIcon() {
+  return (
+    <Icon>
+      <path
+        d="M2.9 10s2.6-4.8 7.1-4.8 7.1 4.8 7.1 4.8-2.6 4.8-7.1 4.8S2.9 10 2.9 10Z"
+        stroke="currentColor"
+        strokeLinejoin="round"
+        strokeWidth="1.35"
+      />
+      <path d="M4 16 16 4" stroke="currentColor" strokeLinecap="round" strokeWidth="1.35" />
+    </Icon>
+  );
+}
+
 export function ClockIcon() {
   return (
     <Icon>

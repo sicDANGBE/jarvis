@@ -36,6 +36,8 @@ function handlers(
     markRead: record("mark-read"),
     openScheduledTask: record("scheduled"),
     copySessionId: record("copy"),
+    setMark: (_subject, change) => calls.push(`mark:${JSON.stringify(change)}`),
+    openInNewWindow: record("new-window"),
   };
 }
 
@@ -49,7 +51,13 @@ test("an open thread lists rename, pin, archive, scheduled task and copy with sh
     "Rename thread",
     "Pin thread",
     "Archive thread",
+    "Mark as unread",
+    "Hide for 1 hour",
+    "Hide for 1 day",
+    "Hide for 1 week",
+    "Hide until it answers",
     "Add scheduled task…",
+    "Open in a new window",
     "Copy session ID",
   ]);
   expect(actions.find((action) => action.id === "rename-thread")?.hint).toBe("⇧⌘R");
@@ -69,11 +77,30 @@ test("state changes the list: pinned, unseen, scheduled and archived threads", (
     "Unpin thread",
     "Archive thread",
     "Mark as read",
+    "Hide for 1 hour",
+    "Hide for 1 day",
+    "Hide for 1 week",
+    "Hide until it answers",
     "Edit scheduled task…",
+    "Open in a new window",
     "Copy session ID",
   ]);
   actions.find((action) => action.id === "pin-thread")?.run();
-  expect(recorder.calls).toEqual(["pin:false"]);
+  actions.find((action) => action.id === "hide-1d")?.run();
+  actions.find((action) => action.id === "new-window")?.run();
+  expect(recorder.calls).toEqual(["pin:false", 'mark:{"hide":"1d"}', "new-window"]);
+
+  const hidden = buildThreadActions(
+    {
+      workspaceId: "ws",
+      session: session({
+        mark: { hiddenAt: "2026-09-23T00:00:00.000Z", hiddenUntilReply: true },
+      }),
+    },
+    handlers("linux"),
+  );
+  expect(titles(hidden)).toContain("Show again");
+  expect(titles(hidden)).not.toContain("Hide for 1 hour");
 
   const archived = buildThreadActions(
     { workspaceId: "ws", session: session({ archivedAt: "x" }) },
@@ -83,6 +110,7 @@ test("state changes the list: pinned, unseen, scheduled and archived threads", (
     "Rename thread",
     "Restore thread",
     "Add scheduled task…",
+    "Open in a new window",
     "Copy session ID",
   ]);
   expect(archived.some((action) => action.id === "archive-thread")).toBe(false);

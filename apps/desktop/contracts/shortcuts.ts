@@ -9,6 +9,7 @@
 export const customizableShortcutCommands = [
   "open-command-palette",
   "open-file-palette",
+  "open-thread-history",
   "open-settings",
   "toggle-sidebar",
   "toggle-side-panel",
@@ -38,6 +39,8 @@ export interface ShortcutChord {
 export const DEFAULT_SHORTCUTS: Readonly<Record<CustomizableShortcutCommand, readonly string[]>> = {
   "open-command-palette": ["Mod+KeyK"],
   "open-file-palette": ["Mod+KeyP"],
+  // Drafts and closed threads (issue #86). macOS keeps Cmd+H to hide the app.
+  "open-thread-history": ["Mod+KeyH"],
   "open-settings": ["Mod+Comma"],
   "toggle-sidebar": ["Mod+KeyB"],
   "toggle-side-panel": ["Mod+Alt+KeyB"],

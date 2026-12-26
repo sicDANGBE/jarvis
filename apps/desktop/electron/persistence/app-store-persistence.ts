@@ -1,3 +1,4 @@
+import { isThreadMark, type ThreadMark } from "../../contracts/thread-marks";
 import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
 import { toAppearanceState, type AppearanceState } from "../../contracts/appearance";
 import { toShortcutBindings, type ShortcutBindings } from "../../contracts/shortcuts";
@@ -53,6 +54,7 @@ export interface PersistedUiState {
   readonly lastViewedAtBySession?: Record<string, string>;
   readonly lastInteractedAtBySession?: Record<string, string>;
   readonly pinnedAtBySession?: Record<string, string>;
+  readonly threadMarksBySession?: Record<string, ThreadMark>;
   readonly pinnedSessionOrder?: readonly string[];
   readonly workspaceOrder?: readonly string[];
   readonly modelSettingsScopeMode?: ModelSettingsScopeMode;
@@ -126,6 +128,7 @@ export function decodePersistedUiState(parsed: unknown): LegacyPersistedUiState 
     lastViewedAtBySession: toStringRecord(candidate.lastViewedAtBySession),
     lastInteractedAtBySession: toStringRecord(candidate.lastInteractedAtBySession),
     pinnedAtBySession: toStringRecord(candidate.pinnedAtBySession),
+    threadMarksBySession: toThreadMarks(candidate.threadMarksBySession),
     pinnedSessionOrder: toStringArray(candidate.pinnedSessionOrder),
     workspaceOrder: toStringArray(candidate.workspaceOrder),
     modelSettingsScopeMode:
@@ -239,6 +242,7 @@ function validateUiState(value: unknown): Record<string, unknown> {
       "lastViewedAtBySession",
       "lastInteractedAtBySession",
       "pinnedAtBySession",
+      "threadMarksBySession",
       "pinnedSessionOrder",
       "workspaceOrder",
       "modelSettingsScopeMode",
@@ -308,6 +312,11 @@ function validateUiState(value: unknown): Record<string, unknown> {
     optional(root, key, boolean);
   optional(root, "activeView", (v) => toAppView(v) !== undefined);
   optional(root, "threadGrouping", isThreadGrouping);
+  optional(
+    root,
+    "threadMarksBySession",
+    (v) => objectRecord(v) !== undefined && Object.values(objectRecord(v)!).every(isThreadMark),
+  );
   optional(root, "projects", (v) => Array.isArray(v) && v.every(isProjectRecord));
   optional(root, "themeMode", isThemeMode);
   optional(root, "themePresetId", isThemePresetId);
@@ -561,6 +570,14 @@ function toAppView(value: unknown): AppView | undefined {
     value === "settings"
     ? value
     : undefined;
+}
+
+function toThreadMarks(value: unknown): Record<string, ThreadMark> | undefined {
+  const record = objectRecord(value);
+  if (!record) return undefined;
+  return Object.fromEntries(
+    Object.entries(record).filter(([, mark]) => isThreadMark(mark)),
+  ) as Record<string, ThreadMark>;
 }
 
 function toPersistedVersion(value: unknown): NonNullable<PersistedUiState["version"]> | undefined {
