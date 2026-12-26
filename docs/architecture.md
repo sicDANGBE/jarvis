@@ -236,6 +236,7 @@ Trois mécanismes coexistent.
 | [`egress-guard.ts`](../apps/desktop/electron/jarvis/egress-guard.ts)     | Liste d'hôtes autorisés et `fetch` gardé qui refuse les redirections hors liste.       |
 | [`secret-vault.ts`](../apps/desktop/electron/jarvis/secret-vault.ts)     | Coffre chiffré par `safeStorage`, références `{{secret:nom}}`, masquage des sorties.   |
 | [`watches.ts`](../apps/desktop/electron/jarvis/watches.ts)               | Veilles : l'agent suit seul un travail et réagit aux événements (D26).                 |
+| [`watch-repairs.ts`](../apps/desktop/electron/jarvis/watch-repairs.ts)   | Commande de réparation accordée d'avance pour une veille (D27).                        |
 | [`user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts)       | Refus de root, autostart XDG, unités `systemd --user` des tâches planifiées.           |
 
 Ces modules sont couverts par

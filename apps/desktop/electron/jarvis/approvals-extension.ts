@@ -13,6 +13,7 @@ import type { ExtensionFactory } from "@earendil-works/pi-coding-agent";
 
 import type { ApprovalMode, ApprovalsConfig } from "../../contracts/approvals";
 import { decide, floorVerdict, riskClass } from "./approvals";
+import { prepareRepair, repairRequest, type PreparedRepair } from "./watch-repairs";
 import { destinationHosts, type ReviewInput, type ReviewResult } from "./reviewer";
 
 /** Après autant de refus du relecteur dans un tour, il est suspendu pour ce tour (#54). */
@@ -40,6 +41,8 @@ export interface ApprovalReviewer {
 export interface ApprovalLabels {
   readonly title: (tool: string, summary: string, reason: string) => string;
   readonly once: string;
+  /** Instead of `once` for a repair approved in advance: it may run several times. */
+  readonly duringWatch: string;
   readonly alwaysTool: string;
   readonly alwaysCommand: string;
   readonly deny: string;
@@ -71,6 +74,18 @@ export interface ApprovalsExtensionDeps {
   readonly hostCommands?: () => boolean;
   /** Les dossiers ouverts en écriture (Réglages › Application). */
   readonly writableFolders?: () => readonly string[];
+  /** Repairs the user approves in advance for a watch (`watch-repairs.ts`). */
+  readonly watchRepairs?: {
+    readonly approve: (toolCallId: string, repair: PreparedRepair) => void;
+    readonly use: (
+      sessionId: string,
+      tool: string,
+      command: string,
+      cwd: string,
+    ) => Promise<boolean>;
+    /** What the user reads before approving; throws when the watch itself is invalid. */
+    readonly summary: (repair: PreparedRepair, input: unknown) => string;
+  };
 }
 
 function summarize(toolName: string, input: unknown, cwd: string): string {
@@ -156,6 +171,25 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
         typeof (input as { command?: unknown } | null)?.command === "string"
           ? (input as { command: string }).command.trim()
           : undefined;
+
+      if (
+        command !== undefined &&
+        (await deps.watchRepairs?.use(sessionId, toolName, command, ctx.cwd))
+      ) {
+        audit({ decision: "allowed", decidedBy: "rule", reason: "watch-repair" });
+        return undefined;
+      }
+      const repairAsked = toolName === "start_watch" ? repairRequest(input) : undefined;
+      let repair: { readonly prepared: PreparedRepair; readonly summary: string } | undefined;
+      if (repairAsked && deps.watchRepairs) {
+        try {
+          const prepared = await prepareRepair(repairAsked, ctx.cwd);
+          repair = { prepared, summary: deps.watchRepairs.summary(prepared, input) };
+        } catch (error) {
+          // A mistake of the agent: told to it, without disturbing the user.
+          return { block: true, reason: error instanceof Error ? error.message : String(error) };
+        }
+      }
 
       // Approbation automatique (#54) : jamais pour une règle plancher ; seulement une demande
       // d'accord que le relecteur peut transformer en autorisation.
@@ -245,7 +279,7 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
         return { block: true, reason: labels.nobody };
       }
       const options = [
-        labels.once,
+        repair ? labels.duringWatch : labels.once,
         ...(decision.floor ? [] : [labels.alwaysTool]),
         ...(decision.floor || command === undefined ? [] : [labels.alwaysCommand]),
         labels.deny,
@@ -253,7 +287,7 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
       const answer = await ctx.ui.select(
         labels.title(
           toolName,
-          summarize(toolName, input, ctx.cwd),
+          repair?.summary ?? summarize(toolName, input, ctx.cwd),
           reviewNote ? `${decision.reason}\n${reviewNote}` : decision.reason,
         ),
         options,
@@ -264,6 +298,7 @@ export function createApprovalsExtension(deps: ApprovalsExtensionDeps): Extensio
         audit({ decision: "denied", decidedBy: "user", reason });
         return { block: true, reason };
       }
+      if (repair) deps.watchRepairs?.approve(event.toolCallId, repair.prepared);
       if (answer === labels.alwaysTool) grantsOf(sessionId).tools.add(toolName);
       if (answer === labels.alwaysCommand && command) grantsOf(sessionId).commands.add(command);
       audit({ decision: "allowed", decidedBy: "user", reason: answer });

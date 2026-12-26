@@ -4,8 +4,8 @@
  * Le bac à sable (#55) protège le coffre, les identifiants et le reste de `$HOME`, mais certaines
  * tâches demandent le poste lui-même (services, Docker, fichiers hors des dossiers ouverts…).
  * L'outil `host_command` les permet **seulement avec l'accord de l'utilisateur, à chaque fois** :
- * la validation des actions (#53) le classe « humain obligatoire » (jamais accordé d'avance, ni en
- * accès complet), les règles plancher s'appliquent (`sudo`, fichiers de Jarvis refusés), et
+ * la validation des actions (#53) le classe « humain obligatoire » (même en accès complet ; seule
+ * exception, la commande exacte accordée d'avance pour une veille, voir `watch-repairs.ts`), les règles plancher s'appliquent (`sudo`, fichiers de Jarvis refusés), et
  * l'agence peut l'interdire (réglage `sandbox.hostCommands`). Les variables dont le nom évoque un
  * secret ne sont pas transmises ; `HTTPS_PROXY` pointe vers la passerelle pour les outils qui le
  * respectent.
@@ -107,8 +107,10 @@ export function createHostCommandTool(
   return {
     name: HOST_COMMAND_TOOL,
     label: mainT("tool.label.hostCommand"),
+    // Alone in its batch: nothing changes the approved script between the check and the run.
+    executionMode: "sequential",
     description:
-      "Run a shell command on the user's computer itself, outside the command sandbox. The user sees the exact command and your reason, and approves or refuses it every time. Use it only when a command must reach what the sandbox hides (system services, Docker, files outside the opened folders), never for secrets or credentials.",
+      "Run a shell command on the user's computer itself, outside the command sandbox. The user sees the exact command and your reason, and approves or refuses it every time (except a repair_command already approved for a running watch). Use it only when a command must reach what the sandbox hides (system services, Docker, files outside the opened folders), never for secrets or credentials.",
     promptSnippet:
       "host_command: run a command on the computer outside the sandbox, after the user approves it.",
     promptGuidelines: [

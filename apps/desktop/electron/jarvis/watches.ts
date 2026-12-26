@@ -1,10 +1,11 @@
 /**
  * Watches ("veilles"): the agent follows a long job on its own.
  *
- * The agent creates a watch without asking, because a watch grants nothing: it only sends a
+ * The agent creates a watch without asking, because a watch alone grants nothing: it only sends a
  * message to the discussion that created it, where every action still goes through the same mode,
  * floor rules, assistant limits and budget. It is bounded instead: it ends by itself, and a wake
  * can never push back the end of the period opened by the user's last message ("lease").
+ * The user may attach one repair approved in advance (`watch-repairs.ts`): it ends with the watch.
  *
  * A wake names what happened but never quotes the watched file: its content is data the agent
  * reads with its own tools, not text to put in a user message.
@@ -19,9 +20,11 @@ import {
   WatchError,
   type WatchFile,
   type WatchInput,
+  type WatchRepair,
   type WatchSummary,
 } from "../../contracts/watches";
 import { readJsonWithBackup, writeFileAtomicQueued } from "../persistence/atomic-file-write";
+import { WatchRepairs, type PreparedRepair } from "./watch-repairs";
 
 const HOUR_MS = 60 * 60 * 1000;
 const FILE_VERSION = 1;
@@ -113,7 +116,10 @@ export class WatchService {
     private readonly file: string,
     private readonly host: WatchHost,
     private readonly timing: WatchTiming = DEFAULT_TIMING,
-  ) {}
+    private readonly repairs: WatchRepairs = new WatchRepairs(),
+  ) {
+    repairs.onChange(() => this.notify());
+  }
 
   /** Resumes the watches left by the previous run of Jarvis. */
   async start(): Promise<void> {
@@ -144,7 +150,7 @@ export class WatchService {
   list(sessionId?: string): readonly WatchSummary[] {
     return this.watches
       .filter((watch) => sessionId === undefined || watch.sessionId === sessionId)
-      .map(summarize);
+      .map((watch) => this.summarize(watch));
   }
 
   /**
@@ -155,6 +161,7 @@ export class WatchService {
     ref: WatchThreadRef,
     input: WatchInput,
     fromWake: boolean,
+    repair?: PreparedRepair,
   ): Promise<{ readonly watch: WatchSummary; readonly alreadyThere: readonly string[] }> {
     const { durationMs, ...followed } = input;
     const fileState = input.file ? await observe(input.file.path, Date.now()) : undefined;
@@ -197,10 +204,18 @@ export class WatchService {
       pending: [],
     };
     this.watches.push(watch);
+    if (repair) this.repairs.grant(watch.id, ref.sessionId, repair);
     this.setLease(lease);
     await this.changed();
-    this.host.onEvent?.("started", summarize(watch), watch.title);
-    return { watch: summarize(watch), alreadyThere };
+    this.host.onEvent?.("started", this.summarize(watch), watch.title);
+    return { watch: this.summarize(watch), alreadyThere };
+  }
+
+  /** Is this action the repair the user approved in advance for a watch still running? */
+  useRepair(sessionId: string, tool: string, command: string, cwd: string): Promise<boolean> {
+    return this.repairs.use(sessionId, tool, command, cwd, (id) =>
+      this.watches.some((watch) => watch.id === id && Date.parse(watch.expiresAt) > Date.now()),
+    );
   }
 
   /** The agent stops a watch of its own discussion. */
@@ -246,7 +261,9 @@ export class WatchService {
 
   private wakeIfDue(watch: WatchRecord, now: number): boolean {
     const expired = Date.parse(watch.expiresAt) <= now;
-    const exhausted = !watch.everyMs && !watch.file && watch.pid === undefined;
+    const repair = this.repairs.of(watch.id);
+    // Nothing left to follow; with a repair, the agent still has to get the job going again.
+    const exhausted = !watch.everyMs && !watch.file && watch.pid === undefined && !repair;
     if (!expired && watch.pending.length === 0) return false;
     const status = this.host.threadStatus(watch);
     if (status === "missing") {
@@ -268,9 +285,9 @@ export class WatchService {
       lastWakeAt: iso(now),
       pending: [],
     };
-    const text = watchMessage(watch, { expired, last });
+    const text = watchMessage(watch, { expired, last, ...(repair && !last ? { repair } : {}) });
     this.replace(woken);
-    this.host.onEvent?.("woke", summarize(woken), watch.pending.join(" ; "));
+    this.host.onEvent?.("woke", this.summarize(woken), watch.pending.join(" ; "));
     if (expired || exhausted) this.end(woken, expired ? "expired" : "done");
     if (wakesLeft === 0) {
       for (const other of this.watches.filter((entry) => entry.sessionId === watch.sessionId)) {
@@ -327,7 +344,8 @@ export class WatchService {
   ): void {
     this.watches = this.watches.filter((entry) => entry.id !== watch.id);
     this.failures.delete(watch.id);
-    this.host.onEvent?.("ended", summarize(watch), why);
+    this.host.onEvent?.("ended", this.summarize(watch), why);
+    this.repairs.withdraw(watch.id);
   }
 
   /** An unreadable file is set aside: watches are temporary, and new ones must still be saved. */
@@ -345,8 +363,25 @@ export class WatchService {
     }
   }
 
-  private changed(): Promise<void> {
+  private notify(): void {
     for (const listener of this.listeners) listener();
+  }
+
+  private summarize(watch: WatchRecord): WatchSummary {
+    const repair = this.repairs.of(watch.id);
+    return {
+      id: watch.id,
+      title: watch.title,
+      sessionId: watch.sessionId,
+      expiresAt: watch.expiresAt,
+      wakes: watch.wakes,
+      ...(watch.lastWakeAt ? { lastWakeAt: watch.lastWakeAt } : {}),
+      ...(repair ? { repair } : {}),
+    };
+  }
+
+  private changed(): Promise<void> {
+    this.notify();
     const snapshot: WatchesFile = {
       version: FILE_VERSION,
       watches: this.watches,
@@ -358,17 +393,6 @@ export class WatchService {
 
 function iso(time: number): string {
   return new Date(time).toISOString();
-}
-
-function summarize(watch: WatchRecord): WatchSummary {
-  return {
-    id: watch.id,
-    title: watch.title,
-    sessionId: watch.sessionId,
-    expiresAt: watch.expiresAt,
-    wakes: watch.wakes,
-    ...(watch.lastWakeAt ? { lastWakeAt: watch.lastWakeAt } : {}),
-  };
 }
 
 /** The watch after one look at what it follows; the same object when nothing moved. */
@@ -510,7 +534,7 @@ async function processStart(pid: number): Promise<string | undefined> {
 /** Read by the model and shown in the discussion, in French like the missions' messages. */
 export function watchMessage(
   watch: Pick<WatchRecord, "id" | "title" | "instruction" | "pending">,
-  state: { readonly expired: boolean; readonly last: boolean },
+  state: { readonly expired: boolean; readonly last: boolean; readonly repair?: WatchRepair },
 ): string {
   const lines = [
     `${WATCH_MESSAGE_PREFIX} ${watch.title}`,
@@ -520,6 +544,12 @@ export function watchMessage(
     "",
     `Consigne : ${watch.instruction}`,
     "",
+    ...(state.repair && state.repair.usesLeft > 0
+      ? [
+          `Réparation accordée d'avance (${state.repair.outsideSandbox ? "host_command" : "bash"}, encore ${state.repair.usesLeft} fois), à lancer telle quelle si elle est utile : ${state.repair.command}`,
+          "",
+        ]
+      : []),
     state.last
       ? "C'est le dernier réveil de cette veille : fais le point pour l'utilisateur et dis-lui ce qui reste à faire."
       : `Message automatique : l'utilisateur n'est peut-être pas devant l'écran. Vérifie l'état réel, agis si la consigne le demande, puis réponds en quelques lignes. Si le travail est fini, arrête la veille (stop_watch, watch_id ${watch.id}).`,

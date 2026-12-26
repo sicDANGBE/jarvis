@@ -78,7 +78,9 @@ import {
 } from "./jarvis/assistant-workshop";
 import { MissionService } from "./jarvis/missions";
 import { WatchService } from "./jarvis/watches";
-import { createWatchesExtension } from "./jarvis/watches-extension";
+import { createWatchesExtension, parseWatchInput } from "./jarvis/watches-extension";
+import { WatchRepairs } from "./jarvis/watch-repairs";
+import { MAX_WATCH_REPAIRS } from "../contracts/watches";
 import { NotebookService } from "./jarvis/notebooks";
 import { MissionError, parseMissionInput } from "../contracts/missions";
 import { assertScheduledTaskSchedule } from "../contracts/scheduled-tasks";
@@ -311,6 +313,7 @@ const TURN_CAPTURE_BACKSTOP_MS = 10_000;
 let store: DesktopAppStore;
 let missionService: MissionService | undefined;
 let watchService: WatchService | undefined;
+const watchRepairs = new WatchRepairs();
 function requireWatches(): WatchService {
   if (!watchService) throw new Error("Watches are not ready yet.");
   return watchService;
@@ -2300,6 +2303,21 @@ const approvalsExtension = createApprovalsExtension({
   hostCommands: () => managedSettings.getBoolean("sandbox.hostCommands"),
   // Write tools reach what the command sandbox lets commands write (issue #85 follow-up).
   writableFolders: () => sandboxConfig().writePaths,
+  watchRepairs: {
+    approve: (toolCallId, repair) => watchRepairs.approve(toolCallId, repair),
+    use: async (sessionId, tool, command, cwd) =>
+      (await watchService?.useRepair(sessionId, tool, command, cwd)) ?? false,
+    summary: (repair, input) =>
+      mainT(
+        repair.tool === "host_command" ? "approval.watchRepair.host" : "approval.watchRepair.bash",
+        {
+          command: repair.command,
+          cwd: repair.cwd,
+          hours: String(Math.round(parseWatchInput(input, repair.cwd).durationMs / 360_000) / 10),
+          times: String(MAX_WATCH_REPAIRS),
+        },
+      ),
+  },
   config: approvalsConfig,
   jarvisDir: configuredUserDataDir,
   looksLikeSecret,
@@ -2310,6 +2328,7 @@ const approvalsExtension = createApprovalsExtension({
   labels: () => ({
     title: (tool, summary, reason) => mainT("approval.title", { tool, summary, reason }),
     once: mainT("approval.once"),
+    duringWatch: mainT("approval.duringWatch"),
     alwaysTool: mainT("approval.alwaysTool"),
     alwaysCommand: mainT("approval.alwaysCommand"),
     deny: mainT("approval.deny"),
@@ -2796,6 +2815,7 @@ app
           factory: createWatchesExtension({
             service: requireWatches,
             threadRef: sessionRefFromExtensionContext,
+            approvedRepair: (toolCallId) => watchRepairs.take(toolCallId),
           }),
         },
       ],
@@ -2974,18 +2994,23 @@ app
       }
     });
     // Watches: the agent follows its own long jobs, while Jarvis is open.
-    watchService = new WatchService(path.join(configuredUserDataDir, "watches.json"), {
-      sendToThread: (ref, text) => missionStore.sendMissionMessage(ref, text),
-      threadStatus: (ref) => missionStore.missionThreadStatus(ref),
-      onEvent: (event, watch, detail) =>
-        auditLog.record({
-          type: `watch-${event}`,
-          sessionId: watch.sessionId,
-          target: watch.id,
-          // Only why it ended: titles and paths are content.
-          ...(event === "ended" ? { reason: detail } : {}),
-        }),
-    });
+    watchService = new WatchService(
+      path.join(configuredUserDataDir, "watches.json"),
+      {
+        sendToThread: (ref, text) => missionStore.sendMissionMessage(ref, text),
+        threadStatus: (ref) => missionStore.missionThreadStatus(ref),
+        onEvent: (event, watch, detail) =>
+          auditLog.record({
+            type: `watch-${event}`,
+            sessionId: watch.sessionId,
+            target: watch.id,
+            // Only why it ended: titles and paths are content.
+            ...(event === "ended" ? { reason: detail } : {}),
+          }),
+      },
+      undefined,
+      watchRepairs,
+    );
     watchService.onChange(() => {
       for (const window of windowOwner.allWindows()) {
         if (canPublishToWindow(window)) window.webContents.send(desktopIpc.watchesChanged);

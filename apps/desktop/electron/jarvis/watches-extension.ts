@@ -11,6 +11,7 @@ import type {
 import {
   DEFAULT_WATCH_HOURS,
   MAX_WATCH_HOURS,
+  MAX_WATCH_REPAIRS,
   MAX_WATCH_TEXT,
   MIN_WATCH_INTERVAL_MS,
   WatchError,
@@ -18,11 +19,14 @@ import {
   type WatchInput,
 } from "../../contracts/watches";
 import { mainT } from "../i18n/main-messages";
+import { repairRequest, type PreparedRepair } from "./watch-repairs";
 import { WATCH_MESSAGE_PREFIX, type WatchService, type WatchThreadRef } from "./watches";
 
 export interface WatchesExtensionDeps {
   readonly service: () => WatchService;
   readonly threadRef: (ctx: ExtensionContext) => WatchThreadRef;
+  /** The repair the user approved for this very call, if any. */
+  readonly approvedRepair: (toolCallId: string) => PreparedRepair | undefined;
 }
 
 type WatchTool = ToolDefinition<any, Record<string, unknown>>;
@@ -119,7 +123,7 @@ export function createWatchTools(deps: WatchesExtensionDeps): readonly WatchTool
   const start: WatchTool = {
     name: "start_watch",
     label: mainT("tool.label.startWatch"),
-    description: `Follow a long job on your own: end your turn, and Jarvis wakes you in this discussion when something happens. Triggers can be combined: every_minutes; path with contains, on_change or quiet_minutes; pid. A watch is temporary (max_hours) and works while Jarvis is open. It gives you no extra rights: actions that need the user's approval still do.`,
+    description: `Follow a long job on your own: end your turn, and Jarvis wakes you in this discussion when something happens. Triggers can be combined: every_minutes; path with contains, on_change or quiet_minutes; pid. A watch is temporary (max_hours) and works while Jarvis is open. It gives you no extra rights: actions that need the user's approval still do, except one exact repair_command the user approves when the watch starts.`,
     promptSnippet:
       "start_watch: get woken in this discussion while a long job runs (timer, log text, silent log, end of a process).",
     promptGuidelines: [
@@ -127,6 +131,8 @@ export function createWatchTools(deps: WatchesExtensionDeps): readonly WatchTool
       "Prefer events to a short timer: contains with the texts that mean success or failure, quiet_minutes to notice a stuck job, pid for its end. Add every_minutes only for regular progress reports.",
       "Write the instruction for later: what to check, what to repair and how, when it is finished. Do not wait with sleep in a command.",
       "Tell the user what you follow and until when, and which repairs would still wait for their approval if they are away.",
+      "When the job may need a restart that requires approval, such as a host_command, pass it as repair_command while the user is there: they approve that exact command once for this watch. Write it in full with absolute paths: no variables, wildcards or cd. Then run it word for word, with host_command or bash as approved.",
+      "If repair_command is refused, start the watch again without it, and tell the user what will wait for them.",
       "Use create_scheduled_task, not a watch, for habits that must last (each day, each week).",
     ],
     parameters: {
@@ -150,6 +156,14 @@ export function createWatchTools(deps: WatchesExtensionDeps): readonly WatchTool
           description: "Wake when path has not changed for this long.",
         },
         pid: { type: "number", description: "Wake when this process ends." },
+        repair_command: {
+          type: "string",
+          description: `One exact command the user approves now, so that you can run it at a wake (at most ${MAX_WATCH_REPAIRS} times) while they are away.`,
+        },
+        repair_outside_sandbox: {
+          type: "boolean",
+          description: "true: repair_command runs with host_command; otherwise with bash.",
+        },
         max_hours: {
           type: "number",
           description: `End of the watch. Default ${DEFAULT_WATCH_HOURS}, at most ${MAX_WATCH_HOURS}.`,
@@ -157,15 +171,22 @@ export function createWatchTools(deps: WatchesExtensionDeps): readonly WatchTool
       },
       required: ["title", "instruction"],
     },
-    async execute(_id, params, _signal, _onUpdate, ctx) {
+    async execute(toolCallId, params, _signal, _onUpdate, ctx) {
+      const repair = deps.approvedRepair(toolCallId);
+      if (repairRequest(params) && !repair) {
+        throw new WatchError("repair_command was not approved by the user.");
+      }
       const { watch, alreadyThere } = await deps
         .service()
-        .create(deps.threadRef(ctx), parseWatchInput(params, ctx.cwd), wokenByWatch(ctx));
+        .create(deps.threadRef(ctx), parseWatchInput(params, ctx.cwd), wokenByWatch(ctx), repair);
       const present =
         alreadyThere.length > 0
           ? ` Already in the file, and not reported again: ${alreadyThere.join(", ")}. Check now whether that settles it.`
           : "";
-      return reply(`Watch ${watch.id} started, until ${watch.expiresAt}.${present}`, {
+      const approved = repair
+        ? ` The user approved this repair for the watch, at most ${MAX_WATCH_REPAIRS} times, with ${repair.tool}: ${repair.command}`
+        : "";
+      return reply(`Watch ${watch.id} started, until ${watch.expiresAt}.${present}${approved}`, {
         watchId: watch.id,
       });
     },

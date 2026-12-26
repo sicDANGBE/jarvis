@@ -1444,6 +1444,8 @@ export const en = {
   "missions.reaction.send": "Send",
   "watches.bar.following": 'Jarvis is following "{title}" until {until}.',
   "watches.bar.lastWake": "Last woken at {at}.",
+  "watches.bar.repair": "Repair approved in advance, {count} left:",
+  "watches.bar.repairHost": "Repair approved in advance outside the sandbox, {count} left:",
   "watches.bar.stop": "Stop",
   "watches.bar.stopLabel": 'Stop the watch "{title}"',
   "missions.bar.running": 'Mission "{title}": run under way.',

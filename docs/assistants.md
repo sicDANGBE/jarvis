@@ -420,7 +420,7 @@ version 2, les deux nouveaux sont en version 1.
 - **Recherche documentaire et OCR** : un PDF numérisé, une photo ou une image de document se lit
   avec `ocr_read` ([ocr.md](ocr.md), #45). Si la reconnaissance de texte n'est pas réglée,
   l'assistant le dit, liste ces fichiers et ne devine pas leur contenu.
-- **Seul Serveurs** a `host_command` (commande sur le poste, accord à chaque fois) ; Recherche
+- **Seul Serveurs** a `host_command` (commande sur le poste, accord à chaque fois, sauf réparation accordée d'avance pour une veille, D27) ; Recherche
   documentaire n'a aucun outil qui écrit ou exécute.
 - **Veilles** (`start_watch`, `list_watches`, `stop_watch`, décision D26) : Serveurs et
   Développement, qui lancent des travaux longs, peuvent les suivre seuls.

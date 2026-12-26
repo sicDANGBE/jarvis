@@ -249,14 +249,14 @@ l'assistant, `/assistant off` rend la main à Jarvis. Tant qu'il est actif :
 **Premier lot (issue #97).** Livrés avec Jarvis (`resources/assistants`), chacun avec ses deux
 fiches, une liste d'outils au plus juste et un jeu d'essai de cinq cas :
 
-| Assistant                                 | Outils                                                                                                                         |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| **Serveurs** (`@serveurs`)                | `read`, `ls`, `find`, `grep`, `bash`, `host_command` (pas d'outil d'écriture ; `host_command` demande un accord à chaque fois) |
-| **Documents** (`@documents`)              | `read`, `write`, `edit`, `ls`, `find`, `office_open`, `office_read`, `office_run`, `office_export`, `office_convert`           |
-| **Tableurs** (`@tableurs`)                | les mêmes, plus `grep` et `bash` (calculs de contrôle sur les CSV)                                                             |
-| **Développement** (`@developpement`)      | `read`, `write`, `edit`, `ls`, `find`, `grep`, `bash`                                                                          |
-| **Schémas** (`@schemas`)                  | `read`, `write`, `edit`, `ls`, `find`, `drawio_open`, `drawio_export`                                                          |
-| **Recherche documentaire** (`@recherche`) | `read`, `ls`, `find`, `grep`, `office_open`, `office_read`, `ocr_read` (lecture seule)                                         |
+| Assistant                                 | Outils                                                                                                                                                                            |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Serveurs** (`@serveurs`)                | `read`, `ls`, `find`, `grep`, `bash`, `host_command` (pas d'outil d'écriture ; `host_command` demande un accord à chaque fois, sauf réparation accordée d'avance pour une veille) |
+| **Documents** (`@documents`)              | `read`, `write`, `edit`, `ls`, `find`, `office_open`, `office_read`, `office_run`, `office_export`, `office_convert`                                                              |
+| **Tableurs** (`@tableurs`)                | les mêmes, plus `grep` et `bash` (calculs de contrôle sur les CSV)                                                                                                                |
+| **Développement** (`@developpement`)      | `read`, `write`, `edit`, `ls`, `find`, `grep`, `bash`                                                                                                                             |
+| **Schémas** (`@schemas`)                  | `read`, `write`, `edit`, `ls`, `find`, `drawio_open`, `drawio_export`                                                                                                             |
+| **Recherche documentaire** (`@recherche`) | `read`, `ls`, `find`, `grep`, `office_open`, `office_read`, `ocr_read` (lecture seule)                                                                                            |
 
 Un fichier JSON déposé dans `<userData>/assistants` ajoute un assistant, ou remplace celui livré au
 même identifiant ; un fichier invalide est ignoré. Format, catalogue et suite (missions, carnet) :
@@ -345,10 +345,16 @@ discussion par un message « [Veille Jarvis] » qui dit ce qui s'est passé et r
 - Les veilles fonctionnent tant que Jarvis est ouvert et reprennent à sa réouverture si leur durée
   n'est pas écoulée. Elles suivent les fichiers et processus **de ce poste** : une discussion ouverte
   par SSH n'a pas ces outils.
+- **Réparation accordée d'avance (décision D27).** Au lancement de la veille, l'agent peut proposer
+  une commande de réparation, par exemple relancer l'envoi. Jarvis la montre en entier ; si vous
+  l'autorisez, l'agent peut la lancer sans vous, 10 fois au plus, jusqu'à la fin de la veille. La
+  barre la rappelle avec le nombre de lancements restants, et **Arrêter** retire l'accord. Toute
+  autre commande attend votre accord ; fermer Jarvis ou modifier le script fait redemander.
 
 Règles de sécurité : [securite.md](securite.md#veilles---décision-d26). Code :
 [`watches.ts`](../apps/desktop/electron/jarvis/watches.ts),
-[`watches-extension.ts`](../apps/desktop/electron/jarvis/watches-extension.ts).
+[`watches-extension.ts`](../apps/desktop/electron/jarvis/watches-extension.ts),
+[`watch-repairs.ts`](../apps/desktop/electron/jarvis/watch-repairs.ts).
 
 ## Compétences et extensions (« Skills and extensions »)
 

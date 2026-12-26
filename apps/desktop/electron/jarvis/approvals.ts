@@ -14,12 +14,14 @@
  *   un secret, exécution d'un fichier créé par l'agent dans la session.
  *
  * Une veille (`start_watch`) se crée sans accord : elle ne donne aucun droit, voir `watches.ts`.
+ * Avec une réparation accordée d'avance (`repair_command`), un humain décide toujours.
  */
 import { mainT } from "../i18n/main-messages";
 import { homedir, tmpdir } from "node:os";
 import { isAbsolute, normalize, resolve, sep } from "node:path";
 
 import type { ApprovalMode, ApprovalsConfig } from "../../contracts/approvals";
+import { commandWords, repairRequest, type RepairRequest } from "./watch-repairs";
 
 export type RiskClass = "read" | "write" | "exec" | "network" | "external";
 
@@ -298,12 +300,14 @@ export function floorVerdict(
     ) {
       return { kind: "deny", reason: mainT("approval.reason.jarvisFiles") };
     }
+    const repair = repairRequest(input);
+    if (repair) return repairVerdict(repair, context);
   }
   if (HUMAN_TOOLS.has(toolName)) {
     return { kind: "human", reason: mainT("approval.reason.scheduled") };
   }
   // Outside the sandbox (issue #79): refused when the agency turned it off; otherwise the user
-  // approves each command, never in advance.
+  // approves each command (or that exact one for a watch, `watch-repairs.ts`).
   if (toolName === "host_command" && context.hostCommands === false) {
     return { kind: "deny", reason: mainT("hostCommand.disabled") };
   }
@@ -318,6 +322,27 @@ export function floorVerdict(
     return { kind: "human", reason: mainT("approval.reason.secretOut") };
   }
   return { kind: "none" };
+}
+
+/** A command approved in advance: refused whenever the user could not judge it from its text. */
+function repairVerdict(repair: RepairRequest, context: FloorContext): FloorVerdict {
+  if (repair.tool === "host_command" && context.hostCommands === false) {
+    return { kind: "deny", reason: mainT("hostCommand.disabled") };
+  }
+  if (context.looksLikeSecret(repair.command)) {
+    return { kind: "deny", reason: mainT("approval.reason.watchSecret") };
+  }
+  if (!commandWords(repair.command)) {
+    return { kind: "deny", reason: mainT("approval.reason.repairUnclear") };
+  }
+  // The agent's own scripts are allowed here: their content is pinned when the user approves.
+  const verdict = floorVerdict(
+    "bash",
+    { command: repair.command },
+    { ...context, writtenFiles: new Set() },
+  );
+  if (verdict.kind !== "none") return { kind: "deny", reason: verdict.reason };
+  return { kind: "human", reason: mainT("approval.reason.watchRepair") };
 }
 
 export type ApprovalDecision =
@@ -343,7 +368,7 @@ export function decide(options: {
   const { toolName, input, mode, config, floor, granted } = options;
   if (floor.kind === "deny") return { kind: "deny", reason: floor.reason };
   const kind = riskClass(toolName);
-  if (mode === "read-only" && kind !== "read") {
+  if (mode === "read-only" && (kind !== "read" || floor.kind === "human")) {
     return {
       kind: "deny",
       reason: mainT("approval.reason.readOnly"),

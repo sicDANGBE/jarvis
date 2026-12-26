@@ -428,7 +428,8 @@ embarqué dans l'AppImage. Il ne demande aucun privilège ni aucune installation
   Docker, fichiers hors des dossiers ouverts), l'agent peut demander à exécuter une commande sur le
   poste lui-même. La validation des actions (#53) la classe « humain obligatoire » : l'utilisateur
   voit la commande exacte, le dossier et la raison, et accepte ou refuse **à chaque fois**, même en
-  accès complet, sans choix « toujours ». Les règles plancher s'appliquent (`sudo`, fichiers de
+  accès complet, sans choix « toujours ». Seule exception : une commande exacte accordée d'avance
+  pour une veille (décision D27). Les règles plancher s'appliquent (`sudo`, fichiers de
   Jarvis refusés) ; les variables dont le nom évoque un secret ne sont pas transmises ; les outils
   qui respectent `HTTPS_PROXY` passent par la passerelle, mais une commande acceptée n'est plus
   isolée du réseau. L'agence l'interdit avec le réglage `sandbox.hostCommands` (refus sans
@@ -655,7 +656,8 @@ travail long. Ce qui rend ce choix acceptable :
 
 - **Aucun droit nouveau.** Un réveil est un message dans la discussion d'origine. Chaque action passe
   par la même validation : mode, règles plancher, relecteur, limites et budget de l'assistant. Une
-  demande d'accord sans réponse en 5 minutes est refusée ; `host_command` attend toujours un humain.
+  demande d'accord sans réponse en 5 minutes est refusée ; seule exception, la réparation accordée
+  d'avance ci-dessous.
 - **Pas d'autonomie sans fin.** Un message de l'utilisateur suivi d'une veille ouvre une période de
   24 heures et 100 réveils au plus, commune à la discussion. Une veille créée pendant un réveil reste
   dans cette période ; le process main le vérifie, pas le modèle.
@@ -663,6 +665,20 @@ travail long. Ce qui rend ce choix acceptable :
   son prochain message.
 - **Pas d'injection par le réveil.** Le message cite le chemin et le texte cherché, jamais le contenu
   du fichier : l'agent le lit ensuite avec ses propres outils.
+- **Réparation accordée d'avance** (`repair_command`, décision D27,
+  [`watch-repairs.ts`](../apps/desktop/electron/jarvis/watch-repairs.ts)) : une commande exacte,
+  montrée en entier et approuvée par un humain dans tous les modes, que l'agent relance ensuite sans
+  lui, 10 fois au plus.
+  - Les scripts et programmes que la commande nomme sont **figés** (empreinte SHA-256) au moment de
+    l'accord : modifiés, remplacés ou ajoutés depuis, ils font redemander l'accord.
+  - Une commande dont le texte ne dit pas ce qu'elle fait est refusée d'avance : variables,
+    substitutions, jokers, plusieurs lignes, caractères invisibles, `cd`, plus de 1 000 caractères.
+    De même `sudo`, les fichiers de Jarvis, ceux qui s'exécutent plus tard, un texte qui ressemble à
+    un secret, et `host_command` quand l'agence l'interdit.
+  - L'accord est lié à l'appel approuvé, à la discussion, à l'outil et au dossier ; il disparaît avec
+    la veille et à la fermeture de Jarvis (jamais écrit sur le disque).
+  - Limite : ce que ces scripts lancent à leur tour (autre script, `Makefile`, programme du `PATH`)
+    n'est pas figé, comme pour un accord ordinaire.
 - **Refus plancher** : suivre un fichier de `~/.config/Jarvis`, ou placer une référence
   `{{secret:…}}` dans une veille (elle est enregistrée dans `watches.json`).
 - Aucun accès réseau. Journal d'audit : `watch-started`, `watch-woke`, `watch-ended`, sans titre ni

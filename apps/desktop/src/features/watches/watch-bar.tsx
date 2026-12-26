@@ -45,6 +45,14 @@ export function WatchBar({ sessionId }: { readonly sessionId: string }) {
             {watch.lastWakeAt
               ? ` ${t("watches.bar.lastWake", { at: time(watch.lastWakeAt) })}`
               : ""}
+            {watch.repair ? (
+              <span className="watch-bar__repair">
+                {t(watch.repair.outsideSandbox ? "watches.bar.repairHost" : "watches.bar.repair", {
+                  count: watch.repair.usesLeft,
+                })}{" "}
+                <code>{watch.repair.command}</code>
+              </span>
+            ) : null}
           </span>
           <button
             className="button button--secondary"

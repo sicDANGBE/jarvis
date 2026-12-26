@@ -10,6 +10,10 @@ export const MAX_WATCH_HOURS = 24;
 export const MAX_WATCH_WAKES = 100;
 export const MAX_SESSION_WATCHES = 5;
 export const MAX_WATCH_TEXT = 4000;
+/** Times the repair approved in advance may run during one watch. */
+export const MAX_WATCH_REPAIRS = 10;
+/** The user reads the whole command before approving it. */
+export const MAX_REPAIR_COMMAND = 1000;
 
 export interface WatchFile {
   /** Absolute path; the file may not exist yet. */
@@ -33,6 +37,13 @@ export interface WatchInput {
   readonly durationMs: number;
 }
 
+/** The one command the user approved in advance for a watch. */
+export interface WatchRepair {
+  readonly command: string;
+  readonly outsideSandbox: boolean;
+  readonly usesLeft: number;
+}
+
 /** What the discussion shows of a watch. */
 export interface WatchSummary {
   readonly id: string;
@@ -41,6 +52,7 @@ export interface WatchSummary {
   readonly expiresAt: string;
   readonly wakes: number;
   readonly lastWakeAt?: string;
+  readonly repair?: WatchRepair;
 }
 
 export class WatchError extends Error {}

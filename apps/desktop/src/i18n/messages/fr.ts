@@ -1503,6 +1503,9 @@ export const fr: Partial<Messages> = {
   "missions.reaction.send": "Envoyer",
   "watches.bar.following": "Jarvis suit « {title} » jusqu'à {until}.",
   "watches.bar.lastWake": "Dernier réveil à {at}.",
+  "watches.bar.repair": "Réparation accordée d'avance, encore {count} fois :",
+  "watches.bar.repairHost":
+    "Réparation accordée d'avance hors du bac à sable, encore {count} fois :",
   "watches.bar.stop": "Arrêter",
   "watches.bar.stopLabel": "Arrêter la veille « {title} »",
   "missions.bar.running": "Mission « {title} » : traitement en cours.",

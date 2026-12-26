@@ -251,12 +251,21 @@ const en = {
   "tool.label.startWatch": "Follow a job",
   "tool.label.listWatches": "List watches",
   "tool.label.stopWatch": "Stop a watch",
-  "approval.reason.watchSecret": "A watch is saved: no secret reference in its instruction.",
+  "approval.reason.watchSecret":
+    "A watch keeps its text: no secret, nor reference to one, in its instruction or its repair command.",
+  "approval.reason.watchRepair": "Jarvis will be able to run it without you.",
+  "approval.reason.repairUnclear":
+    "This command cannot be approved in advance: write it in full on one line, with absolute paths, without variables, wildcards, comments or change of folder.",
+  "approval.watchRepair.host":
+    "Repair approved in advance, on your computer itself (outside the sandbox):\n{command}\n({cwd})\nOnly this exact command, at most {times} times in {hours} h, until the watch ends.",
+  "approval.watchRepair.bash":
+    "Repair approved in advance:\n{command}\n({cwd})\nOnly this exact command, at most {times} times in {hours} h, until the watch ends.",
   "audit.writeFailed": "The audit log could not be written. Check the disk space.",
   "audit.chainBroken": "The audit log was modified: an entry is missing or changed.",
   "audit.export.title": "Export the activity",
   "approval.title": "Allow {tool}?\n{summary}\n{reason}",
   "approval.once": "Allow once",
+  "approval.duringWatch": "Allow while the watch lasts",
   "approval.alwaysTool": "Always for this tool in this discussion",
   "approval.alwaysCommand": "Always this exact command",
   "approval.deny": "Refuse",
@@ -698,12 +707,20 @@ const fr: Record<MainMessageKey, string> = {
   "tool.label.listWatches": "Lister les veilles",
   "tool.label.stopWatch": "Arrêter une veille",
   "approval.reason.watchSecret":
-    "Une veille est enregistrée : pas de référence à un secret dans sa consigne.",
+    "Une veille garde son texte : pas de secret, ni de référence à un secret, dans sa consigne ou sa commande de réparation.",
+  "approval.reason.watchRepair": "Jarvis pourra la lancer sans vous.",
+  "approval.reason.repairUnclear":
+    "Cette commande ne peut pas être accordée d'avance : il faut l'écrire en entier sur une ligne, avec des chemins absolus, sans variable, joker, commentaire ni changement de dossier.",
+  "approval.watchRepair.host":
+    "Réparation accordée d'avance, sur votre poste lui-même (hors du bac à sable) :\n{command}\n({cwd})\nCette commande exacte seulement, {times} fois au plus en {hours} h, jusqu'à la fin de la veille.",
+  "approval.watchRepair.bash":
+    "Réparation accordée d'avance :\n{command}\n({cwd})\nCette commande exacte seulement, {times} fois au plus en {hours} h, jusqu'à la fin de la veille.",
   "audit.writeFailed": "Le journal d'audit n'a pas pu être écrit. Vérifiez l'espace disque.",
   "audit.chainBroken": "Le journal d'audit a été modifié : une entrée manque ou a changé.",
   "audit.export.title": "Exporter l'activité",
   "approval.title": "Autoriser {tool} ?\n{summary}\n{reason}",
   "approval.once": "Autoriser une fois",
+  "approval.duringWatch": "Autoriser pendant la veille",
   "approval.alwaysTool": "Toujours pour cet outil dans cette discussion",
   "approval.alwaysCommand": "Toujours cette commande exacte",
   "approval.deny": "Refuser",

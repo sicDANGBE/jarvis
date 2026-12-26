@@ -32,6 +32,7 @@ dans le code et ce qui reste à préciser. L'état actuel du code est décrit da
 | [D23](#d23--identité-sobre-et-réglable)                         | Identité sobre et réglable                          | 2026-12-16 |
 | [D24](#d24--suite-bureautique-onlyoffice-hors-ligne)            | Suite bureautique ONLYOFFICE hors ligne             | 2026-12-18 |
 | [D26](#d26--veilles)                                            | Veilles : l'agent suit seul un travail              | 2026-12-26 |
+| [D27](#d27--réparation-accordée-davance)                        | Réparation accordée d'avance pendant une veille     | 2026-12-26 |
 
 ## D1 — Source de la configuration
 
@@ -771,9 +772,29 @@ obligatoire », sans fin) ne convient pas à un suivi de quelques heures.
 
 - Une veille **ne donne aucun droit** : le réveil est un message dans la même discussion, soumis au
   même mode de validation, aux mêmes règles plancher et aux limites de l'assistant en charge. Sans
-  personne devant l'écran, une action qui demande un accord est donc toujours refusée.
+  personne devant l'écran, une action qui demande un accord est donc refusée, sauf la réparation
+  accordée d'avance ([D27](#d27--réparation-accordée-davance)).
 - Elle est **bornée** : 24 heures et 100 réveils au plus après le dernier message de l'utilisateur
   qui a lancé une veille, renouvellements par l'agent compris.
 - Elle est **visible** au-dessus du champ de saisie et s'arrête d'un clic ; après cet arrêt, l'agent
   ne peut pas en recréer tant que l'utilisateur n'a pas écrit.
 - Les tâches planifiées restent la voie des habitudes durables, avec l'accord de l'utilisateur.
+
+## D27 — Réparation accordée d'avance
+
+**Décision.** Au lancement d'une veille, l'utilisateur peut accorder **une commande exacte**, que
+l'agent lancera ensuite sans lui, y compris hors du bac à sable (`host_command`). C'est la seule
+exception à la règle « un accord à chaque fois » de l'issue #79.
+
+**Pourquoi.** Une veille qui constate une coupure sans pouvoir relancer l'envoi laisse le travail
+arrêté jusqu'au retour de l'utilisateur, ce que la veille devait éviter.
+
+**Conséquences**
+
+- L'accord est demandé à un humain dans **tous les modes**, avec la commande entière, son dossier, sa
+  durée et le nombre de lancements ; jamais en lecture seule. Il n'y a pas de choix « toujours ».
+- Il vaut pour la même commande, le même outil, le même dossier et la même discussion, 10 fois au
+  plus, jusqu'à la fin de la veille. **Arrêter** le retire.
+- Il n'est gardé qu'en mémoire : fermer Jarvis le retire, la veille continue sans lui.
+- Les refus plancher (`sudo`, fichiers de Jarvis, commandes sur le poste interdites par l'agence)
+  l'emportent toujours, à l'accord puis à chaque lancement.
