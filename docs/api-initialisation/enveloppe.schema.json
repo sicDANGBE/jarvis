@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "enveloppe.schema.json",
-  "title": "Réponse de l'appel d'initialisation de Jarvis (proposition, issue #6)",
+  "title": "Réponse de l'appel d'initialisation de Jarvis (issue #6)",
   "description": "Enveloppe signée. payload est le bundle de configuration encodé en base64 (JSON UTF-8, conforme à apps/desktop/resources/jarvis-config.schema.json, avec version, issuedAt et expiresAt obligatoires) ; signature est la signature Ed25519 de ces octets, encodée en base64.",
   "type": "object",
   "additionalProperties": false,
@@ -21,7 +21,7 @@
     "keyId": {
       "type": "string",
       "pattern": "^[A-Za-z0-9._-]{1,64}$",
-      "description": "Proposé : identifiant de la clé de signature, pour la rotation des clés. Pas encore lu par le client."
+      "description": "Identifiant de la clé de signature, parmi server.publicKeys de la configuration initiale (rotation des clés). Pas encore lu par le client."
     }
   }
 }

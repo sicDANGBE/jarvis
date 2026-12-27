@@ -1,6 +1,6 @@
-# Appel d'initialisation — contrat (proposition à valider, issue #6)
+# Appel d'initialisation — contrat (validé, issue #6)
 
-> **Statut : proposition, à valider avant d'être implémentée.**
+> **Statut : contrat validé le 2026-12-27, pas encore implémenté.**
 >
 > - [D4](decisions.md#d4--configuration-propre-à-jarvis-et-initialisation) prévoit un appel
 >   d'initialisation vers le serveur de l'agence. [D21](decisions.md#d21--mode-local-par-défaut)
@@ -10,7 +10,7 @@
 >   [`managed-config.ts`](../apps/desktop/electron/jarvis/managed-config.ts), décrit par
 >   [`jarvis-config.schema.json`](../apps/desktop/resources/jarvis-config.schema.json). Le
 >   chargement depuis le serveur (`loadManagedConfig`) existe mais n'est pas encore branché.
-> - Les points marqués **« à valider »** sont ceux à trancher.
+> - Les choix tranchés sont résumés dans « [Décisions](#décisions-validées-le-2026-12-27) ».
 > - Cette version remplace la première proposition de novembre 2026. Ses écarts sont repris dans
 >   « [Différences avec la première proposition](#différences-avec-la-première-proposition) ».
 
@@ -44,15 +44,15 @@ Authorization: Bearer <jeton d'accès OIDC>   (facultatif, voir ci-dessous)
 ```
 
 - **Adresse** : l'URL complète vient de la configuration initiale livrée avec le client
-  (`server.url`). HTTPS obligatoire, déjà vérifié par `loadManagedConfig`. **À valider** : le
-  chemin `/v1/jarvis/init`, ou une URL libre choisie par l'agence.
+  (`server.url`). HTTPS obligatoire, déjà vérifié par `loadManagedConfig`. L'agence choisit
+  l'URL ; `/v1/jarvis/init` est le chemin recommandé.
 - **Rien d'autre n'est envoyé** :
   - pas d'identifiant de poste, de nom d'utilisateur, de version ni de plateforme ;
   - aucune métrique (règle de sécurité : aucune donnée d'usage ne sort du poste) ;
   - le choix d'une version de l'application passe par le canal de mise à jour (#35), pas par cet
     appel.
 - **`If-None-Match`** : l'`issuedAt` du bundle en cache. Le serveur répond `304` s'il n'a rien de
-  plus récent. **À valider.**
+  plus récent.
 - **Passerelle réseau** : l'appel passe par
   [`network-gateway.ts`](../apps/desktop/electron/jarvis/network-gateway.ts) comme toute connexion.
   L'hôte du serveur est autorisé par la configuration initiale, et l'utilisateur voit l'accès dans
@@ -60,7 +60,7 @@ Authorization: Bearer <jeton d'accès OIDC>   (facultatif, voir ci-dessous)
 
 ## Authentification
 
-Deux niveaux, **à valider** :
+Deux niveaux :
 
 1. **Anonyme** (par défaut). Le bundle est le même pour tout le monde, et il est public dans
    l'intranet. Son authenticité ne vient pas du transport mais de la **signature**, vérifiée avec
@@ -72,7 +72,8 @@ Deux niveaux, **à valider** :
 
 Dans les deux cas, le bundle ne contient **aucun secret** : pas de clé d'API en clair. Les jetons
 des modèles viennent de la session OIDC ou du coffre (`{{secret:nom}}`, D5). Le champ historique
-`llm.apiKey` est à proscrire en production. **À valider** : le retirer du schéma.
+`llm.apiKey` est refusé dans un bundle servi par le serveur ; il reste toléré dans le
+`jarvis-config.json` local, pour le développement seulement.
 
 ## Réponse
 
@@ -103,21 +104,21 @@ Le client refuse l'enveloppe, sans rien appliquer, dans chacun de ces cas :
 
 ### Codes
 
-| Code                 | Sens                                                   | Comportement du client                                                                    |
-| -------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `200`                | Enveloppe signée                                       | Vérifie, remplace le cache, applique (certains réglages au redémarrage).                  |
-| `304`                | Rien de plus récent que `If-None-Match`                | Garde le cache.                                                                           |
-| `401`                | Jeton absent, expiré ou refusé (appel par utilisateur) | Rafraîchit le jeton une fois, sinon retombe sur l'appel anonyme.                          |
-| `403`                | Utilisateur non autorisé à utiliser Jarvis             | Verrouille Jarvis avec le message du serveur (texte brut, 300 caractères). **À valider.** |
-| `404`, `410`         | Pas de configuration pour ce poste ou ce rôle          | Comme une panne : cache, sinon mode restreint.                                            |
-| `429`, `5xx`, réseau | Serveur indisponible                                   | Garde le cache valide ; nouvel essai avec attente croissante.                             |
+| Code                 | Sens                                                   | Comportement du client                                                     |
+| -------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------- |
+| `200`                | Enveloppe signée                                       | Vérifie, remplace le cache, applique (certains réglages au redémarrage).   |
+| `304`                | Rien de plus récent que `If-None-Match`                | Garde le cache.                                                            |
+| `401`                | Jeton absent, expiré ou refusé (appel par utilisateur) | Rafraîchit le jeton une fois, sinon retombe sur l'appel anonyme.           |
+| `403`                | Utilisateur non autorisé à utiliser Jarvis             | Verrouille Jarvis avec le message du serveur (texte brut, 300 caractères). |
+| `404`, `410`         | Pas de configuration pour ce poste ou ce rôle          | Comme une panne : cache, sinon mode restreint.                             |
+| `429`, `5xx`, réseau | Serveur indisponible                                   | Garde le cache valide ; nouvel essai avec attente croissante.              |
 
 ## Rafraîchissement
 
 - Au démarrage, avant l'application des réglages réseau, avec 10 secondes au plus. Au-delà,
   Jarvis démarre sur le cache.
 - Puis toutes les **6 heures** tant que Jarvis est ouvert, et à chaque connexion d'un utilisateur.
-  **À valider** : la fréquence, ou un champ `refreshHours` dans le bundle.
+  La fréquence est fixe dans la première version : pas de champ `refreshHours`.
 - Un bundle plus récent qui change le réseau, les modèles ou les assistants s'applique à la
   volée. Ce qui touche au démarrage (passerelle LiteLLM, fournisseurs OIDC) demande un
   redémarrage, que Jarvis propose sans l'imposer.
@@ -130,28 +131,36 @@ Le client refuse l'enveloppe, sans rien appliquer, dans chacun de ces cas :
 - **Cache expiré ou absent** : mode restreint. Jarvis reste en intranet seul et refuse Internet
   même si l'utilisateur l'avait ouvert ; seuls les fournisseurs de modèles locaux restent
   disponibles. Le message dit pourquoi et quand le serveur a répondu pour la dernière fois.
-  **À valider** : restreint, ou bloquant comme le défaut de traces (#42).
 - La durée de validité (`expiresAt - issuedAt`) est le choix de l'agence : 14 jours dans
   l'exemple.
 
 ## Configuration initiale livrée avec le client
 
 L'appel a besoin de deux valeurs avant tout échange : l'adresse du serveur et sa clé publique.
-**À valider** : où les mettre.
+Elles vont dans un bloc `server` de `jarvis-config.json` :
 
-- **Proposé** : un bloc `server: { url, publicKey }` dans `jarvis-config.json`. L'agence le
-  dépose dans `~/.config/Jarvis/` au déploiement, ou `scripts/install.sh --config <fichier>`
-  l'y place. La configuration locale reste lue en complément.
-- **Autres options** :
-  - une valeur intégrée à une build propre à l'agence ;
-  - un fichier à côté de l'AppImage, ce qui suppose un dossier d'installation partagé.
+```json
+{
+  "server": {
+    "url": "https://jarvis.agence.lan/v1/jarvis/init",
+    "publicKeys": [{ "keyId": "2026", "pem": "-----BEGIN PUBLIC KEY-----…" }]
+  }
+}
+```
+
+- L'agence dépose ce fichier dans `~/.config/Jarvis/` au déploiement, ou
+  `scripts/install.sh --config <fichier>` l'y place.
+- La configuration locale reste lue en complément.
+- Écartés : une valeur intégrée à une build propre à l'agence, et un fichier à côté de l'AppImage
+  (il supposerait un dossier d'installation partagé).
 
 ## Sécurité
 
 - Authenticité et intégrité par la signature, pas par le transport. Le HTTPS protège en plus la
   confidentialité.
-- Clé publique fixée par la configuration initiale. La rotation de clé passe par le champ `keyId`
-  de l'enveloppe et une liste de clés dans la configuration initiale. **À valider.**
+- Clés publiques fixées par la configuration initiale (`server.publicKeys`). Pendant une rotation,
+  la liste en porte deux ; l'enveloppe désigne la sienne par `keyId`. Sans `keyId`, le client
+  essaie chaque clé de la liste.
 - Aucune donnée d'usage dans la requête ; aucun secret dans la réponse.
 - La réponse ne peut qu'**encadrer** : un bundle ne donne jamais à l'agent plus que les règles
   plancher ne permettent. Les accords, le refus de root et les dossiers accordés restent ceux du
@@ -168,25 +177,29 @@ pour qu'un serveur puisse le servir sans changer le client.
 | `POST /api/v1/init` avec `client.version`, `channel`, `platform`, `arch` | `GET` sans corps. La version et la plateforme sont des données sur le poste : elles ne sortent pas sans décision explicite. Le canal se lit dans la réponse (`updates.channel`).                           |
 | `sequence` (entier) contre le retour arrière                             | `issuedAt`, déjà vérifié contre le cache (#5).                                                                                                                                                             |
 | Bloc `user` (identifiant, nom, rôles, offre)                             | L'identité vient du jeton OIDC (#32) : ce sont les claims qui la portent, pas la configuration.                                                                                                            |
-| `refreshAfterSeconds`                                                    | Rafraîchissement fixe à 6 h, ou `refreshHours` (question 5).                                                                                                                                               |
+| `refreshAfterSeconds`                                                    | Rafraîchissement fixe à 6 h.                                                                                                                                                                               |
 | `profiles`                                                               | `assistants`, au format D25 livré avec #44.                                                                                                                                                                |
 | `endpoints` (voix, OCR, messagerie, traces)                              | Réglages administrés existants (`ocr.url`, `mail.imap`, `mail.caldav`, `voice.*` pour la dictée et la synthèse vocale), dans `settings`, avec valeur, défaut et verrou ; `traces` pour l'envoi des traces. |
-| `tools.allowed`, `tools.suggested`, `mcpServers`                         | Pas encore dans le bundle : à définir avec #33 (outils) et #34 (catalogue MCP).                                                                                                                            |
+| `tools.allowed`, `tools.suggested`, `mcpServers`                         | Champ `tools` dédié, défini avec #33 ; catalogue MCP avec #34.                                                                                                                                             |
 | `llm.quota`                                                              | Absent : le quota relève de la passerelle LiteLLM, qui refuse au-delà.                                                                                                                                     |
 | `updates.latest`, `url`, `sha256`                                        | Le manifeste signé du canal de mise à jour (#35) ; la réponse ne cite que le serveur et le canal.                                                                                                          |
 
-## Questions à trancher
+## Décisions (validées le 2026-12-27)
 
-1. Chemin fixe `/v1/jarvis/init`, ou URL libre ?
-2. Appel par utilisateur avec jeton OIDC (bundle par rôle) : oui ou non, dès la première version ?
-3. `If-None-Match` et `304` : oui ?
-4. Hors ligne avec cache expiré : mode restreint (proposé) ou blocage ?
-5. Rafraîchissement : fixe à 6 h, ou `refreshHours` dans le bundle ?
-6. Configuration initiale : bloc `server` dans `jarvis-config.json` (proposé) ?
-7. Retirer `llm.apiKey` du schéma ?
-8. Rotation des clés : `keyId` et liste de clés publiques ?
-9. Liste des outils validés : un champ `tools` dédié (#33), ou seulement `packages` et
-   `assistants` ?
-10. Une seule route d'initialisation, ou des routes séparées (configuration, mises à jour,
-    traces) ? Proposé : une seule ; les mises à jour gardent leur manifeste (#35).
-11. Liste des clés de `settings` que l'agence peut fixer dès la première version.
+| #   | Question                           | Décision                                                                                                  |
+| --- | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
+| 1   | Chemin de l'appel                  | URL complète dans `server.url`, choisie par l'agence ; `/v1/jarvis/init` recommandé.                      |
+| 2   | Appel par utilisateur (jeton OIDC) | Oui, en option : premier appel anonyme, puis appel avec le jeton si le serveur sert des bundles par rôle. |
+| 3   | `If-None-Match` et `304`           | Oui.                                                                                                      |
+| 4   | Cache expiré ou absent             | Mode restreint (intranet seul, modèles locaux), pas de blocage.                                           |
+| 5   | Rafraîchissement                   | Fixe : au démarrage, toutes les 6 h et à chaque connexion.                                                |
+| 6   | Configuration initiale             | Bloc `server: { url, publicKeys }` dans `jarvis-config.json`.                                             |
+| 7   | `llm.apiKey`                       | Refusé dans un bundle servi ; toléré dans la configuration locale de développement.                       |
+| 8   | Rotation des clés                  | `keyId` dans l'enveloppe et liste `server.publicKeys`.                                                    |
+| 9   | Outils validés                     | Champ `tools` dédié, défini avec #33.                                                                     |
+| 10  | Une route ou plusieurs             | Une seule ; les mises à jour gardent leur manifeste signé (#35).                                          |
+| 11  | Réglages que l'agence peut fixer   | Tout le catalogue des réglages administrés (`managed-settings.ts`) ; une clé inconnue est refusée.        |
+| —   | `403`                              | Jarvis se verrouille et affiche le message du serveur (texte brut, 300 caractères).                       |
+
+L'implémentation (bloc `server`, appel au démarrage et toutes les 6 h, `304`, mode restreint,
+`keyId`, refus de `llm.apiKey` servi) est suivie dans [#100](https://github.com/sicDANGBE/jarvis/issues/100).
