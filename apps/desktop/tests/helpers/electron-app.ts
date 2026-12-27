@@ -73,6 +73,46 @@ export interface DesktopHarness {
   close(): Promise<void>;
 }
 
+/**
+ * Answers the main process's native message boxes whose message contains `message` with the
+ * given button, and records their detail text (e.g. the approval of an automation, issue #84).
+ * Other boxes (`window.confirm` included) keep their usual path. Returns a reader of the texts.
+ */
+export async function answerMessageBoxes(
+  harness: DesktopHarness,
+  response: number,
+  message = "Approve this automation?",
+): Promise<() => Promise<string[]>> {
+  await harness.electronApp.evaluate(
+    ({ dialog }, { answer, match }) => {
+      const state = globalThis as {
+        __jarvisMessageBoxes?: string[];
+        __jarvisShowMessageBox?: typeof dialog.showMessageBox;
+      };
+      const original = (state.__jarvisShowMessageBox ??= dialog.showMessageBox.bind(dialog));
+      const seen: string[] = [];
+      state.__jarvisMessageBoxes = seen;
+      const reply = (...args: unknown[]) => {
+        const options = (args.length > 1 ? args[1] : args[0]) as {
+          message?: string;
+          detail?: string;
+        };
+        if (!options.message?.includes(match)) {
+          return (original as (...rest: unknown[]) => unknown)(...args);
+        }
+        seen.push(options.detail ?? "");
+        return Promise.resolve({ response: answer, checkboxChecked: false });
+      };
+      dialog.showMessageBox = reply as typeof dialog.showMessageBox;
+    },
+    { answer: response, match: message },
+  );
+  return () =>
+    harness.electronApp.evaluate(
+      () => (globalThis as { __jarvisMessageBoxes?: string[] }).__jarvisMessageBoxes ?? [],
+    );
+}
+
 export interface LaunchDesktopOptions {
   readonly initialWorkspaces?: readonly string[];
   readonly notificationLogPath?: string;

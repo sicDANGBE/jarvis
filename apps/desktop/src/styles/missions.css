@@ -209,3 +209,7 @@
   width: 100%;
   border-color: var(--line-strong);
 }
+
+.mission-editor__code {
+  font-family: var(--font-mono);
+}

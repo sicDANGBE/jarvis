@@ -25,6 +25,8 @@ export type AuditEventType =
   | "watch-started"
   | "watch-woke"
   | "watch-ended"
+  | "mission-approved"
+  | "mission-run"
   | "unreadable";
 
 export type AuditDecision = "allowed" | "denied";

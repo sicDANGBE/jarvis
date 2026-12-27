@@ -27,6 +27,8 @@ const CAUSE_KEYS: Record<MissionRunCause, MessageKey> = {
   folder: "missions.cause.folder",
   manual: "missions.cause.manual",
   redo: "missions.cause.redo",
+  cron: "missions.cause.cron",
+  mcp: "missions.cause.mcp",
 };
 
 const STATUS_KEYS: Record<MissionRun["status"], MessageKey> = {
@@ -82,12 +84,21 @@ export function MissionsPage({
     return assistant ? localizedText(assistant.name, locale) : id;
   };
   const folderName = (id: string) => folders.find((folder) => folder.id === id)?.name ?? id;
-  const triggerText = (mission: MissionDefinition) =>
-    mission.trigger.kind === "manual"
-      ? t("missions.trigger.manual")
-      : mission.trigger.kind === "folder"
-        ? t("missions.summary.folder", { path: mission.trigger.path })
-        : formatScheduledTaskRecurrence(mission.trigger.schedule);
+  const triggerText = (mission: MissionDefinition) => {
+    const trigger = mission.trigger;
+    if (trigger.kind === "manual") return t("missions.trigger.manual");
+    if (trigger.kind === "folder") return t("missions.summary.folder", { path: trigger.path });
+    if (trigger.kind === "cron")
+      return t("missions.summary.cron", { expression: trigger.expression });
+    if (trigger.kind === "mcp") {
+      return t("missions.summary.mcp", {
+        server: trigger.server,
+        tool: trigger.tool,
+        n: trigger.everyMinutes,
+      });
+    }
+    return formatScheduledTaskRecurrence(trigger.schedule);
+  };
   const money = (value: number) =>
     new Intl.NumberFormat(locale, {
       style: "currency",
@@ -169,6 +180,11 @@ export function MissionsPage({
           title={mission.title}
           description={`${triggerText(mission)} · ${folderName(mission.workspaceId)}${mission.nextRunAt ? ` · ${t("missions.next", { date: date(mission.nextRunAt) })}` : ""}`}
         >
+          {mission.lastPollError ? (
+            <p className="app-config-message app-config-message--error" role="alert">
+              {t("missions.pollError", { error: mission.lastPollError })}
+            </p>
+          ) : null}
           <div className="mission-dashboard__tiles" data-testid="mission-stats">
             <Tile label={t("missions.stats.runs")} value={String(stats.runs)} />
             <Tile
@@ -277,6 +293,11 @@ export function MissionsPage({
               </div>
               {run.file ? (
                 <p className="mission-run__line">{t("missions.runs.file", { file: run.file })}</p>
+              ) : null}
+              {run.event ? (
+                <p className="mission-run__line mission-run__line--event">
+                  {t("missions.runs.event", { event: run.event.slice(0, 200) })}
+                </p>
               ) : null}
               {run.redoNote ? (
                 <p className="mission-run__line">

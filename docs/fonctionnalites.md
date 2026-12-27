@@ -278,6 +278,15 @@ tableau de bord montre les traitements, le taux de validation, le coût et la du
 gardés sur le poste (`<userData>/missions.json`). Les missions tournent tant que Jarvis est ouvert.
 Détails : [assistants.md](assistants.md#missions-a4-livrée).
 
+**Automatisations et mode objectif (issue #84).** Une mission peut aussi partir d'une expression
+cron ou d'un événement d'un serveur MCP (Jarvis appelle un outil à intervalle régulier et réagit
+quand sa réponse change : nouveau mail, nouveau ticket), et son action peut être un script dans le
+bac à sable ou une commande sur le poste, au lieu des étapes confiées à l'agent. À l'enregistrement,
+Jarvis montre le déclencheur et l'action complète et attend l'accord de l'utilisateur ; accords et
+traitements vont au journal d'activité. `/objectif <but>` fait travailler l'agent jusqu'à ce qu'un
+relecteur juge l'objectif atteint, dans un budget de passages et de coût, avec pause, reprise et
+abandon. Détails : [assistants.md](assistants.md#mode-objectif-issue-84).
+
 **Carnet (issue #96).** Après une réaction Corriger, Refaire ou Ne plus faire ceci, Jarvis propose
 au plus trois leçons pour le carnet des assistants de la mission. On les accepte, les modifie ou
 les refuse sous le traitement, ou dans Réglages › Assistants › Carnet, où l'on peut aussi écrire

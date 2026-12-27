@@ -24,7 +24,9 @@ import {
   type MessageBoxOptions,
 } from "electron";
 import {
+  McpCallError,
   PI_VERSION,
+  callGlobalMcpTool,
   createSideConversation,
   isValidHttpBaseUrl,
   type McpSecretOptions,
@@ -82,13 +84,24 @@ import { createWatchesExtension, parseWatchInput } from "./jarvis/watches-extens
 import { WatchRepairs } from "./jarvis/watch-repairs";
 import { MAX_WATCH_REPAIRS } from "../contracts/watches";
 import { NotebookService } from "./jarvis/notebooks";
-import { MissionError, parseMissionInput } from "../contracts/missions";
+import {
+  MissionError,
+  missionApprovalText,
+  missionNeedsApproval,
+  parseMissionInput,
+  type MissionDefinition,
+  type MissionInput,
+  type MissionRun,
+} from "../contracts/missions";
 import { assertScheduledTaskSchedule } from "../contracts/scheduled-tasks";
 import { createAssistantsExtension } from "./jarvis/assistants-extension";
 import { runTeam, teamProgressText, teamResultText, type TeamHost } from "./jarvis/team";
 import type { AssistantDefinition } from "../contracts/assistants";
 import { ApprovalModes } from "./jarvis/approval-modes";
 import { createApprovalsExtension } from "./jarvis/approvals-extension";
+import { floorVerdict } from "./jarvis/approvals";
+import { createObjectiveExtension } from "./jarvis/objective";
+import { pinCommandScripts, samePins } from "./jarvis/mission-pins";
 import {
   exposesPrivateFolder,
   findSandboxLauncher,
@@ -2205,6 +2218,132 @@ function sandboxWrap(
   return sandboxArgv(sandboxLauncher, policy, argv);
 }
 
+/** Stdio MCP servers run in the sandbox too, in their own folder (issue #55). */
+function wrapMcpStdio(server: McpStdioLaunch): { command: string; args: string[] } {
+  const paths = mcpLaunchPaths(server.command, server.args, (path) => {
+    try {
+      const stats = statSync(path);
+      return stats.isDirectory() ? "directory" : stats.isFile() ? "file" : undefined;
+    } catch {
+      return undefined;
+    }
+  });
+  const [command, ...args] = sandboxWrap(
+    [server.command, ...server.args],
+    [server.cwd, ...paths.write],
+    server.envNames,
+    paths.read,
+  );
+  return { command: command!, args };
+}
+
+/**
+ * Automations (issue #84): a command runs on the computer only if the agency allows commands
+ * outside the sandbox and the floor rules (elevation, Jarvis's own files) let it through.
+ */
+function assertMissionCommand(input: Pick<MissionInput, "action">, cwd: string): void {
+  if (input.action?.kind !== "command") return;
+  if (!managedSettings.getBoolean("sandbox.hostCommands")) {
+    throw new MissionError(mainT("missions.command.hostOff"));
+  }
+  const verdict = floorVerdict(
+    "bash",
+    { command: input.action.command },
+    { jarvisDir: configuredUserDataDir, cwd, writtenFiles: new Set(), looksLikeSecret },
+  );
+  if (verdict.kind === "deny") {
+    throw new MissionError(mainT("missions.command.denied", { reason: verdict.reason }));
+  }
+}
+
+/** The user approves a new or changed trigger or action, shown in full (issue #84). */
+async function approveMission(
+  window: BrowserWindow,
+  input: MissionInput,
+  folder: string,
+): Promise<boolean> {
+  const { response } = await dialog.showMessageBox(window, {
+    type: "question",
+    title: "Jarvis",
+    message: mainT("missions.approve.message"),
+    detail: mainT("missions.approve.detail", {
+      title: input.title,
+      folder,
+      text: missionApprovalText(input),
+    }),
+    buttons: [mainT("missions.approve.cancel"), mainT("missions.approve.confirm")],
+    defaultId: 0,
+    cancelId: 0,
+    noLink: true,
+  });
+  return response === 1;
+}
+
+/** A mission's script (in the sandbox) or command (on the computer), with the trigger's data. */
+async function runMissionAction(
+  mission: MissionDefinition,
+  run: MissionRun,
+): Promise<{ exitCode: number | null; output: string }> {
+  const action = mission.action;
+  if (!action || action.kind === "prompt") throw new MissionError("no action");
+  const workspace = (await store.getState()).workspaces.find(
+    (entry) => entry.id === mission.workspaceId,
+  );
+  if (!workspace) throw new MissionError("unknown folder");
+  assertMissionCommand(mission, workspace.path);
+  if (action.kind === "command") {
+    const pins = await pinCommandScripts(action.command, workspace.path);
+    if (!samePins(mission.pins, pins)) throw new MissionError(mainT("missions.command.changed"));
+  }
+  auditLog.assertWritable();
+  const vault = await vaultService.opened().catch(() => undefined);
+  const env = {
+    JARVIS_MISSION: mission.title,
+    JARVIS_TRIGGER: run.cause,
+    ...(run.file ? { JARVIS_FILE: run.file } : {}),
+    ...(run.event ? { JARVIS_EVENT: run.event } : {}),
+  };
+  const command = action.kind === "script" ? action.script : action.command;
+  const result = await runCommand({
+    command,
+    cwd: workspace.path,
+    timeoutMs: 10 * 60_000,
+    env,
+    redact: (text) => (vault ? vault.redact(text) : text),
+    ...(action.kind === "script"
+      ? { wrap: (argv: readonly string[]) => sandboxWrap(argv, [workspace.path], Object.keys(env)) }
+      : {}),
+  });
+  return { exitCode: result.exitCode, output: result.output };
+}
+
+/** The MCP trigger's call: a global server, with the vault's secrets and the sandbox. */
+async function pollMissionMcp(trigger: {
+  server: string;
+  tool: string;
+  arguments?: Readonly<Record<string, unknown>>;
+}): Promise<string> {
+  const resolveSecret = mcpSecretOptions()?.resolveSecret;
+  try {
+    return await callGlobalMcpTool({
+      agentDir: agentDirSetup.agentDir,
+      server: trigger.server,
+      tool: trigger.tool,
+      ...(trigger.arguments ? { arguments: trigger.arguments } : {}),
+      ...(resolveSecret ? { resolveSecret } : {}),
+      wrapStdio: wrapMcpStdio,
+    });
+  } catch (error) {
+    if (error instanceof McpCallError && error.code === "unknown-server") {
+      throw new MissionError(mainT("missions.mcp.unknownServer", { server: trigger.server }));
+    }
+    if (error instanceof McpCallError && error.code === "tool-error") {
+      throw new MissionError(mainT("missions.mcp.toolError", { message: error.message }));
+    }
+    throw error;
+  }
+}
+
 /** The office suite to use (issue #30): the user's or agency's choice, else the one installed. */
 function officeSuite() {
   return findOfficeSuite({ configured: managedSettings.getString("office.path") });
@@ -2627,24 +2766,7 @@ app
     ]);
     const mcpSecrets = {
       ...(mcpSecretOptions() ?? {}),
-      // Stdio MCP servers run in the sandbox too, in their own folder (issue #55).
-      wrapStdio: (server: McpStdioLaunch) => {
-        const paths = mcpLaunchPaths(server.command, server.args, (path) => {
-          try {
-            const stats = statSync(path);
-            return stats.isDirectory() ? "directory" : stats.isFile() ? "file" : undefined;
-          } catch {
-            return undefined;
-          }
-        });
-        const [command, ...args] = sandboxWrap(
-          [server.command, ...server.args],
-          [server.cwd, ...paths.write],
-          server.envNames,
-          paths.read,
-        );
-        return { command: command!, args };
-      },
+      wrapStdio: wrapMcpStdio,
     };
     if (credentialStore) {
       // Keys typed into models.json (custom endpoints, the agency gateway) move to the store.
@@ -2680,6 +2802,11 @@ app
       ...(credentialStore ? { credentialStore } : {}),
       // Secrets in tools (issue #14): always loaded, never listed, so masking cannot be turned off.
       hiddenExtensions: [
+        // Objective mode (issue #84): the reviewer decides when the discussion may stop.
+        {
+          name: "jarvis-objective",
+          factory: createObjectiveExtension({ t: mainT, review: askTeamReviewer }),
+        },
         // The active assistant's sheets applied to the session (decision D25, issue #92).
         {
           name: "jarvis-assistants",
@@ -2977,6 +3104,18 @@ app
         };
       },
       hasAssistant: (id) => assistantStore.list().some((assistant) => assistant.id === id),
+      runAction: runMissionAction,
+      pollMcp: pollMissionMcp,
+      recordRun: (mission, run) =>
+        auditLog.record({
+          type: "mission-run",
+          step: run.status === "running" ? "started" : "finished",
+          workspace: mission.workspaceId,
+          target: `${mission.title} (${run.cause})`,
+          ...(run.sessionId ? { sessionId: run.sessionId } : {}),
+          ...(run.status === "running" ? {} : { success: run.status === "done" }),
+          ...(run.error ? { detail: run.error } : {}),
+        }),
     });
     missionService.onReaction((mission, run) => {
       notebookService.reflect(mission, run).catch((error: unknown) => {
@@ -3249,13 +3388,39 @@ app
         },
         missions: {
           state: () => requireMissions().state(),
-          save: async (id, raw) => {
+          save: async (window, id, raw) => {
             const input = parseMissionInput(raw, (value) => assertScheduledTaskSchedule(value));
             const { workspaces } = await store.getState();
-            if (!workspaces.some((workspace) => workspace.id === input.workspaceId)) {
-              throw new MissionError("unknown folder");
+            const workspace = workspaces.find((entry) => entry.id === input.workspaceId);
+            if (!workspace) throw new MissionError("unknown folder");
+            assertMissionCommand(input, workspace.path);
+            const previous = id
+              ? requireMissions()
+                  .state()
+                  .missions.find((mission) => mission.id === id)
+              : undefined;
+            if (id && !previous) throw new MissionError("unknown mission");
+            const pins =
+              input.action?.kind === "command"
+                ? await pinCommandScripts(input.action.command, workspace.path)
+                : undefined;
+            const scriptsChanged = pins !== undefined && !samePins(previous?.pins, pins);
+            if (missionNeedsApproval(previous, input) || scriptsChanged) {
+              auditLog.assertWritable();
+              const approved = await approveMission(window, input, workspace.path);
+              auditLog.record({
+                type: "mission-approved",
+                workspace: input.workspaceId,
+                target: input.title,
+                decision: approved ? "allowed" : "denied",
+                decidedBy: "user",
+                detail: input.action?.kind ?? "prompt",
+              });
+              if (!approved) throw new MissionError(mainT("missions.approve.declined"));
             }
-            return id ? requireMissions().update(id, input) : requireMissions().create(input);
+            return id
+              ? requireMissions().update(id, input, pins)
+              : requireMissions().create(input, pins);
           },
           setStatus: (id, status) => requireMissions().setStatus(id, status),
           remove: (id) => requireMissions().remove(id),

@@ -2,6 +2,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import {
+  answerMessageBoxes,
   launchDesktop,
   makeUserDataDir,
   makeWorkspace,
@@ -73,6 +74,8 @@ test("missions run a chain of assistants, take reactions and keep a local dashbo
     testMode: "background",
   });
   try {
+    // Saving an automation asks for the user's approval (issue #84).
+    await answerMessageBoxes(harness, 1);
     const window = await harness.firstWindow();
     await window.getByTestId("sidebar-missions").click();
     const surface = window.getByTestId("settings-surface");

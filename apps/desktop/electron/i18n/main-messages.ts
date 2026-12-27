@@ -319,6 +319,44 @@ const en = {
   "missions.run.missing": "The run's thread no longer exists.",
   "missions.run.threadFailed": "The run's thread stopped on an error.",
   "missions.run.timeout": "The run, started {since}, took too long and is no longer followed.",
+  "objective.command.description":
+    "Work towards an objective until the reviewer says it is reached (pause, reprise, abandon, statut)",
+  "objective.command.usage":
+    "Usage: /objectif [tours=10] [cout=5] <objective>, or /objectif pause | reprise | abandon | statut",
+  "objective.status.running": "Objective: step {turns}/{max}",
+  "objective.status.paused": "Objective paused ({turns}/{max})",
+  "objective.status.reached": "Objective reached ({turns} steps)",
+  "objective.status.budget": "Objective stopped: budget used ({turns}/{max})",
+  "objective.status.abandoned": "Objective abandoned",
+  "objective.reached": "Objective reached after {turns} step(s). Reviewer: {verdict}",
+  "objective.budget":
+    "The objective's budget is used ({turns} steps, ${cost}). Still missing: {remark}. Type /objectif reprise to continue.",
+  "objective.continuing": "Objective not reached yet: step {turns}/{max}. Reviewer: {remark}",
+  "objective.reviewFailed": "The reviewer could not read the answer: Jarvis continues.",
+  "objective.pausedByStop":
+    "Objective paused because you stopped the agent. Type /objectif reprise to continue.",
+  "objective.paused": "Objective paused.",
+  "objective.abandoned": "Objective abandoned.",
+  "objective.none": "No objective in this discussion.",
+  "objective.notRunning": "No objective under way.",
+  "objective.notPaused": "No paused objective to resume.",
+  "objective.alreadyRunning":
+    "An objective is already under way: /objectif pause or /objectif abandon first.",
+  "objective.summary": "Objective: {goal}\n{status}, ${cost}. {verdict}",
+  "missions.run.noAction": "Scripts and commands cannot run here.",
+  "missions.run.exit": "The script or command ended with code {code}.",
+  "missions.approve.message": "Approve this automation?",
+  "missions.approve.detail":
+    "“{title}” will run on its own, in {folder}, every time its trigger fires:\n\n{text}",
+  "missions.approve.cancel": "Cancel",
+  "missions.approve.confirm": "Approve and save",
+  "missions.approve.declined": "The automation was not saved: you did not approve it.",
+  "missions.command.denied": "This command is refused: {reason}",
+  "missions.command.hostOff": "Your agency does not allow commands outside the sandbox.",
+  "missions.command.changed":
+    "A script this command runs changed since you approved it: open the mission and save it to approve it again.",
+  "missions.mcp.unknownServer": "No MCP server named “{server}” in Jarvis's global settings.",
+  "missions.mcp.toolError": "The MCP tool answered with an error: {message}",
   "assistants.propose.title": "Hand this request to the {name} assistant?",
   "assistants.propose.detail":
     "It follows its own instructions and uses only its tools. You can go back to Jarvis at any time (/assistant off).",
@@ -408,6 +446,46 @@ const fr: Record<MainMessageKey, string> = {
   "missions.run.threadFailed": "La discussion du traitement s'est arrêtée sur une erreur.",
   "missions.run.timeout":
     "Le traitement, lancé le {since}, a pris trop de temps et n'est plus suivi.",
+  "objective.command.description":
+    "Travailler vers un objectif jusqu'à ce que le relecteur le juge atteint (pause, reprise, abandon, statut)",
+  "objective.command.usage":
+    "Usage : /objectif [tours=10] [cout=5] <objectif>, ou /objectif pause | reprise | abandon | statut",
+  "objective.status.running": "Objectif : étape {turns}/{max}",
+  "objective.status.paused": "Objectif en pause ({turns}/{max})",
+  "objective.status.reached": "Objectif atteint ({turns} étapes)",
+  "objective.status.budget": "Objectif arrêté : budget épuisé ({turns}/{max})",
+  "objective.status.abandoned": "Objectif abandonné",
+  "objective.reached": "Objectif atteint en {turns} étape(s). Relecteur : {verdict}",
+  "objective.budget":
+    "Le budget de l'objectif est épuisé ({turns} étapes, {cost} $). Il manque encore : {remark}. Tapez /objectif reprise pour continuer.",
+  "objective.continuing": "Objectif pas encore atteint : étape {turns}/{max}. Relecteur : {remark}",
+  "objective.reviewFailed": "Le relecteur n'a pas pu lire la réponse : Jarvis continue.",
+  "objective.pausedByStop":
+    "Objectif en pause, car vous avez arrêté l'agent. Tapez /objectif reprise pour continuer.",
+  "objective.paused": "Objectif en pause.",
+  "objective.abandoned": "Objectif abandonné.",
+  "objective.none": "Aucun objectif dans cette discussion.",
+  "objective.notRunning": "Aucun objectif en cours.",
+  "objective.notPaused": "Aucun objectif en pause à reprendre.",
+  "objective.alreadyRunning":
+    "Un objectif est déjà en cours : /objectif pause ou /objectif abandon d'abord.",
+  "objective.summary": "Objectif : {goal}\n{status}, {cost} $. {verdict}",
+  "missions.run.noAction": "Les scripts et les commandes ne peuvent pas s'exécuter ici.",
+  "missions.run.exit": "Le script ou la commande s'est terminé avec le code {code}.",
+  "missions.approve.message": "Approuver cette automatisation ?",
+  "missions.approve.detail":
+    "« {title} » s'exécutera seule, dans {folder}, à chaque déclenchement :\n\n{text}",
+  "missions.approve.cancel": "Annuler",
+  "missions.approve.confirm": "Approuver et enregistrer",
+  "missions.approve.declined":
+    "L'automatisation n'est pas enregistrée : vous ne l'avez pas approuvée.",
+  "missions.command.denied": "Cette commande est refusée : {reason}",
+  "missions.command.hostOff": "Votre agence n'autorise pas les commandes hors du bac à sable.",
+  "missions.command.changed":
+    "Un script lancé par cette commande a changé depuis votre accord : ouvrez la mission et enregistrez-la pour l'approuver de nouveau.",
+  "missions.mcp.unknownServer":
+    "Aucun serveur MCP nommé « {server} » dans les réglages globaux de Jarvis.",
+  "missions.mcp.toolError": "L'outil MCP a répondu par une erreur : {message}",
   "assistants.propose.title": "Confier cette demande à l'assistant {name} ?",
   "assistants.propose.detail":
     "Il suit ses propres consignes et n'utilise que ses outils. Vous pouvez revenir à Jarvis à tout moment (/assistant off).",

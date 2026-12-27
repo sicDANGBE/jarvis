@@ -33,6 +33,7 @@ dans le code et ce qui reste à préciser. L'état actuel du code est décrit da
 | [D24](#d24--suite-bureautique-onlyoffice-hors-ligne)            | Suite bureautique ONLYOFFICE hors ligne             | 2026-12-18 |
 | [D26](#d26--veilles)                                            | Veilles : l'agent suit seul un travail              | 2026-12-26 |
 | [D27](#d27--réparation-accordée-davance)                        | Réparation accordée d'avance pendant une veille     | 2026-12-26 |
+| [D28](#d28--automatisations-approuvées-à-la-création)           | Automatisations approuvées à la création            | 2026-12-27 |
 
 ## D1 — Source de la configuration
 
@@ -798,3 +799,27 @@ arrêté jusqu'au retour de l'utilisateur, ce que la veille devait éviter.
 - Il n'est gardé qu'en mémoire : fermer Jarvis le retire, la veille continue sans lui.
 - Les refus plancher (`sudo`, fichiers de Jarvis, commandes sur le poste interdites par l'agence)
   l'emportent toujours, à l'accord puis à chaque lancement.
+
+## D28 — Automatisations approuvées à la création
+
+**Décision.** Une automatisation (mission, issue #84) que l'utilisateur crée lui-même est
+approuvée **une fois, à l'enregistrement**, sur son déclencheur et son action affichés en entier
+(script, commande ou texte des étapes). Ses traitements tournent ensuite sans nouvel accord, y
+compris une commande hors du bac à sable.
+
+**Pourquoi.** L'issue #84 le demande : une automatisation qui attend un accord à chaque
+déclenchement ne sert à rien, et c'est l'utilisateur qui en écrit le contenu, pas l'agent. La
+règle « un accord à chaque fois » de l'issue #79 vise les commandes **proposées par l'agent**.
+
+**Conséquences**
+
+- L'accord est redemandé dès que le déclencheur, l'action ou les étapes changent ; le nom et les
+  règles se modifient sans accord. Un refus n'enregistre rien.
+- Une commande sur le poste exige que l'agence l'autorise (`sandbox.hostCommands`) ; les refus
+  plancher (`sudo`, fichiers de Jarvis) l'emportent, à l'enregistrement puis à chaque traitement.
+- Les scripts et programmes que la commande nomme sont **figés** (empreinte SHA-256) à l'accord :
+  modifiés depuis, ils font refuser le traitement et redemander l'accord. Sinon l'agent, confiné au
+  bac à sable, pourrait réécrire un tel script et le faire lancer sur le poste.
+- Un traitement qui confie les étapes à l'agent garde la validation ordinaire de ses actions ; un
+  script tourne dans le bac à sable, limité au dossier de la mission.
+- Accords, refus et traitements vont au journal d'activité (`mission-approved`, `mission-run`).

@@ -649,6 +649,28 @@ Les tests du harnais lancent l'application en _Accès complet_
 (`JARVIS_APPROVAL_DEFAULT_MODE=full`, build non empaqueté seulement), les règles plancher restant
 actives.
 
+## Automatisations — ✅ (issue #84, décision D28)
+
+Une mission peut lancer, sans personne devant l'écran, les étapes de l'agent, un script ou une
+commande. Ce qui rend ce choix acceptable :
+
+- **Accord à l'enregistrement**, déclencheur et action affichés en entier, redemandé dès que l'un
+  d'eux change ; refus : rien n'est enregistré. Journal : `mission-approved`, `mission-run`.
+- **Script** : dans le bac à sable, limité au dossier de la mission.
+- **Commande sur le poste** : seulement si l'agence l'autorise (`sandbox.hostCommands`) ; règles
+  plancher vérifiées à l'enregistrement et à chaque traitement ; scripts et programmes nommés
+  figés (SHA-256) à l'accord
+  ([`mission-pins.ts`](../apps/desktop/electron/jarvis/mission-pins.ts)), un changement fait refuser
+  le traitement. Limite : ce que ces scripts lancent à leur tour n'est pas figé.
+- **Étapes confiées à l'agent** : validation ordinaire de ses actions ; une demande d'accord met le
+  traitement en attente.
+- **Événement MCP** : seulement un serveur des réglages globaux (jamais celui d'un projet), lancé
+  comme dans une discussion (secrets du coffre liés au serveur, stdio dans le bac à sable, HTTP par
+  la passerelle). La réponse de l'outil est donnée à l'agent comme une donnée, entre délimiteurs,
+  pas comme des consignes.
+- **Mode objectif** (`/objectif`) : le relecteur est une conversation sans outil ; la boucle est
+  bornée en passages (50 au plus) et en coût, et s'arrête sur Échap.
+
 ## Veilles — ✅ (décision D26)
 
 L'agent crée une veille **sans accord** (`start_watch`, classe lecture) pour être réveillé pendant un

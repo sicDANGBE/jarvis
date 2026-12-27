@@ -30,6 +30,8 @@ const TYPE_LABELS: Readonly<Record<string, MessageKey>> = {
   "watch-started": "activity.type.watchStarted",
   "watch-woke": "activity.type.watchWoke",
   "watch-ended": "activity.type.watchEnded",
+  "mission-approved": "activity.type.missionApproved",
+  "mission-run": "activity.type.missionRun",
   "audit-started": "activity.type.started",
   "audit-stopped": "activity.type.stopped",
   "audit-purged": "activity.type.purged",

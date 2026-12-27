@@ -334,13 +334,36 @@ Réglages › Missions, aussi dans la barre latérale.
 - **Une mission** a un nom, un dossier (celui de ses discussions, avec ses droits), un déclencheur,
   une à cinq étapes, un livrable attendu et des règles permanentes :
   - déclencheurs : **à la main**, **horaire** (chaque jour, certains jours de la semaine, toutes
-    les N minutes ; le fuseau est celui du poste) ou **dossier surveillé** (chaque nouveau fichier
-    lance un traitement, qui reçoit son chemin ; les fichiers déjà présents, cachés ou en cours de
-    téléchargement sont ignorés) ;
+    les N minutes ; le fuseau est celui du poste), **cron** (expression à cinq champs `minute heure
+jour mois jour-de-semaine`, à l'heure du poste, issue #84), **dossier surveillé** (chaque
+    nouveau fichier lance un traitement, qui reçoit son chemin ; les fichiers déjà présents, cachés
+    ou en cours de téléchargement sont ignorés) ou **événement d'un serveur MCP** (issue #84,
+    ci-dessous) ;
+  - action (issue #84) : **demander à l'agent** (les étapes, par défaut), **lancer un script**
+    bash dans le bac à sable, limité au dossier de la mission, ou **lancer une commande** sur le
+    poste hors du bac à sable, seulement si l'agence l'autorise (`sandbox.hostCommands`) et si les
+    règles plancher la laissent passer (pas d'élévation, pas de fichiers de Jarvis). Les scripts qu'elle nomme sont figés à l'accord : modifiés depuis, ils font refuser le traitement ([D28](decisions.md#d28--automatisations-approuvées-à-la-création)). Le script et la
+    commande reçoivent `JARVIS_MISSION`, `JARVIS_TRIGGER`, `JARVIS_FILE` (dossier surveillé) et
+    `JARVIS_EVENT` (événement MCP) ; leur sortie (secrets du coffre masqués) est le compte rendu,
+    un code de sortie non nul fait échouer le traitement, 10 minutes au plus ;
   - étapes : chacune confie une consigne à un assistant ; seule la première peut rester à Jarvis.
     Toutes les étapes se suivent **dans la même discussion** : chaque message commence par
     `@assistant`, rappelle le livrable et les règles, et l'étape suivante part du travail
     précédent.
+- **Accord à la création** (issue #84) : à l'enregistrement d'une mission nouvelle, ou dont le
+  déclencheur, l'action ou les étapes changent, Jarvis affiche le déclencheur et l'action complète
+  (script, commande ou texte de chaque étape) et attend l'accord de l'utilisateur ; sans accord,
+  rien n'est enregistré. Changer le nom ou les règles ne redemande rien. L'accord ou le refus et
+  chaque traitement (début, fin, réussite) vont au journal d'activité (types `mission-approved` et
+  `mission-run`) quand il est activé.
+- **Événement MCP** (issue #84) : Jarvis appelle un outil d'un serveur MCP **des réglages
+  globaux** (jamais celui d'un projet) toutes les N minutes, de 1 à 1440, avec des arguments JSON
+  facultatifs. La première réponse sert de point de départ ; un traitement part quand la réponse
+  change, avec la nouvelle réponse (4 000 caractères au plus), donnée à l'agent comme une donnée
+  et non comme des consignes. Le serveur est lancé comme dans une discussion : secrets
+  `{{secret:nom}}` du coffre liés à ce serveur, serveur stdio dans le bac à sable, connexions HTTP
+  par la passerelle réseau. Les serveurs à connexion OAuth ne sont pas pris en charge ici. L'échec
+  de la dernière vérification s'affiche dans le tableau de bord.
 - **Un traitement** est une discussion en arrière-plan, « Mission : nom ». Jarvis attend la réponse
   de chaque étape (3 h au plus) avant d'envoyer la suivante ; deux traitements d'une même mission ne
   se chevauchent jamais. La dernière réponse est le **compte rendu**. La notification de fin est
@@ -365,6 +388,24 @@ Réglages › Missions, aussi dans la barre latérale.
   - une demande d'accord **met le traitement en attente** jusqu'à la réponse de l'utilisateur ;
   - la réflexion et les leçons du carnet après une réaction : voir « Carnet (A5, livré) » ; le mode
     équipe : voir « Mode équipe (A7, livré) ». Une étape de mission peut appeler `/equipe`.
+
+## Mode objectif (issue #84)
+
+`/objectif <but>` dans une discussion : Jarvis travaille jusqu'à ce qu'un **relecteur** juge
+l'objectif atteint.
+
+- Après chaque passage de l'agent, une conversation à part, sans outil (le modèle du relecteur
+  d'accords automatiques #54 s'il est réglé et autorisé, sinon le modèle par défaut), lit le but et
+  la dernière réponse et répond en JSON : atteint ou non, un verdict, ce qui manque.
+- Non atteint : un avis « Objectif pas encore atteint : étape n/max. Relecteur : … » s'affiche et
+  l'agent est relancé avec la remarque. Atteint : la boucle s'arrête et l'avis donne le verdict.
+- **Budget** : 10 passages et 5 $ par défaut, réglables à la commande :
+  `/objectif tours=5 cout=2 <but>` (50 passages au plus ; `cout=0` sans plafond de coût). Budget
+  épuisé : la boucle s'arrête avec ce qui manque ; `/objectif reprise` accorde le même budget.
+- `/objectif pause`, `/objectif reprise`, `/objectif abandon`, `/objectif statut`. Arrêter l'agent
+  (Échap) met l'objectif en pause ; une boucle en cours à la fermeture de Jarvis revient en pause.
+- L'état est gardé dans la session ; les demandes d'accord des outils restent celles de la
+  discussion.
 
 ## Carnet (A5, livré)
 

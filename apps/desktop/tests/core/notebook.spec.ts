@@ -2,6 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 import {
+  answerMessageBoxes,
   launchDesktop,
   makeUserDataDir,
   makeWorkspace,
@@ -97,6 +98,8 @@ test("reactions fill the assistant's notebook, which the user reviews and the as
     testMode: "background",
   });
   try {
+    // Saving an automation asks for the user's approval (issue #84).
+    await answerMessageBoxes(harness, 1);
     const window = await harness.firstWindow();
     window.on("dialog", (dialog) => {
       dialog.accept().catch(() => undefined);

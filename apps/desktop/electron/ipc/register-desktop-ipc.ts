@@ -358,7 +358,12 @@ export interface DesktopIpcCapabilities {
   /** Missions (A4, issue #95): the main process validates every mission and reaction. */
   readonly missions: {
     readonly state: () => MissionsState;
-    readonly save: (id: string | null, mission: unknown) => Promise<MissionDefinition>;
+    /** Asks the user to approve a new or changed trigger or action (issue #84). */
+    readonly save: (
+      window: BrowserWindow,
+      id: string | null,
+      mission: unknown,
+    ) => Promise<MissionDefinition>;
     readonly setStatus: (id: string, status: "active" | "paused") => Promise<void>;
     readonly remove: (id: string) => Promise<void>;
     readonly run: (id: string) => Promise<MissionRun>;
@@ -748,7 +753,7 @@ export function registerDesktopIpc({
       const { id, mission } = missionRequest(raw);
       return { id: id === null ? null : missionId(id), mission };
     },
-    ({ id, mission }) => missions.save(id, mission),
+    ({ id, mission }, request) => missions.save(request.window, id, mission),
   );
   handleMainFrame(
     desktopIpc.setMissionStatus,

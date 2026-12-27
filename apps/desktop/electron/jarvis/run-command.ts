@@ -32,6 +32,8 @@ export function runCommand(options: {
   readonly cwd: string;
   readonly timeoutMs: number;
   readonly redact?: (text: string) => string;
+  /** Extra variables, e.g. an automation's trigger data (issue #84). */
+  readonly env?: Readonly<Record<string, string>>;
   /** Wraps the argv, e.g. to run it in the sandbox (issue #55). */
   readonly wrap?: (argv: readonly string[]) => readonly string[];
 }): Promise<CommandRun> {
@@ -42,7 +44,7 @@ export function runCommand(options: {
     const child = spawn(argv[0]!, argv.slice(1), {
       cwd: options.cwd,
       stdio: ["ignore", "pipe", "pipe"],
-      env: process.env,
+      env: options.env ? { ...process.env, ...options.env } : process.env,
     });
     let output = "";
     let dropped = false;

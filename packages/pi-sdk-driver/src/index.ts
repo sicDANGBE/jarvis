@@ -38,6 +38,7 @@ export type {
 export { createSshAwareDriver } from "./remote/driver.js";
 export type { RemoteToolBridge, RemoteToolCall } from "./remote/protocol.js";
 export { VERSION as PI_VERSION } from "@earendil-works/pi-coding-agent";
+export { callGlobalMcpTool, McpCallError, mcpResultText, type McpToolCall } from "./mcp-call.js";
 export {
   escapeConfigLiteral,
   withVaultSecrets,

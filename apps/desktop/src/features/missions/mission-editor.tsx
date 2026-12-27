@@ -6,7 +6,13 @@ import { localizedText } from "../../../contracts/packages";
 import { WEEKDAY_NAMES, type Weekday } from "../../../contracts/scheduled-tasks";
 import { useTranslation, type MessageKey } from "../../i18n";
 import { SettingsGroup } from "../settings/settings-utils";
-import { formToMission, type MissionForm, type MissionTriggerChoice } from "./mission-form";
+import {
+  formToMission,
+  MissionFormError,
+  type MissionActionChoice,
+  type MissionForm,
+  type MissionTriggerChoice,
+} from "./mission-form";
 import { missionErrorMessage } from "./mission-reactions";
 
 const TRIGGER_KEYS: Record<MissionTriggerChoice, MessageKey> = {
@@ -14,7 +20,15 @@ const TRIGGER_KEYS: Record<MissionTriggerChoice, MessageKey> = {
   daily: "missions.trigger.daily",
   weekly: "missions.trigger.weekly",
   interval: "missions.trigger.interval",
+  cron: "missions.trigger.cron",
   folder: "missions.trigger.folder",
+  mcp: "missions.trigger.mcp",
+};
+
+const ACTION_KEYS: Record<MissionActionChoice, MessageKey> = {
+  prompt: "missions.action.prompt",
+  script: "missions.action.script",
+  command: "missions.action.command",
 };
 
 const DAY_KEYS: readonly MessageKey[] = [
@@ -79,10 +93,18 @@ export function MissionEditor({
     });
 
   const save = () => {
-    setBusy(true);
     setError(undefined);
+    let mission;
+    try {
+      mission = formToMission(form);
+    } catch (reason) {
+      if (!(reason instanceof MissionFormError)) throw reason;
+      setError(t("missions.field.mcpArgumentsInvalid"));
+      return;
+    }
+    setBusy(true);
     window.piApp
-      ?.saveMission(missionId ?? null, formToMission(form))
+      ?.saveMission(missionId ?? null, mission)
       .then(onSaved)
       .finally(() => setBusy(false))
       .catch((reason: unknown) => setError(missionErrorMessage(reason)));
@@ -191,6 +213,78 @@ export function MissionEditor({
               )}
             </MissionField>
           ) : null}
+          {form.trigger === "cron" ? (
+            <MissionField label={t("missions.field.cron")} help={t("missions.field.cronHelp")}>
+              {(id) => (
+                <input
+                  className="settings-text-input"
+                  id={id}
+                  value={form.cron}
+                  spellCheck={false}
+                  onChange={(event) => update({ cron: event.target.value })}
+                />
+              )}
+            </MissionField>
+          ) : null}
+          {form.trigger === "mcp" ? (
+            <>
+              <MissionField
+                label={t("missions.field.mcpServer")}
+                help={t("missions.field.mcpServerHelp")}
+              >
+                {(id) => (
+                  <input
+                    className="settings-text-input"
+                    id={id}
+                    value={form.mcpServer}
+                    spellCheck={false}
+                    onChange={(event) => update({ mcpServer: event.target.value })}
+                  />
+                )}
+              </MissionField>
+              <MissionField label={t("missions.field.mcpTool")}>
+                {(id) => (
+                  <input
+                    className="settings-text-input"
+                    id={id}
+                    value={form.mcpTool}
+                    spellCheck={false}
+                    onChange={(event) => update({ mcpTool: event.target.value })}
+                  />
+                )}
+              </MissionField>
+              <MissionField
+                label={t("missions.field.mcpArguments")}
+                help={t("missions.field.mcpArgumentsHelp")}
+              >
+                {(id) => (
+                  <input
+                    className="settings-text-input"
+                    id={id}
+                    value={form.mcpArguments}
+                    spellCheck={false}
+                    placeholder="{}"
+                    onChange={(event) => update({ mcpArguments: event.target.value })}
+                  />
+                )}
+              </MissionField>
+              <MissionField
+                label={t("missions.field.mcpEvery")}
+                help={t("missions.field.mcpEveryHelp")}
+              >
+                {(id) => (
+                  <input
+                    className="settings-text-input"
+                    id={id}
+                    type="number"
+                    min={1}
+                    value={form.mcpEveryMinutes}
+                    onChange={(event) => update({ mcpEveryMinutes: event.target.value })}
+                  />
+                )}
+              </MissionField>
+            </>
+          ) : null}
           {form.trigger === "folder" ? (
             <MissionField
               label={t("missions.field.watched")}
@@ -226,88 +320,137 @@ export function MissionEditor({
       </SettingsGroup>
 
       <SettingsGroup
-        title={t("missions.editor.steps")}
-        description={t("missions.editor.stepsHelp")}
+        title={t("missions.editor.action")}
+        description={t("missions.editor.actionHelp")}
       >
         <div className="assistant-editor__fields">
-          {form.steps.map((step, index) => (
-            <div className="mission-editor__step" key={index} data-testid="mission-step">
-              <MissionField label={t("missions.field.assistant", { step: index + 1 })}>
-                {(id) => (
-                  <select
-                    className="settings-text-input"
-                    id={id}
-                    value={step.assistantId}
-                    onChange={(event) => setStep(index, { assistantId: event.target.value })}
-                  >
-                    {index === 0 ? <option value="">{t("missions.field.jarvis")}</option> : null}
-                    {index > 0 && !step.assistantId ? (
-                      <option value="">{t("missions.field.pick")}</option>
-                    ) : null}
-                    {assistants.map((assistant) => (
-                      <option key={assistant.id} value={assistant.id}>
-                        {`${assistant.icon ? `${assistant.icon} ` : ""}${localizedText(assistant.name, locale)}`}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </MissionField>
-              <MissionField label={t("missions.field.instruction")}>
-                {(id) => (
-                  <textarea
-                    className="settings-text-input assistant-field__text"
-                    id={id}
-                    rows={3}
-                    value={step.instruction}
-                    onChange={(event) => setStep(index, { instruction: event.target.value })}
-                  />
-                )}
-              </MissionField>
-              {form.steps.length > 1 ? (
-                <button
-                  className="button button--ghost"
-                  type="button"
-                  onClick={() => update({ steps: form.steps.filter((_, i) => i !== index) })}
-                >
-                  {t("missions.editor.removeStep")}
-                </button>
-              ) : null}
-            </div>
-          ))}
-          {form.steps.length < MAX_MISSION_STEPS ? (
-            <button
-              className="button button--ghost"
-              type="button"
-              onClick={() =>
-                update({ steps: [...form.steps, { assistantId: "", instruction: "" }] })
-              }
-            >
-              {t("missions.editor.addStep")}
-            </button>
-          ) : null}
-          <MissionField label={t("missions.field.deliverable")}>
+          <MissionField label={t("missions.field.action")}>
             {(id) => (
-              <input
+              <select
                 className="settings-text-input"
                 id={id}
-                value={form.deliverable}
-                onChange={(event) => update({ deliverable: event.target.value })}
-              />
+                value={form.action}
+                onChange={(event) => update({ action: event.target.value as MissionActionChoice })}
+              >
+                {(Object.keys(ACTION_KEYS) as MissionActionChoice[]).map((choice) => (
+                  <option key={choice} value={choice}>
+                    {t(ACTION_KEYS[choice])}
+                  </option>
+                ))}
+              </select>
             )}
           </MissionField>
-          <MissionField label={t("missions.field.rules")} help={t("missions.field.rulesHelp")}>
-            {(id) => (
-              <textarea
-                className="settings-text-input assistant-field__text"
-                id={id}
-                rows={3}
-                value={form.rules}
-                onChange={(event) => update({ rules: event.target.value })}
-              />
-            )}
-          </MissionField>
+          {form.action !== "prompt" ? (
+            <MissionField
+              label={t(
+                form.action === "script" ? "missions.field.script" : "missions.field.command",
+              )}
+              help={t(
+                form.action === "script"
+                  ? "missions.field.scriptHelp"
+                  : "missions.field.commandHelp",
+              )}
+            >
+              {(id) => (
+                <textarea
+                  className="settings-text-input assistant-field__text mission-editor__code"
+                  id={id}
+                  rows={5}
+                  spellCheck={false}
+                  value={form.actionText}
+                  onChange={(event) => update({ actionText: event.target.value })}
+                />
+              )}
+            </MissionField>
+          ) : null}
         </div>
       </SettingsGroup>
+
+      {form.action === "prompt" ? (
+        <SettingsGroup
+          title={t("missions.editor.steps")}
+          description={t("missions.editor.stepsHelp")}
+        >
+          <div className="assistant-editor__fields">
+            {form.steps.map((step, index) => (
+              <div className="mission-editor__step" key={index} data-testid="mission-step">
+                <MissionField label={t("missions.field.assistant", { step: index + 1 })}>
+                  {(id) => (
+                    <select
+                      className="settings-text-input"
+                      id={id}
+                      value={step.assistantId}
+                      onChange={(event) => setStep(index, { assistantId: event.target.value })}
+                    >
+                      {index === 0 ? <option value="">{t("missions.field.jarvis")}</option> : null}
+                      {index > 0 && !step.assistantId ? (
+                        <option value="">{t("missions.field.pick")}</option>
+                      ) : null}
+                      {assistants.map((assistant) => (
+                        <option key={assistant.id} value={assistant.id}>
+                          {`${assistant.icon ? `${assistant.icon} ` : ""}${localizedText(assistant.name, locale)}`}
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </MissionField>
+                <MissionField label={t("missions.field.instruction")}>
+                  {(id) => (
+                    <textarea
+                      className="settings-text-input assistant-field__text"
+                      id={id}
+                      rows={3}
+                      value={step.instruction}
+                      onChange={(event) => setStep(index, { instruction: event.target.value })}
+                    />
+                  )}
+                </MissionField>
+                {form.steps.length > 1 ? (
+                  <button
+                    className="button button--ghost"
+                    type="button"
+                    onClick={() => update({ steps: form.steps.filter((_, i) => i !== index) })}
+                  >
+                    {t("missions.editor.removeStep")}
+                  </button>
+                ) : null}
+              </div>
+            ))}
+            {form.steps.length < MAX_MISSION_STEPS ? (
+              <button
+                className="button button--ghost"
+                type="button"
+                onClick={() =>
+                  update({ steps: [...form.steps, { assistantId: "", instruction: "" }] })
+                }
+              >
+                {t("missions.editor.addStep")}
+              </button>
+            ) : null}
+            <MissionField label={t("missions.field.deliverable")}>
+              {(id) => (
+                <input
+                  className="settings-text-input"
+                  id={id}
+                  value={form.deliverable}
+                  onChange={(event) => update({ deliverable: event.target.value })}
+                />
+              )}
+            </MissionField>
+            <MissionField label={t("missions.field.rules")} help={t("missions.field.rulesHelp")}>
+              {(id) => (
+                <textarea
+                  className="settings-text-input assistant-field__text"
+                  id={id}
+                  rows={3}
+                  value={form.rules}
+                  onChange={(event) => update({ rules: event.target.value })}
+                />
+              )}
+            </MissionField>
+          </div>
+        </SettingsGroup>
+      ) : null}
 
       {error ? (
         <p className="app-config-message app-config-message--error" role="alert">
