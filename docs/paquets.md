@@ -4,12 +4,12 @@ Jarvis reste simple : le socle contient les discussions, les fichiers, les modè
 d'accord et l'utilisation. Le reste s'ajoute à la carte, depuis **Réglages > Paquets**
 ([décision D22](decisions.md#d22--paquets)).
 
-| Origine             | Contenu                                                                                                                  | Réseau   |
-| ------------------- | ------------------------------------------------------------------------------------------------------------------------ | -------- |
-| Fonctions de Jarvis | Terminal, revue, worktrees, SSH, navigateur, diagrammes, documents ; livrées avec l'application, un interrupteur chacune | Aucun    |
-| Paquets disponibles | Livrés dans l'AppImage (`resources/catalog`) ou dans les dossiers de `packages.catalogs`                                 | Aucun    |
-| Dossier ou archive  | Un paquet de votre poste ; archive `.tgz` telle que `npm pack` la produit                                                | Aucun    |
-| Dépôt Git           | `https://…`, cloné par `git` sans exécuter ses scripts, après accord de la passerelle réseau                             | Ce dépôt |
+| Origine             | Contenu                                                                                                                              | Réseau   |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| Fonctions de Jarvis | Terminal, revue, worktrees, SSH, navigateur, diagrammes, documents, messagerie ; livrées avec l'application, un interrupteur chacune | Aucun    |
+| Paquets disponibles | Livrés dans l'AppImage (`resources/catalog`) ou dans les dossiers de `packages.catalogs`                                             | Aucun    |
+| Dossier ou archive  | Un paquet de votre poste ; archive `.tgz` telle que `npm pack` la produit                                                            | Aucun    |
+| Dépôt Git           | `https://…`, cloné par `git` sans exécuter ses scripts, après accord de la passerelle réseau                                         | Ce dépôt |
 
 Le catalogue livré contient **Git** (indexer, valider, envoyer après accord, récupérer, branches),
 **GitHub** (demandes de fusion et issues, avec `gh`), **Contexte et consommation**, **Trace des réponses**

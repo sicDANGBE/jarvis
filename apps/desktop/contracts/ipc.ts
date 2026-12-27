@@ -3,6 +3,15 @@ import type { ThreadMarkChange } from "./thread-marks";
 import type { DictationAvailability, DictationEvent } from "./dictation";
 import type { SpeechAudio, SpeechAvailability } from "./speech";
 import type {
+  CalendarEvent,
+  MailDraft,
+  MailFolder,
+  MailListOptions,
+  MailMessage,
+  MailState,
+  MailSummary,
+} from "./mail";
+import type {
   AssistantCatalog,
   AssistantDefinition,
   AssistantTrialResult,
@@ -202,6 +211,14 @@ export const desktopIpc = {
   getSpeech: "jarvis:get-speech",
   speechSynthesize: "jarvis:speech-synthesize",
   speechCancel: "jarvis:speech-cancel",
+  mailState: "jarvis:mail-state",
+  mailFolders: "jarvis:mail-folders",
+  mailList: "jarvis:mail-list",
+  mailRead: "jarvis:mail-read",
+  mailSaveDraft: "jarvis:mail-save-draft",
+  mailSend: "jarvis:mail-send",
+  mailEvents: "jarvis:mail-events",
+  mailOpenThunderbird: "jarvis:mail-open-thunderbird",
   browserActivity: "jarvis:browser-activity",
   getBrowserState: "jarvis:get-browser-state",
   browserOpen: "jarvis:browser-open",
@@ -957,6 +974,18 @@ export interface PiDesktopApi {
   synthesizeSpeech(text: string): Promise<SpeechAudio>;
   /** Arrête la demande en cours (la lecture s'arrête côté renderer). */
   cancelSpeech(): void;
+  /** Messagerie et agenda (issue #51). */
+  getMailState(): Promise<MailState>;
+  listMailFolders(): Promise<MailFolder[]>;
+  listMail(options: MailListOptions): Promise<MailSummary[]>;
+  /** Marks the message as read. */
+  readMail(folder: string, uid: number): Promise<MailMessage>;
+  /** Returns the folder the draft was saved in. */
+  saveMailDraft(draft: MailDraft): Promise<string>;
+  /** Sends at once: the user pressed Send. */
+  sendMail(draft: MailDraft): Promise<string>;
+  listCalendarEvents(from: string, to: string): Promise<CalendarEvent[]>;
+  openInThunderbird(messageId?: string): Promise<void>;
   /** The command sandbox's layer (issue #55). */
   getSandboxStatus(): Promise<SandboxStatus>;
   /** The user's consumption from this computer's sessions (issue #49). */

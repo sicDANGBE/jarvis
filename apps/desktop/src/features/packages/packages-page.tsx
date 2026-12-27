@@ -25,6 +25,7 @@ const BUILTIN_CATEGORY: Readonly<Record<BuiltinPackageId, PackageCategory>> = {
   browser: "other",
   drawio: "documents",
   documents: "documents",
+  mail: "other",
 };
 
 /** Electron wraps what the main process throws; the user only needs the message. */

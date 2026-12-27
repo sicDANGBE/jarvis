@@ -142,6 +142,8 @@ import { OcrCache, recognizeText } from "./jarvis/ocr";
 import { createOcrExtension, type OcrDriver } from "./jarvis/ocr-extension";
 import { pdfRasterizer } from "./jarvis/pdf-pages";
 import { SpeechService } from "./jarvis/speech";
+import { MailService } from "./jarvis/mail-service";
+import { createMailExtension } from "./jarvis/mail-extension";
 import type { DictationProtocol } from "../contracts/dictation";
 import { hostAllowed, restrictionOf } from "./jarvis/assistant-limits";
 import { reviewAction } from "./jarvis/reviewer";
@@ -2143,6 +2145,19 @@ function speechSettings() {
       (ownUrl ? "" : managedSettings.getString("voice.transcription.secret")),
   };
 }
+/** Messagerie et agenda (issue #51) : serveurs dans les réglages, mot de passe dans le coffre. */
+const mailService = new MailService({
+  settings: () => ({
+    imap: managedSettings.getString("mail.imap"),
+    smtp: managedSettings.getString("mail.smtp"),
+    caldav: managedSettings.getString("mail.caldav"),
+    username: managedSettings.getString("mail.username"),
+    address: managedSettings.getString("mail.address"),
+    secret: managedSettings.getString("mail.secret"),
+  }),
+  secret: async (name) => (await vaultService.opened())?.value(name),
+  t: (key, values) => mainT(key, values),
+});
 const speechService = new SpeechService({
   available: () => {
     const settings = speechSettings();
@@ -2919,6 +2934,13 @@ app
           }),
         },
         {
+          name: "jarvis-mail",
+          displayName: "Mail and calendar",
+          description:
+            "Lets pi search and read emails, save drafts, and send or book after approval",
+          factory: createMailExtension(mailService),
+        },
+        {
           name: "jarvis-browser",
           displayName: "Built-in browser",
           description: "Lets pi open, read and act on web pages in Jarvis's browser",
@@ -3337,6 +3359,7 @@ app
         },
         dictation: dictationService,
         speech: speechService,
+        mail: mailService,
         chooseOfficeProgram: async (window) => {
           const result = await dialog.showOpenDialog(window, {
             title: mainT("office.choose"),

@@ -300,6 +300,23 @@ export function FileIcon() {
 }
 
 /** A document with a table: the office suite (issue #81). */
+export function MailIcon() {
+  return (
+    <Icon>
+      <rect
+        x="3.4"
+        y="5"
+        width="13.2"
+        height="10"
+        rx="1.7"
+        stroke="currentColor"
+        strokeWidth="1.35"
+      />
+      <path d="m3.8 6 6.2 4.8L16.2 6" stroke="currentColor" strokeWidth="1.35" />
+    </Icon>
+  );
+}
+
 export function OfficeDocumentIcon() {
   return (
     <Icon>

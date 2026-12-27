@@ -1,12 +1,18 @@
 import type { CustomizableShortcutCommand } from "../../../contracts/shortcuts";
 import type { ComponentType, ReactNode } from "react";
 import { BUILTIN_TOOL_KINDS, type BuiltinToolKind } from "../../../contracts/workbench";
+import type { PiDesktopApi } from "../../../contracts/ipc";
 import type { MessageKey } from "../../i18n";
+import { BrowserPanel } from "./browser-panel";
+import { DrawioPanel } from "./drawio-panel";
+import { MailPanel } from "./mail-panel";
+import { OfficePanel } from "./office-panel";
 import {
   BrowserPreviewIcon,
   DiagramIcon,
   DiffIcon,
   FileIcon,
+  MailIcon,
   OfficeDocumentIcon,
   TerminalIcon,
 } from "../../ui/icons";
@@ -62,6 +68,12 @@ export const BUILTIN_TOOLS = {
     descriptionKey: "workbench.tools.office.description",
     Icon: OfficeDocumentIcon,
   },
+  mail: {
+    label: "Mail",
+    labelKey: "workbench.tools.mail.label",
+    descriptionKey: "workbench.tools.mail.description",
+    Icon: MailIcon,
+  },
 } as const satisfies Record<BuiltinToolKind, BuiltinToolDefinition>;
 
 /** Chooser order follows the contract's kind list. */
@@ -81,4 +93,16 @@ export function renderBuiltinToolPanel(
   panels: BuiltinToolPanels,
 ): ReactNode {
   return panels[kind]();
+}
+
+/** The tools whose panel needs only the desktop API. */
+export function apiToolPanels(
+  api: PiDesktopApi | undefined,
+): Pick<BuiltinToolPanels, "browser" | "drawio" | "mail" | "office"> {
+  return {
+    browser: () => <BrowserPanel api={api} />,
+    drawio: () => <DrawioPanel api={api} />,
+    mail: () => <MailPanel api={api} />,
+    office: () => <OfficePanel api={api} />,
+  };
 }

@@ -11,6 +11,7 @@ export const builtinPackageIds = [
   "browser",
   "drawio",
   "documents",
+  "mail",
 ] as const;
 export type BuiltinPackageId = (typeof builtinPackageIds)[number];
 
@@ -19,6 +20,7 @@ export const builtinPackageExtensions: Partial<Readonly<Record<BuiltinPackageId,
   browser: "jarvis-browser",
   drawio: "jarvis-drawio",
   documents: "jarvis-office",
+  mail: "jarvis-mail",
 };
 
 export function isBuiltinPackageId(value: unknown): value is BuiltinPackageId {

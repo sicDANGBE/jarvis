@@ -39,6 +39,12 @@ const TOOL_SUGGESTIONS = [
   "browser_open",
   "drawio_open",
   "drawio_export",
+  "mail_search",
+  "mail_read",
+  "mail_draft",
+  "mail_send",
+  "calendar_events",
+  "calendar_propose",
 ];
 
 function errorMessage(reason: unknown): string {

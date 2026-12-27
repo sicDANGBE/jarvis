@@ -18,6 +18,15 @@ import type { DictationAvailability, DictationEvent } from "../contracts/dictati
 import type { SpeechAudio, SpeechAvailability } from "../contracts/speech";
 import type { Lesson, LessonUpdate, NotebookState } from "../contracts/notebooks";
 import type { PackagePreview, PackageSource, PackagesState } from "../contracts/packages";
+import type {
+  CalendarEvent,
+  MailDraft,
+  MailFolder,
+  MailListOptions,
+  MailMessage,
+  MailState,
+  MailSummary,
+} from "../contracts/mail";
 import type { BuiltinPackageId } from "../contracts/features";
 import type { AppearanceState } from "../contracts/appearance";
 import type { ShortcutBindings } from "../contracts/shortcuts";
@@ -399,6 +408,19 @@ contextBridge.exposeInMainWorld("piApp", {
   synthesizeSpeech: (text: string) =>
     ipcRenderer.invoke(desktopIpc.speechSynthesize, text) as Promise<SpeechAudio>,
   cancelSpeech: () => ipcRenderer.send(desktopIpc.speechCancel),
+  getMailState: () => ipcRenderer.invoke(desktopIpc.mailState) as Promise<MailState>,
+  listMailFolders: () => ipcRenderer.invoke(desktopIpc.mailFolders) as Promise<MailFolder[]>,
+  listMail: (options: MailListOptions) =>
+    ipcRenderer.invoke(desktopIpc.mailList, options) as Promise<MailSummary[]>,
+  readMail: (folder: string, uid: number) =>
+    ipcRenderer.invoke(desktopIpc.mailRead, folder, uid) as Promise<MailMessage>,
+  saveMailDraft: (draft: MailDraft) =>
+    ipcRenderer.invoke(desktopIpc.mailSaveDraft, draft) as Promise<string>,
+  sendMail: (draft: MailDraft) => ipcRenderer.invoke(desktopIpc.mailSend, draft) as Promise<string>,
+  listCalendarEvents: (from: string, to: string) =>
+    ipcRenderer.invoke(desktopIpc.mailEvents, from, to) as Promise<CalendarEvent[]>,
+  openInThunderbird: (messageId?: string) =>
+    ipcRenderer.invoke(desktopIpc.mailOpenThunderbird, messageId) as Promise<void>,
   chooseOfficeProgram: () =>
     ipcRenderer.invoke(desktopIpc.chooseOfficeProgram) as Promise<string | null>,
   runProposedCommand: (workspaceId: string, command: string) =>

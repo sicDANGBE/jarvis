@@ -665,6 +665,12 @@ que du modèle commun.
 
 **À préciser.** L'ordre de prise en charge au-delà d'IMAP/SMTP/CalDAV.
 
+**Livré (issue #51).** IMAP, SMTP et CalDAV, un compte, réglé dans Réglages › Messagerie ;
+panneau Messagerie (dossiers, liste, lecture, rédaction, agenda par semaine) et outils de l'agent
+(envoi et rendez-vous après accord) ; « Ouvrir dans Thunderbird ». Les messages HTML sont affichés
+en texte ; pièces jointes, IDLE, invitations iMIP, CardDAV, `.eml`/`.mbox` et OAuth2 restent à
+faire.
+
 ## D21 — Mode local par défaut
 
 **Décision.** Jarvis fonctionne **sans aucun serveur de l'agence**. Le mode se déduit de la

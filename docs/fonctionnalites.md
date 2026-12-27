@@ -187,16 +187,17 @@ Code : [`src/features/conversation`](../apps/desktop/src/features/conversation).
 
 ### Outils que l'agent reçoit de Jarvis
 
-| Extension intégrée   | Outils                                                                                                  | État |
-| -------------------- | ------------------------------------------------------------------------------------------------------- | ---- |
-| Thread orchestration | `create_child_thread`, `list_threads`, `read_thread`, `send_message_to_thread`, `archive_child_threads` | ✅   |
-| Scheduled tasks      | `create_scheduled_task`, `list_scheduled_tasks`, `update_scheduled_task`                                | ✅   |
-| Watches              | `start_watch`, `list_watches`, `stop_watch` (décision D26)                                              | ✅   |
-| Built-in browser     | `browser_open`, `browser_read`, `browser_click`, `browser_fill` (#28)                                   | ✅   |
-| Diagrams (draw.io)   | `drawio_open`, `drawio_export` (#29)                                                                    | ✅   |
-| Office suite         | `office_convert` : PDF, DOCX, ODT, XLSX, ODS, PPTX, ODP, HTML, texte, avec LibreOffice (#30)            | ✅   |
-| Office suite         | `office_open`, `office_read`, `office_run`, `office_export` : éditeurs ONLYOFFICE hors ligne (#81)      | ✅   |
-| Text recognition     | `ocr_read` : texte d'une image ou d'un PDF numérisé, par le service d'OCR réglé ([ocr.md](ocr.md), #45) | ✅   |
+| Extension intégrée   | Outils                                                                                                              | État |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------- | ---- |
+| Thread orchestration | `create_child_thread`, `list_threads`, `read_thread`, `send_message_to_thread`, `archive_child_threads`             | ✅   |
+| Scheduled tasks      | `create_scheduled_task`, `list_scheduled_tasks`, `update_scheduled_task`                                            | ✅   |
+| Watches              | `start_watch`, `list_watches`, `stop_watch` (décision D26)                                                          | ✅   |
+| Built-in browser     | `browser_open`, `browser_read`, `browser_click`, `browser_fill` (#28)                                               | ✅   |
+| Diagrams (draw.io)   | `drawio_open`, `drawio_export` (#29)                                                                                | ✅   |
+| Office suite         | `office_convert` : PDF, DOCX, ODT, XLSX, ODS, PPTX, ODP, HTML, texte, avec LibreOffice (#30)                        | ✅   |
+| Office suite         | `office_open`, `office_read`, `office_run`, `office_export` : éditeurs ONLYOFFICE hors ligne (#81)                  | ✅   |
+| Text recognition     | `ocr_read` : texte d'une image ou d'un PDF numérisé, par le service d'OCR réglé ([ocr.md](ocr.md), #45)             | ✅   |
+| Mail and calendar    | `mail_search`, `mail_read`, `mail_draft` ; `mail_send` et `calendar_propose` après accord ; `calendar_events` (#51) | ✅   |
 
 Ces extensions se désactivent pour toute l'application dans **Skills and extensions**.
 
@@ -305,18 +306,19 @@ contexte de l'assistant. Détails : [assistants.md](assistants.md#carnet-a5-livr
 
 Code : [`src/features/workbench`](../apps/desktop/src/features/workbench).
 
-| Outil              | Fonctionnalité                                                                                                                                                                                                                                                                         | État |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
-| Fichiers           | Explorateur du dossier, ouverture et édition de fichiers, copie de chemin                                                                                                                                                                                                              | ✅   |
-| Terminal           | Terminal intégré (node-pty, xterm), plusieurs sessions, redémarrage ; shell configurable                                                                                                                                                                                               | ✅   |
-| Revue (« Review ») | Portées : non commité, indexé, non indexé, branche (depuis la base de fusion), dernier tour ; diff, arbre filtrable                                                                                                                                                                    | ✅   |
-| Revue              | Indexer et désindexer un fichier (« Stage », « Unstage »), marquer un fichier comme relu                                                                                                                                                                                               | ✅   |
-| Captures de tour   | Arbres avant/après chaque tour de l'agent, dans un dépôt Git propre à Jarvis (sans toucher au dépôt de l'utilisateur)                                                                                                                                                                  | ✅   |
-| Navigateur         | Navigateur intégré (#28) : page web dans le panneau, adresse, précédent/suivant, dernière action de l'agent affichée ; s'ouvre dès que l'agent agit ; connexions gardées et importables depuis le navigateur de l'utilisateur, site par site (#80) ; pour tous (hors mode développeur) | ✅   |
-| Diagramme          | Éditeur draw.io embarqué et hors ligne (#29) : diagramme `.drawio` du dossier de la discussion, enregistré à chaque modification, export SVG et PNG à côté ; s'ouvre quand l'agent ouvre un diagramme ; pour tous                                                                      | ✅   |
-| Document           | Suite bureautique ONLYOFFICE embarquée et hors ligne (#81) : documents Word, Excel, PowerPoint et OpenDocument, enregistrés à chaque modification au même format, export PDF ; s'ouvre quand l'agent ouvre un document                                                                 | ✅   |
-| Vues d'extension   | Panneaux fournis par une extension Pi, isolés dans une iframe sans réseau                                                                                                                                                                                                              | ✅   |
-| Disposition        | Onglets, largeur réglable sur toute la hauteur du bord (les vues natives — navigateur, diagramme, document — laissent la poignée libre et s'effacent pendant le glisser), disposition mémorisée par tâche                                                                              | ✅   |
+| Outil              | Fonctionnalité                                                                                                                                                                                                                                                                                                                    | État |
+| ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| Fichiers           | Explorateur du dossier, ouverture et édition de fichiers, copie de chemin                                                                                                                                                                                                                                                         | ✅   |
+| Terminal           | Terminal intégré (node-pty, xterm), plusieurs sessions, redémarrage ; shell configurable                                                                                                                                                                                                                                          | ✅   |
+| Revue (« Review ») | Portées : non commité, indexé, non indexé, branche (depuis la base de fusion), dernier tour ; diff, arbre filtrable                                                                                                                                                                                                               | ✅   |
+| Revue              | Indexer et désindexer un fichier (« Stage », « Unstage »), marquer un fichier comme relu                                                                                                                                                                                                                                          | ✅   |
+| Captures de tour   | Arbres avant/après chaque tour de l'agent, dans un dépôt Git propre à Jarvis (sans toucher au dépôt de l'utilisateur)                                                                                                                                                                                                             | ✅   |
+| Navigateur         | Navigateur intégré (#28) : page web dans le panneau, adresse, précédent/suivant, dernière action de l'agent affichée ; s'ouvre dès que l'agent agit ; connexions gardées et importables depuis le navigateur de l'utilisateur, site par site (#80) ; pour tous (hors mode développeur)                                            | ✅   |
+| Diagramme          | Éditeur draw.io embarqué et hors ligne (#29) : diagramme `.drawio` du dossier de la discussion, enregistré à chaque modification, export SVG et PNG à côté ; s'ouvre quand l'agent ouvre un diagramme ; pour tous                                                                                                                 | ✅   |
+| Document           | Suite bureautique ONLYOFFICE embarquée et hors ligne (#81) : documents Word, Excel, PowerPoint et OpenDocument, enregistrés à chaque modification au même format, export PDF ; s'ouvre quand l'agent ouvre un document                                                                                                            | ✅   |
+| Messagerie         | Mails et agenda de l'utilisateur (#51, D20), à la manière de Thunderbird : dossiers, liste, recherche, lecture (non lu → lu), réponse et rédaction, envoi, brouillon dans le dossier Brouillons du serveur ; agenda par semaine (CalDAV) ; « Ouvrir dans Thunderbird » s'il est installé. Paquet intégré « Messagerie et agenda » | ✅   |
+| Vues d'extension   | Panneaux fournis par une extension Pi, isolés dans une iframe sans réseau                                                                                                                                                                                                                                                         | ✅   |
+| Disposition        | Onglets, largeur réglable sur toute la hauteur du bord (les vues natives — navigateur, diagramme, document — laissent la poignée libre et s'effacent pendant le glisser), disposition mémorisée par tâche                                                                                                                         | ✅   |
 
 Les limites de la revue et des captures (nombre de fichiers, tailles, délais) sont détaillées dans
 [architecture-ownership.en.md](architecture-ownership.en.md#review-and-captured-turns).
@@ -490,11 +492,11 @@ Détails : [securite.md](securite.md).
 
 ## Modules métier
 
-| Module                                                         | État |
-| -------------------------------------------------------------- | ---- |
-| Documents LibreOffice (création, conversion PDF/DOCX, modèles) | 📐   |
-| Mail (IMAP/SMTP, envoi soumis à validation)                    | 📐   |
-| Diagrammes (Mermaid, draw.io)                                  | 📐   |
-| Jira                                                           | 📐   |
-| Mémoire validée par l'utilisateur (`pi-memory`)                | 📐   |
-| Mode « non développeur » (terminal, diff et worktrees masqués) | 📐   |
+| Module                                                                         | État |
+| ------------------------------------------------------------------------------ | ---- |
+| Documents LibreOffice (création, conversion PDF/DOCX, modèles)                 | 📐   |
+| Mail (IMAP/SMTP, envoi soumis à validation) — voir le panneau Messagerie (#51) | ✅   |
+| Diagrammes (Mermaid, draw.io)                                                  | 📐   |
+| Jira                                                                           | 📐   |
+| Mémoire validée par l'utilisateur (`pi-memory`)                                | 📐   |
+| Mode « non développeur » (terminal, diff et worktrees masqués)                 | 📐   |

@@ -266,6 +266,30 @@
           "$ref": "#/$defs/stringSetting",
           "description": "Nom du secret du coffre-fort envoyé au service d'OCR (Authorization: Bearer). Défaut de Jarvis : vide."
         },
+        "mail.imap": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Serveur IMAP de la messagerie : imaps://hôte:993, ou imap://hôte:143 (STARTTLS si le serveur le propose). Défaut de Jarvis : vide (messagerie non réglée)."
+        },
+        "mail.smtp": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Serveur SMTP d'envoi : smtps://hôte:465, ou smtp://hôte:587 (STARTTLS si le serveur le propose). Défaut de Jarvis : vide."
+        },
+        "mail.caldav": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Adresse de la collection CalDAV du calendrier (https://dav.agence.lan/calendars/anne/travail/). Défaut de Jarvis : vide (pas d'agenda)."
+        },
+        "mail.address": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Adresse de l'utilisateur, expéditrice de ses mails. Défaut de Jarvis : vide."
+        },
+        "mail.username": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Identifiant de connexion aux serveurs de messagerie et d'agenda. Défaut de Jarvis : vide (l'adresse)."
+        },
+        "mail.secret": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Nom du mot de passe de messagerie dans le coffre-fort. Défaut de Jarvis : vide."
+        },
         "context.compactionThreshold": {
           "$ref": "#/$defs/stringSetting",
           "description": "Taille du contexte, en jetons (nombre entier, au moins 20000), au-delà de laquelle une discussion se résume en arrière-plan. Défaut de Jarvis : 400000. Vide : le déclenchement propre au modèle (fenêtre moins la réserve). Un modèle dont la fenêtre est plus petite se résume avant de la remplir."

@@ -51,10 +51,7 @@ import { useExtensionHostActions } from "../features/extensions/use-extension-ho
 import { useExtensionToolLabels } from "../features/extensions/extension-tool-labels";
 import { useSidePanelTabHintsVisible } from "../features/workbench/side-panel-tab-hints";
 import { Workbench } from "../features/workbench/workbench";
-import { renderBuiltinToolPanel } from "../features/workbench/builtin-tools";
-import { BrowserPanel } from "../features/workbench/browser-panel";
-import { DrawioPanel } from "../features/workbench/drawio-panel";
-import { OfficePanel } from "../features/workbench/office-panel";
+import { apiToolPanels, renderBuiltinToolPanel } from "../features/workbench/builtin-tools";
 import { useAgentToolReveal } from "../features/workbench/use-agent-tool-reveal";
 import { useWorkbenchWidth } from "../features/workbench/use-workbench-width";
 import type { WorkspaceFileLine } from "../features/conversation/workspace-file-line";
@@ -1404,9 +1401,7 @@ export default function App() {
                   ) : (
                     <CheckoutUnavailableNotice />
                   ),
-                browser: () => <BrowserPanel api={api} />,
-                drawio: () => <DrawioPanel api={api} />,
-                office: () => <OfficePanel api={api} />,
+                ...apiToolPanels(api),
                 terminal: () => (
                   <TerminalPanel
                     key={selectedSessionKey}

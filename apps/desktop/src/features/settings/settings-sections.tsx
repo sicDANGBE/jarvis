@@ -9,6 +9,7 @@ import {
   MicIcon,
   ScanTextIcon,
   LockIcon,
+  MailIcon,
   ModelIcon,
   PackageIcon,
   PlugIcon,
@@ -111,6 +112,15 @@ export const SETTINGS_SECTIONS = [
     icon: <ScanTextIcon />,
     keywords: ["ocr", "texte", "text", "scan", "numérisé", "image", "pdf", "reconnaissance"],
     descriptionKey: "settings.section.ocr.description",
+    needsWorkspace: false,
+  },
+  {
+    id: "mail",
+    titleKey: "settings.nav.mail",
+    groupKey: "settings.group.app",
+    icon: <MailIcon />,
+    keywords: ["mail", "messagerie", "imap", "smtp", "caldav", "agenda", "calendar", "thunderbird"],
+    descriptionKey: "settings.section.mail.description",
     needsWorkspace: false,
   },
   {

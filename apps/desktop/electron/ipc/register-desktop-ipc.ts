@@ -1,6 +1,7 @@
 import { isThreadMarkChange } from "../../contracts/thread-marks";
 import type { DictationService } from "../jarvis/dictation-service";
 import type { SpeechService } from "../jarvis/speech";
+import type { MailService } from "../jarvis/mail-service";
 import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
 import { registerPackagesIpc, type PackageCapabilities } from "./register-packages-ipc";
 import { toAppearanceState } from "../../contracts/appearance";
@@ -322,6 +323,7 @@ export interface DesktopIpcCapabilities {
   /** Dictée (issue #46). */
   readonly dictation: DictationService;
   readonly speech: SpeechService;
+  readonly mail: MailService;
   readonly browser: {
     state(): BrowserState;
     open(url: string): Promise<BrowserState>;
@@ -1004,6 +1006,38 @@ export function registerDesktopIpc({
   });
   ipcMain.on(desktopIpc.speechCancel, (event) => {
     capabilities.speech.cancel(event.sender.id);
+  });
+  ipcMain.handle(desktopIpc.mailState, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.mail.state();
+  });
+  ipcMain.handle(desktopIpc.mailFolders, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.mail.folders();
+  });
+  ipcMain.handle(desktopIpc.mailList, (event, options: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.mail.list(options);
+  });
+  ipcMain.handle(desktopIpc.mailRead, (event, folder: unknown, uid: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.mail.read(folder, uid, true);
+  });
+  ipcMain.handle(desktopIpc.mailSaveDraft, (event, draft: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.mail.saveDraft(draft);
+  });
+  ipcMain.handle(desktopIpc.mailSend, (event, draft: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.mail.send(draft);
+  });
+  ipcMain.handle(desktopIpc.mailEvents, (event, from: unknown, to: unknown) => {
+    windows.windowForSender(event.sender);
+    return capabilities.mail.events(from, to);
+  });
+  ipcMain.handle(desktopIpc.mailOpenThunderbird, (event, messageId: unknown) => {
+    windows.windowForSender(event.sender);
+    capabilities.mail.openInThunderbird(messageId);
   });
   ipcMain.handle(desktopIpc.chooseOfficeProgram, (event) => {
     const window = windows.windowForSender(event.sender);

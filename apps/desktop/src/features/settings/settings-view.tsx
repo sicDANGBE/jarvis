@@ -30,6 +30,7 @@ import { type SettingsSection, settingsSectionDefinition } from "./settings-sect
 import { SettingsShortcutsSection } from "./settings-shortcuts-section";
 import { SettingsNetworkSection } from "./settings-network-section";
 import { SettingsOcrSection } from "./settings-ocr-section";
+import { SettingsMailSection } from "./settings-mail-section";
 import { SettingsVoiceSection } from "./settings-voice-section";
 import { SettingsApplicationSection } from "./settings-application-section";
 import { SettingsActivitySection } from "./settings-activity-section";
@@ -209,6 +210,7 @@ export function SettingsView({
 
           {section === "voice" ? <SettingsVoiceSection /> : null}
           {section === "ocr" ? <SettingsOcrSection /> : null}
+          {section === "mail" ? <SettingsMailSection /> : null}
 
           {section === "packages" ? <PackagesPage folders={folders} /> : null}
 

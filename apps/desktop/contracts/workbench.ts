@@ -12,6 +12,7 @@ export const BUILTIN_TOOL_KINDS = [
   "browser",
   "drawio",
   "office",
+  "mail",
 ] as const;
 /** Removed tools; a saved layout that lists one loses that tab, not the whole layout. */
 const RETIRED_TOOL_KINDS: readonly unknown[] = ["worktrees"];

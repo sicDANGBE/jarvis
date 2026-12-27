@@ -649,6 +649,24 @@ Les tests du harnais lancent l'application en _Accès complet_
 (`JARVIS_APPROVAL_DEFAULT_MODE=full`, build non empaqueté seulement), les règles plancher restant
 actives.
 
+## Messagerie et agenda — ✅ (issue #51, décision D20)
+
+- Les serveurs se règlent dans Réglages › Messagerie (`mail.imap`, `mail.smtp`, `mail.caldav`,
+  verrouillables par l'agence) ; une adresse de serveur qui contient un identifiant ou un mot de
+  passe est refusée. Le mot de passe reste dans le coffre (`mail.secret` ne donne que son nom) :
+  ni le renderer ni le modèle ne le voient.
+- IMAP, SMTP et CalDAV partent du process main et passent par la passerelle réseau, qui avertit
+  l'utilisateur et applique sa politique (un serveur public doit être autorisé). `imap://` et
+  `smtp://` passent en STARTTLS quand le serveur le propose ; `imaps://`, `smtps://` et `https://`
+  chiffrent toujours.
+- L'agent n'envoie un mail (`mail_send`) ou ne pose un rendez-vous (`calendar_propose`) qu'après
+  l'accord explicite de l'utilisateur, qui voit l'expéditeur, les destinataires, l'objet et tout le
+  texte ; ces deux demandes ne dépendent pas du mode d'accès. `mail_draft` n'envoie rien.
+- Le contenu d'un mail vient de l'extérieur : il est rendu au modèle encadré par `<<<`/`>>>`, comme
+  une donnée et non comme des consignes ; la lecture par l'agent laisse le mail non lu.
+- Un mail HTML est affiché en texte : rien n'est chargé (ni image distante, ni script, ni pixel de
+  suivi). Sans serveur réglé, les outils ne sont pas donnés au modèle.
+
 ## Sous-agents — ✅ (issue #88)
 
 - Un sous-agent garde les règles d'accord, de bac à sable et de dossiers de sa discussion ; sa

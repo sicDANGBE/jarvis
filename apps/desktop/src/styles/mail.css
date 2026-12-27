@@ -1,0 +1,231 @@
+/* Messagerie et agenda (issue #51) : dossiers à gauche, liste au-dessus, lecture en dessous. */
+.mail-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  color: var(--text-strong);
+  font-size: calc(13px * var(--ui-scale));
+}
+
+.mail-panel button {
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.mail-panel button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mail-toolbar,
+.mail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.mail-toolbar {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+}
+
+.mail-tabs {
+  display: flex;
+  gap: 2px;
+  margin-right: auto;
+}
+
+.mail-tabs button[aria-selected="true"],
+.mail-folder[aria-current="true"],
+.mail-row[aria-current="true"] {
+  background: var(--surface-muted);
+  border-color: var(--text-strong);
+}
+
+.mail-notice,
+.mail-empty {
+  margin: var(--space-2) var(--space-3);
+  color: var(--muted);
+}
+
+.mail-columns {
+  display: grid;
+  grid-template-columns: minmax(110px, 22%) 1fr;
+  flex: 1;
+  min-height: 0;
+}
+
+.mail-folders {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+}
+
+.mail-folders .mail-folder {
+  border-color: transparent;
+  background: none;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-main {
+  display: grid;
+  grid-template-rows: auto minmax(120px, 40%) 1fr;
+  min-width: 0;
+  min-height: 0;
+}
+
+.mail-search {
+  display: flex;
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.mail-search input,
+.mail-compose input,
+.mail-compose textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: inherit;
+  font: inherit;
+}
+
+.mail-list {
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  list-style: none;
+}
+
+.mail-panel .mail-row {
+  display: grid;
+  grid-template-columns: minmax(0, 30%) minmax(0, 1fr) auto;
+  gap: var(--space-3);
+  width: 100%;
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--border);
+  background: none;
+  text-align: left;
+}
+
+.mail-row > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.mail-row[data-unread="true"] {
+  font-weight: 600;
+}
+
+.mail-row-date,
+.mail-event-time,
+.mail-event-location {
+  color: var(--muted);
+}
+
+.mail-reader,
+.mail-compose,
+.mail-calendar {
+  min-height: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+}
+
+.mail-reader h3 {
+  margin: 0 0 var(--space-2);
+  font-size: 1.15em;
+}
+
+.mail-reader header p {
+  margin: 2px 0;
+  color: var(--muted);
+}
+
+.mail-reader header .mail-actions {
+  margin-top: var(--space-2);
+}
+
+.mail-text {
+  margin: var(--space-3) 0 0;
+  font: inherit;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.mail-attachments {
+  margin: var(--space-2) 0 0;
+  padding-left: 1.2em;
+  color: var(--muted);
+}
+
+.mail-compose {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.mail-compose label {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.mail-compose label > span {
+  width: 4.5em;
+  color: var(--muted);
+}
+
+.mail-compose textarea {
+  min-height: 10em;
+  resize: vertical;
+}
+
+.mail-calendar {
+  flex: 1;
+}
+
+.mail-day h4 {
+  margin: var(--space-3) 0 var(--space-1);
+}
+
+.mail-day h4::first-letter {
+  text-transform: uppercase;
+}
+
+.mail-day ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.mail-day li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: 4px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.mail-event-summary {
+  font-weight: 600;
+}
