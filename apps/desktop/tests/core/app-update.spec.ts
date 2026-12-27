@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
+import { asarArchive } from "../helpers/asar-archive";
 import { launchDesktop, makeUserDataDir, makeWorkspace } from "../helpers/electron-app";
 
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
@@ -78,6 +79,9 @@ test("in-app update: signed manifest, verified download, replacement at restart"
   await writeFile(join(installRoot, "app", "AppRun"), "#!/bin/sh\necho jarvis-old\n");
   await chmod(join(installRoot, "app", "AppRun"), 0o755);
   await writeFile(join(installRoot, "version"), "1.1.0\n");
+  // Kept by an earlier update: Electron's fs sees its app.asar as a folder and cannot delete it.
+  await mkdir(join(installRoot, "app.previous", "resources"), { recursive: true });
+  await writeFile(join(installRoot, "app.previous", "resources", "app.asar"), asarArchive());
 
   const userDataDir = await makeUserDataDir();
   await writeFile(

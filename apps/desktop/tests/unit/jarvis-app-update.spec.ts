@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { execFileSync } from "node:child_process";
 import { createHash, generateKeyPairSync, sign, type KeyObject } from "node:crypto";
 import {
   chmodSync,
@@ -8,8 +9,10 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import path from "node:path";
+import { build } from "esbuild";
 
 import {
   applyStagedUpdate,
@@ -25,6 +28,7 @@ import {
 } from "../../electron/platform/app-update";
 import { AppUpdateService } from "../../electron/platform/app-update-service";
 import { parseManagedConfig } from "../../electron/jarvis/managed-config";
+import { asarArchive } from "../helpers/asar-archive";
 
 const { privateKey, publicKey } = generateKeyPairSync("ed25519");
 const PUBLIC_PEM = publicKey.export({ type: "spki", format: "pem" }).toString();
@@ -298,6 +302,47 @@ test("an install.sh installation is replaced by the extracted update, keeping th
   // Noted for install.sh --rollback (issue #57).
   expect(readFileSync(path.join(root, "version.previous"), "utf8").trim()).toBe("1.1.0-nightly.39");
   expect(existsSync(work)).toBe(false);
+});
+
+test("inside Electron, old versions holding an app.asar are really removed", async () => {
+  // Electron's node:fs shows app.asar as a folder, which plain Node never does: run the real code there.
+  const require = createRequire(__filename);
+  const root = installedRoot("1.1.0-nightly.39");
+  const workDir = path.join(root, ".update-1.1.0-nightly.40");
+  // Previous version, and leftovers of an update that failed: both must be cleared.
+  for (const dir of [path.join(root, "app.previous"), path.join(workDir, "squashfs-root")]) {
+    mkdirSync(path.join(dir, "resources"), { recursive: true });
+    writeFileSync(path.join(dir, "resources", "app.asar"), asarArchive());
+  }
+  const downloaded = path.join(workDir, "jarvis.AppImage");
+  writeFileSync(downloaded, fakeAppImage("new"));
+
+  const bundle = path.join(root, "app-update.cjs");
+  await build({
+    entryPoints: [path.resolve(__dirname, "../../electron/platform/app-update.ts")],
+    outfile: bundle,
+    bundle: true,
+    platform: "node",
+    format: "cjs",
+    logLevel: "silent",
+  });
+  const script = path.join(root, "run.cjs");
+  writeFileSync(
+    script,
+    `const { stageUpdate, applyStagedUpdate } = require(${JSON.stringify(bundle)});
+stageUpdate(${JSON.stringify({ kind: "extracted", root })}, "1.1.0-nightly.40", ${JSON.stringify(downloaded)})
+  .then(applyStagedUpdate)
+  .catch((error) => { console.error(error.message); process.exitCode = 1; });
+`,
+  );
+  execFileSync(require("electron") as string, [script], {
+    env: { ...process.env, ELECTRON_RUN_AS_NODE: "1", HOME: root, XDG_DATA_HOME: root },
+  });
+
+  expect(readFileSync(path.join(root, "app", "AppRun"), "utf8")).toContain("echo new");
+  expect(readFileSync(path.join(root, "app.previous", "AppRun"), "utf8")).toContain("old");
+  expect(existsSync(path.join(root, "app.previous", "resources"))).toBe(false);
+  expect(existsSync(workDir)).toBe(false);
 });
 
 test("a plain AppImage is replaced in place, the previous one kept next to it", async () => {

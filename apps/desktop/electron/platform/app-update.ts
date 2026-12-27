@@ -12,7 +12,8 @@
  */
 import { createHash, createPublicKey, verify } from "node:crypto";
 import { execFile } from "node:child_process";
-import { chmod, mkdir, open, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
+import { chmod, mkdir, open, readFile, rename, stat, writeFile } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { promisify } from "node:util";
 
@@ -20,6 +21,17 @@ import { compareSemver } from "./semver";
 import { RELEASE_REPOSITORY } from "./release-source";
 
 const execFileAsync = promisify(execFile);
+
+/**
+ * Suppression avec le vrai système de fichiers. Dans Electron, `node:fs` présente `app.asar` comme
+ * un dossier : une suppression récursive d'une version de Jarvis ne l'efface pas et échoue avec
+ * ENOTEMPTY sur `resources`. `original-fs` n'existe que dans Electron (les tests tournent sous Node).
+ */
+const { rm } = (
+  createRequire(__filename)(
+    process.versions.electron ? "original-fs" : "node:fs",
+  ) as typeof import("node:fs")
+).promises;
 
 /** Clé publique des mises à jour ; la clé privée est un secret de la CI, jamais dans le dépôt. */
 export const UPDATE_PUBLIC_KEY = `-----BEGIN PUBLIC KEY-----
