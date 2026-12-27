@@ -3,6 +3,8 @@ import { appendDictation } from "../dictation/dictation-text";
 import { useTranslation } from "../../i18n";
 import { MissionRunBar } from "../missions/mission-reactions";
 import { WatchBar } from "../watches/watch-bar";
+import { SubagentBar } from "../subagents/subagent-bar";
+import type { SubagentRow } from "../../../contracts/subagents";
 import {
   type ClipboardEvent,
   type Dispatch,
@@ -46,7 +48,15 @@ import { ExtensionNotices } from "../extensions/extension-notices";
 import { ExtensionFlagsBadge } from "../threads/extension-flags-selector";
 import type { ExtensionDockModel } from "../extensions/extension-session-ui";
 
+/** The bar's rows come from the window state (issue #88). */
+export { useSubagentRows } from "../subagents/use-subagent-rows";
+
 interface ComposerPanelProps {
+  /** Background sub-agents of this thread (issue #88), and how to open one. */
+  readonly subagents?: {
+    readonly rows: readonly SubagentRow[];
+    readonly onOpen: (target: { readonly workspaceId: string; readonly sessionId: string }) => void;
+  };
   readonly preparingTaskDraft?: boolean;
   readonly selectedSession: SessionRecord;
   /** The discussion's folder, for its approval mode (issue #53). */
@@ -164,6 +174,7 @@ export function ComposerPanel({
   onDismissExtensionDock,
   extensionNotices,
   annotations,
+  subagents,
 }: ComposerPanelProps) {
   const { t } = useTranslation();
   const [contextOpen, setContextOpen] = useState(false);
@@ -177,6 +188,7 @@ export function ComposerPanel({
         <ExtensionNotices notices={extensionNotices} />
         <MissionRunBar sessionId={selectedSession.id} />
         <WatchBar sessionId={selectedSession.id} />
+        {subagents ? <SubagentBar rows={subagents.rows} onOpen={subagents.onOpen} /> : null}
         <ComposerSurface
           lastError={lastError}
           activeSlashCommand={activeSlashCommand}

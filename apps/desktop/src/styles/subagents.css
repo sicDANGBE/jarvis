@@ -1,0 +1,83 @@
+.subagent-bar {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text-strong);
+  font-size: calc(13px * var(--ui-scale));
+}
+
+.subagent-bar ul {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.subagent-bar__header {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--muted);
+}
+
+.subagent-bar__line,
+.subagent-bar__question {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.subagent-bar__title {
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.subagent-bar__status {
+  flex: none;
+  color: var(--muted);
+}
+
+.subagent-bar__status--failed {
+  color: var(--status-error);
+}
+
+.subagent-bar__usage {
+  flex: none;
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.subagent-bar__question {
+  justify-content: space-between;
+  margin-top: var(--space-1);
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.subagent-bar__actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+}
+
+.subagent-bar .button {
+  min-height: 28px;
+  padding: 0 12px;
+  border-radius: var(--radius-md);
+}

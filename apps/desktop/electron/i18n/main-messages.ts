@@ -343,6 +343,8 @@ const en = {
   "objective.alreadyRunning":
     "An objective is already under way: /objectif pause or /objectif abandon first.",
   "objective.summary": "Objective: {goal}\n{status}, ${cost}. {verdict}",
+  "subagents.tooDeep":
+    "This thread cannot start a sub-agent: at most {max} level(s) of sub-agents are allowed. Do the work here instead.",
   "missions.run.noAction": "Scripts and commands cannot run here.",
   "missions.run.exit": "The script or command ended with code {code}.",
   "missions.approve.message": "Approve this automation?",
@@ -470,6 +472,8 @@ const fr: Record<MainMessageKey, string> = {
   "objective.alreadyRunning":
     "Un objectif est déjà en cours : /objectif pause ou /objectif abandon d'abord.",
   "objective.summary": "Objectif : {goal}\n{status}, {cost} $. {verdict}",
+  "subagents.tooDeep":
+    "Ce fil ne peut pas lancer de sous-agent : {max} niveau(x) de sous-agents au plus. Fais le travail ici.",
   "missions.run.noAction": "Les scripts et les commandes ne peuvent pas s'exécuter ici.",
   "missions.run.exit": "Le script ou la commande s'est terminé avec le code {code}.",
   "missions.approve.message": "Approuver cette automatisation ?",

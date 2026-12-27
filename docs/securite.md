@@ -649,6 +649,15 @@ Les tests du harnais lancent l'application en _Accès complet_
 (`JARVIS_APPROVAL_DEFAULT_MODE=full`, build non empaqueté seulement), les règles plancher restant
 actives.
 
+## Sous-agents — ✅ (issue #88)
+
+- Un sous-agent garde les règles d'accord, de bac à sable et de dossiers de sa discussion ; sa
+  barre sur le fil parent ne fait que relayer ses demandes, auxquelles l'utilisateur répond.
+- Son compte rendu arrive au parent encadré par `<<<`/`>>>`, présenté comme une donnée et non comme
+  des consignes.
+- L'imbrication est bornée (`subagents.maxDepth`, 2 par défaut) : un agent ne peut pas multiplier
+  les fils sans limite.
+
 ## Automatisations — ✅ (issue #84, décision D28)
 
 Une mission peut lancer, sans personne devant l'écran, les étapes de l'agent, un script ou une

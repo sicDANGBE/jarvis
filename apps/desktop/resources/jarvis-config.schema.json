@@ -174,6 +174,10 @@
           "$ref": "#/$defs/booleanSetting",
           "description": "Envoi des traces Internet au serveur de traces (traces.url). Défaut de Jarvis : false. Sans envoi réussi depuis 48 h, Internet est coupé."
         },
+        "subagents.maxDepth": {
+          "$ref": "#/$defs/stringSetting",
+          "description": "Niveaux de sous-agents en arrière-plan (fils enfants) : de \"0\" (aucun) à \"5\". Défaut de Jarvis : 2, un sous-agent peut en lancer un à son tour."
+        },
         "office.path": {
           "$ref": "#/$defs/stringSetting",
           "description": "Programme de la suite bureautique (soffice de LibreOffice), chemin absolu. Défaut de Jarvis : vide, la suite installée sur le poste est utilisée."

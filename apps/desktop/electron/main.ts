@@ -101,6 +101,7 @@ import { ApprovalModes } from "./jarvis/approval-modes";
 import { createApprovalsExtension } from "./jarvis/approvals-extension";
 import { floorVerdict } from "./jarvis/approvals";
 import { createObjectiveExtension } from "./jarvis/objective";
+import { parseMaxDepth, SubagentReporter, subagentDepth } from "./jarvis/subagents";
 import { pinCommandScripts, samePins } from "./jarvis/mission-pins";
 import {
   exposesPrivateFolder,
@@ -432,7 +433,13 @@ function createStoreBackedOrchestrationRuntimeBridge(): OrchestrationRuntimeBrid
     },
     createChildThread: async (ctx, input) => {
       await store.initialize();
-      return store.createChildThreadToolResult(sessionRefFromExtensionContext(ctx), input);
+      const parent = sessionRefFromExtensionContext(ctx);
+      // Sub-agents (issue #88): the agency limits how deep they nest.
+      const max = parseMaxDepth(managedSettings.getString("subagents.maxDepth"));
+      if (subagentDepth(store.subagentChildren(), parent) + 1 > max) {
+        throw new Error(mainT("subagents.tooDeep", { max }));
+      }
+      return store.createChildThreadToolResult(parent, input);
     },
     listThreads: async (ctx, input) => {
       await store.initialize();
@@ -3088,6 +3095,16 @@ app
       },
     );
     stopNotifications = notificationManager.start();
+    // Sub-agents (issue #88): a finished child's report goes to its parent, which never waits.
+    const subagentReporter = new SubagentReporter(
+      path.join(configuredUserDataDir, "subagent-reports.json"),
+      {
+        children: () => store.subagentChildren(),
+        lastReply: (ref) => store.missionLastReply(ref),
+        deliver: (parent, text) => store.sendMissionMessage(parent, text),
+      },
+    );
+    store.subscribe(() => void subagentReporter.tick().catch(console.error));
     // Missions (A4, issue #95): while Jarvis is open; runs are ordinary background threads.
     const missionStore = store;
     missionService = new MissionService(path.join(configuredUserDataDir, "missions.json"), {

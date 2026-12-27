@@ -407,6 +407,29 @@ l'objectif atteint.
 - L'état est gardé dans la session ; les demandes d'accord des outils restent celles de la
   discussion.
 
+## Sous-agents en arrière-plan (issue #88)
+
+Un sous-agent est un fil enfant lancé par l'agent avec l'outil `create_child_thread`.
+
+- **En arrière-plan.** L'outil rend la main dès que le sous-agent démarre ; l'agent poursuit son
+  travail et peut en lancer plusieurs à la fois. Quand un sous-agent termine (ou échoue), Jarvis
+  envoie au fil parent un message « Le sous-agent « … » a terminé » avec son compte rendu, encadré
+  par `<<<`/`>>>` et présenté comme une donnée, pas comme des consignes ; si le parent est occupé,
+  le message attend la fin de son tour. Un compte rendu n'est envoyé qu'une fois par réponse du
+  sous-agent (`<userData>/subagent-reports.json`) ; au premier démarrage, ce qui était déjà
+  terminé n'est pas renvoyé. Les fils du mode équipe (A7) rendent compte par l'équipe.
+- **Deux niveaux au plus.** Un sous-agent peut en lancer un à son tour ; au-delà, l'outil refuse et
+  demande de faire le travail sur place. L'agence règle la limite avec `subagents.maxDepth`
+  (`"0"` à `"5"`, voir [exploitation.md](exploitation.md)).
+- **Coût en direct.** Au-dessus du champ de saisie du parent, une barre liste ses sous-agents (et
+  leurs propres sous-agents, en retrait) : statut, coût de leur session (résumés et maintien du
+  cache compris, le même que dans leur jauge de contexte), jetons et taux de cache de la dernière
+  requête, et le total. Un clic sur un titre ouvre le fil.
+- **Accords.** Une demande d'accord d'un sous-agent apparaît sur cette barre, avec ses choix
+  (Autoriser une fois, Toujours pour cet outil dans cette discussion, Refuser) : on y répond sans
+  quitter le parent. Une question à saisir ouvre le fil du sous-agent. Les règles d'accord restent
+  celles du sous-agent.
+
 ## Carnet (A5, livré)
 
 Chaque assistant a un **carnet** de leçons, propre à la personne : il vit sur son poste

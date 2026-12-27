@@ -58,6 +58,8 @@ export const SETTING_DEFINITIONS = {
   "assistants.recognition": { type: "string", jarvisDefault: "propose" },
   /** Le même choix assistant par assistant : `identifiant=propose|delegate|never`. */
   "assistants.recognitionByAssistant": { type: "string-list", jarvisDefault: [] },
+  /** Niveaux de sous-agents (#88) : 2, un sous-agent peut en lancer un ; 0, aucun. */
+  "subagents.maxDepth": { type: "string", jarvisDefault: "2" },
   /** Leçons du carnet (A5) acceptées sans relecture ; désactivé : l'utilisateur relit chacune. */
   "assistants.lessons.autoAccept": { type: "boolean", jarvisDefault: false },
   /** Dictée (#46) : bouton micro du champ de saisie, quand un point d'accès est réglé. */
@@ -161,6 +163,7 @@ export function isValidSettingValue(key: SettingKey, value: unknown): value is S
   if (key === "voice.transcription.secret") {
     return typeof value === "string" && /^([a-z0-9][a-z0-9._-]{0,63})?$/.test(value);
   }
+  if (key === "subagents.maxDepth") return typeof value === "string" && /^[0-5]$/.test(value);
   if (key === "context.compactionThreshold") {
     return (
       value === "" || (typeof value === "string" && parseCompactionThreshold(value) !== undefined)

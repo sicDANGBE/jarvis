@@ -148,6 +148,8 @@ function createCreateChildThreadTool(
     promptGuidelines: [
       "Use create_child_thread when the user asks you to spin up, delegate to, or run a separate child thread.",
       "Keep the child prompt concrete and self-contained so the user can inspect the resulting thread.",
+      "The child runs in the background: keep working, and do not poll it. Its report arrives here as a message when it finishes.",
+      "Start several children at once when the subtasks are independent.",
     ],
     parameters: {
       type: "object",

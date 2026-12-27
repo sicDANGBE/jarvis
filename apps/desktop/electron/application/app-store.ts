@@ -1542,6 +1542,11 @@ export class DesktopAppStore {
     return session && !session.archivedAt ? session.status : "missing";
   }
 
+  /** Parent/child links of child threads, for the sub-agent limits and reports (issue #88). */
+  subagentChildren(): readonly OrchestrationChildThread[] {
+    return this.state.orchestrationChildren;
+  }
+
   missionLastReply(sessionRef: SessionRef): { id: string; text: string } | undefined {
     const transcript = this.sessionState.transcriptCache.get(sessionKey(sessionRef)) ?? [];
     for (let index = transcript.length - 1; index >= 0; index -= 1) {
