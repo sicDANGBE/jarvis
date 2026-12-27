@@ -532,6 +532,13 @@ export const en = {
   "application.setting.officePath.auto": "Automatic",
   "application.setting.officePath.choose": "Choose…",
   "application.setting.officePath.reset": "Automatic",
+  "application.setting.runWhenClosed.title": "Run scheduled tasks while Jarvis is closed",
+  "application.setting.runWhenClosed.description":
+    "A timer of your session (systemd --user) starts Jarvis without a window every 5 minutes to run what is due, then it closes. Its files stay in your home folder.",
+  "application.runWhenClosed.active": "The timer is active.",
+  "application.runWhenClosed.fallback":
+    "systemd --user is not available on this computer: tasks run only while Jarvis is open.",
+  "application.runWhenClosed.unsupported": "Available in the Linux application.",
   "application.setting.compaction.title": "Summarize the conversation past",
   "application.setting.compaction.description":
     "When the context grows past this size, Jarvis summarizes older messages in the background so the conversation can continue. A model with a smaller window is summarized before it fills up.",

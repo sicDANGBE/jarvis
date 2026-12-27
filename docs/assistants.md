@@ -409,7 +409,7 @@ jour mois jour-de-semaine`, à l'heure du poste, issue #84), **dossier surveill�
   Rien n'est envoyé hors du poste.
 - **Limites** :
   - les missions tournent **tant que Jarvis est ouvert** ; un horaire manqué pendant la fermeture
-    est rattrapé une fois à l'ouverture. Le fonctionnement application fermée reste dans #37 ;
+    est rattrapé une fois à l'ouverture, ou par le daemon si « tâches application fermée » est activé (#37) ;
   - un traitement interrompu (Jarvis fermé pendant le travail) est marqué « échoué » au démarrage ;
   - une demande d'accord **met le traitement en attente** jusqu'à la réponse de l'utilisateur ;
   - la réflexion et les leçons du carnet après une réaction : voir « Carnet (A5, livré) » ; le mode

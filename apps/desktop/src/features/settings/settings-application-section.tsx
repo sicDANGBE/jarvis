@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 
 import type { AppConfigCheck, AppConfigState } from "../../../contracts/app-config";
+import type { BackgroundTasksState } from "../../../contracts/ipc";
 import type { ManagedSettingView } from "../../../contracts/managed-settings";
 import { useTranslation, type MessageKey } from "../../i18n";
 import { useAuthState } from "../auth/auth-gate";
@@ -28,6 +29,10 @@ const SETTING_COPY: Record<
   "context.compactionThreshold": {
     title: "application.setting.compaction.title",
     description: "application.setting.compaction.description",
+  },
+  "tasks.runWhenClosed": {
+    title: "application.setting.runWhenClosed.title",
+    description: "application.setting.runWhenClosed.description",
   },
 };
 
@@ -78,6 +83,7 @@ export function SettingsApplicationSection({
   const [error, setError] = useState<string | undefined>();
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [background, setBackground] = useState<BackgroundTasksState | undefined>();
 
   useEffect(() => {
     let active = true;
@@ -96,13 +102,36 @@ export function SettingsApplicationSection({
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    window.piApp
+      ?.getBackgroundTasks()
+      .then((state) => active && setBackground(state))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
   const changeSetting = (key: string, value: boolean | string | readonly string[]) => {
     setError(undefined);
     window.piApp
       ?.setManagedSetting(key, value)
-      .then(setSettings)
+      .then(async (next) => {
+        setSettings(next);
+        if (key === "tasks.runWhenClosed") setBackground(await window.piApp?.getBackgroundTasks());
+      })
       .catch((reason: unknown) => setError(errorMessage(reason)));
   };
+  const backgroundNote = !background
+    ? ""
+    : !background.supported
+      ? ` ${t("application.runWhenClosed.unsupported")}`
+      : background.daemon
+        ? ` ${t("application.runWhenClosed.active")}`
+        : background.enabled
+          ? ` ${t("application.runWhenClosed.fallback")}`
+          : "";
 
   const chooseOfficeProgram = () => {
     setError(undefined);
@@ -161,6 +190,8 @@ export function SettingsApplicationSection({
       !setting.key.startsWith("assistants.") &&
       !setting.key.startsWith("voice.") &&
       !setting.key.startsWith("ocr.") &&
+      !setting.key.startsWith("mail.") &&
+      (setting.key !== "tasks.runWhenClosed" || background?.supported !== false) &&
       setting.key !== "packages.catalogs" &&
       (setting.key !== "traces.internet.upload" || setting.source === "agency"),
   );
@@ -212,7 +243,7 @@ export function SettingsApplicationSection({
             <SettingsRow
               key={setting.key}
               title={title}
-              description={`${copy ? `${t(copy.description)} ` : ""}${source}`}
+              description={`${copy ? `${t(copy.description)} ` : ""}${source}${setting.key === "tasks.runWhenClosed" ? backgroundNote : ""}`}
             >
               {typeof setting.value === "boolean" ? (
                 <SettingsSwitch

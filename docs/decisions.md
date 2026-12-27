@@ -279,8 +279,15 @@ l'autostart) avant de créer une fenêtre. Le socle
 [`user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts) fournit déjà les unités et
 l'autostart.
 
-**À préciser.** Le mode d'exécution d'une tâche par le daemon : session Pi sans interface, avec
-les outils et les autorisations de secrets de la tâche, et compte rendu déposé dans l'historique.
+**Livré (issue #37).**
+
+- Réglage « Exécuter les tâches planifiées application fermée » (`tasks.runWhenClosed`, désactivé
+  par défaut).
+- `--daemon --run-due` lance le même process main sans fenêtre : les tâches et missions dues
+  tournent dans des discussions ordinaires, avec la passerelle et les accords habituels, et leur
+  compte rendu reste dans l'historique ; le process quitte ensuite.
+- Le verrou d'instance unique d'Electron sert de verrou partagé.
+- Voir [securite.md](securite.md#tâches-planifiées-application-fermée-sans-root---issue-37-décision-d8).
 
 ## D9 — Autonomie de l'AppImage
 

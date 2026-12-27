@@ -194,6 +194,10 @@
           "$ref": "#/$defs/booleanSetting",
           "description": "Leçons proposées par la réflexion après une réaction (carnet des assistants) acceptées sans relecture. Défaut de Jarvis : false, l'utilisateur relit chaque leçon."
         },
+        "tasks.runWhenClosed": {
+          "$ref": "#/$defs/booleanSetting",
+          "description": "Tâches planifiées et missions exécutées application fermée, par une minuterie systemd --user installée sous $HOME (Linux, décision D8). Sans systemd --user, elles tournent application ouverte. Défaut de Jarvis : false."
+        },
         "voice.dictation": {
           "$ref": "#/$defs/booleanSetting",
           "description": "Micro de dictée dans le champ de saisie, affiché dès qu'une adresse de service et un modèle sont réglés. Défaut de Jarvis : true."

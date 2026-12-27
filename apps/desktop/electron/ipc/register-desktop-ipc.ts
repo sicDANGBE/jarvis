@@ -1,6 +1,7 @@
 import { isThreadMarkChange } from "../../contracts/thread-marks";
 import type { DictationService } from "../jarvis/dictation-service";
 import type { SpeechService } from "../jarvis/speech";
+import type { BackgroundTasks } from "../jarvis/background-tasks";
 import type { MailService } from "../jarvis/mail-service";
 import { isBuiltinPackageId, type BuiltinPackageId } from "../../contracts/features";
 import { registerPackagesIpc, type PackageCapabilities } from "./register-packages-ipc";
@@ -324,6 +325,8 @@ export interface DesktopIpcCapabilities {
   readonly dictation: DictationService;
   readonly speech: SpeechService;
   readonly mail: MailService;
+  /** Tâches planifiées application fermée (issue #37). */
+  readonly backgroundTasks: BackgroundTasks;
   readonly browser: {
     state(): BrowserState;
     open(url: string): Promise<BrowserState>;
@@ -1006,6 +1009,10 @@ export function registerDesktopIpc({
   });
   ipcMain.on(desktopIpc.speechCancel, (event) => {
     capabilities.speech.cancel(event.sender.id);
+  });
+  ipcMain.handle(desktopIpc.getBackgroundTasks, (event) => {
+    windows.windowForSender(event.sender);
+    return capabilities.backgroundTasks.state();
   });
   ipcMain.handle(desktopIpc.mailState, (event) => {
     windows.windowForSender(event.sender);

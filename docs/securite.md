@@ -16,7 +16,7 @@ que sous forme de socle (code testé mais non branché) ou de spécification.
 | `fetch` gardé des outils (`egress-guard`)               | 🧱 Socle non branché  | [`electron/jarvis/egress-guard.ts`](../apps/desktop/electron/jarvis/egress-guard.ts)             |
 | Coffre-fort : écran de gestion (Réglages › Coffre-fort) | ✅ Opérationnel       | [`electron/jarvis/vault-service.ts`](../apps/desktop/electron/jarvis/vault-service.ts)           |
 | Coffre-fort : utilisation par les outils, autorisations | ✅ Opérationnel       | [`electron/jarvis/secrets-extension.ts`](../apps/desktop/electron/jarvis/secrets-extension.ts)   |
-| Daemon et autostart sans root                           | 🧱 Socle non branché  | [`electron/jarvis/user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts)               |
+| Tâches planifiées application fermée, sans root         | ✅ (#37)              | [`electron/jarvis/user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts)               |
 | OIDC, PKCS#11                                           | 📐 Spécifié           | [specification.md §7 bis](specification.md#7-bis-authentification--oidc-et-pkcs11)               |
 
 Les quatre modules du socle sont couverts par
@@ -806,28 +806,47 @@ user namespaces sont restreints. Son installation demande root, une fois par pos
 - Sans profil ni user namespaces, l'application tourne sans sandbox Chromium : le renderer reste
   isolé par `contextIsolation`, mais une faille de Chromium n'est plus contenue.
 
-## Daemon et autostart sans root — 🧱
+## Tâches planifiées application fermée, sans root — ✅ (issue #37, décision D8)
 
-[`user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts) :
+Réglage « Exécuter les tâches planifiées application fermée » (`tasks.runWhenClosed`,
+désactivé par défaut, verrouillable par l'agence), dans Réglages › Application, application Linux.
 
-- `assertNotRoot` refuse un uid 0 ;
-- `resolveLaunchPath` utilise `$APPIMAGE` plutôt que le montage temporaire `/tmp/.mount_*`, qui
-  disparaît à la fermeture ;
-- `installUserIntegration` écrit uniquement sous `$XDG_CONFIG_HOME` (ou `~/.config`) :
-  `autostart/jarvis.desktop` (option `--background`), `systemd/user/jarvis-tasks.service`
-  (`--daemon --run-due`, `Nice=10`) et `jarvis-tasks.timer` (2 minutes après le démarrage, puis
-  toutes les 5 minutes par défaut, `Persistent=true`). Rien n'est écrit dans `/etc` ni `/usr`.
-- Sans `systemd --user`, l'installation se dégrade : seul l'autostart est posé.
+- **Fichiers sous `$HOME` seulement** :
+  - [`user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts) écrit sous `$XDG_CONFIG_HOME`
+    (ou `~/.config`) `systemd/user/jarvis-tasks.service` (`--daemon --run-due`, `Nice=10`) et
+    `jarvis-tasks.timer` (2 minutes après l'ouverture de session, puis toutes les 5 minutes,
+    `Persistent=true`) ;
+  - Jarvis ne s'ajoute pas au démarrage de la session ;
+  - le réglage désactivé retire ces fichiers, et seulement s'ils sont là ;
+  - rien n'est écrit dans `/etc`, `/usr` ni ailleurs hors de `$HOME`. L'e2e
+    `background-tasks` le vérifie après un passage du daemon, avec un `$HOME` et un `TMPDIR` de test.
+- **Refus de root** : au démarrage, quel que soit le mode (`main.ts`, issue #11), et à
+  l'installation de la minuterie (`assertNotRoot`). Le harnais de test l'autorise explicitement
+  (`JARVIS_ALLOW_ROOT_FOR_TESTS=1`, version non empaquetée).
+- **Jamais deux exécuteurs** : le verrou d'instance unique d'Electron, sous le dossier de données
+  de l'utilisateur, est partagé par l'application, `--background` et `--daemon --run-due`. Si
+  Jarvis est déjà ouvert, le daemon quitte aussitôt (code 0) et l'application exécute elle-même ce
+  qui est dû.
+- **Mode `--daemon --run-due`** :
+  - ni fenêtre ni recherche de mise à jour ;
+  - il exécute les tâches planifiées et les missions arrivées à échéance, attend la fin de leurs
+    discussions (30 minutes au plus), puis quitte ;
+  - les accès réseau passent par la passerelle et sont consignés comme application ouverte ;
+  - si l'utilisateur lance Jarvis pendant ce temps, une fenêtre s'ouvre et l'application reste
+    ouverte.
+- **Repli** : sans `systemd --user`, les unités sont posées mais la minuterie ne s'active pas. La
+  page le dit, et les tâches tournent seulement application ouverte. `resolveLaunchPath` utilise
+  `$APPIMAGE`, pas le montage temporaire `/tmp/.mount_*`.
 
 **Limites connues**
 
-- Rien n'appelle ce code, et `main.ts` ne gère ni `--background` ni `--daemon --run-due` : des
-  unités installées lanceraient l'application complète à chaque passage du timer.
-- Le refus de root est actif au démarrage de l'application (`main.ts`, issue #11) ; le harnais
-  de test l'autorise explicitement (`JARVIS_ALLOW_ROOT_FOR_TESTS=1`) pour les conteneurs root.
-- Le service n'a pas de durcissement systemd (`NoNewPrivileges`, `ProtectSystem`…) : c'est un
-  choix documenté dans le code, car le montage d'une AppImage passe par `fusermount` (setuid).
-- Le verrou de fichier prévu pour qu'un seul exécuteur traite `scheduled-tasks.json` n'existe pas.
+- Le service n'a pas de durcissement systemd (`NoNewPrivileges`, `ProtectSystem`…), par choix
+  documenté dans le code : le montage d'une AppImage passe par `fusermount` (setuid).
+- Comme toute application Chromium, le processus crée pendant son exécution un socket de verrou
+  dans le dossier temporaire (`TMPDIR`), retiré à la fin.
+- Une tâche qui demande un accord pendant un passage du daemon attend la réponse jusqu'au délai,
+  puis le passage s'arrête ; la discussion reste à reprendre dans Jarvis.
+- macOS et Windows : pas de minuterie, les tâches tournent application ouverte.
 
 ## Sessions administrateur — ✅ (issue #32, décision D13)
 

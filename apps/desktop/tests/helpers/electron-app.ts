@@ -215,11 +215,13 @@ export async function launchDesktop(
 export async function spawnDesktopProcess(
   userDataDir: string,
   options: readonly string[] | LaunchDesktopOptions = [],
+  /** Extra command-line arguments, e.g. `--daemon --run-due` (issue #37). */
+  extraArgs: readonly string[] = [],
 ): Promise<ChildProcess> {
   const normalized = normalizeLaunchOptions(options);
   const agentDir = await prepareAgentDir(userDataDir, normalized);
   const env = buildDesktopLaunchEnv(userDataDir, agentDir, normalized);
-  return spawn(electronExecutablePath, electronCliArgs(desktopDir), {
+  return spawn(electronExecutablePath, [...electronCliArgs(desktopDir), ...extraArgs], {
     cwd: desktopDir,
     env,
     stdio: "ignore",

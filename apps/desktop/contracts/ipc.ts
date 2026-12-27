@@ -128,6 +128,17 @@ export interface CustomProviderModelDetails {
   };
 }
 
+/** Scheduled tasks while Jarvis is closed (decision D8, issue #37). */
+export interface BackgroundTasksState {
+  /** Linux with a stable launcher (AppImage or installed binary). */
+  readonly supported: boolean;
+  readonly enabled: boolean;
+  /** The `systemd --user` timer is installed and enabled. */
+  readonly daemon: boolean;
+  /** Why the timer could not be enabled. */
+  readonly detail?: string;
+}
+
 export interface CustomProviderModelConfig extends CustomProviderModelDetails {
   readonly id: string;
 }
@@ -211,6 +222,7 @@ export const desktopIpc = {
   getSpeech: "jarvis:get-speech",
   speechSynthesize: "jarvis:speech-synthesize",
   speechCancel: "jarvis:speech-cancel",
+  getBackgroundTasks: "jarvis:get-background-tasks",
   mailState: "jarvis:mail-state",
   mailFolders: "jarvis:mail-folders",
   mailList: "jarvis:mail-list",
@@ -1002,6 +1014,8 @@ export interface PiDesktopApi {
   getAuditState(): Promise<AuditState>;
   /** Assistants (D25) ; avec une discussion, l'assistant qui y est actif. */
   getAssistants(sessionId?: string): Promise<AssistantCatalog>;
+  /** Scheduled tasks while Jarvis is closed (issue #37). */
+  getBackgroundTasks(): Promise<BackgroundTasksState>;
   /** Atelier d'assistants (A3, issue #94). */
   getAssistantWorkshop(): Promise<AssistantWorkshopState>;
   getAssistantHistory(id: string): Promise<readonly AssistantVersionInfo[]>;

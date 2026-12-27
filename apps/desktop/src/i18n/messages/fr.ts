@@ -554,6 +554,13 @@ export const fr: Partial<Messages> = {
   "application.setting.officePath.auto": "Automatique",
   "application.setting.officePath.choose": "Choisir…",
   "application.setting.officePath.reset": "Automatique",
+  "application.setting.runWhenClosed.title": "Exécuter les tâches planifiées application fermée",
+  "application.setting.runWhenClosed.description":
+    "Une minuterie de votre session (systemd --user) lance Jarvis sans fenêtre toutes les 5 minutes pour exécuter ce qui est dû, puis le referme. Ses fichiers restent dans votre dossier personnel.",
+  "application.runWhenClosed.active": "La minuterie est active.",
+  "application.runWhenClosed.fallback":
+    "systemd --user n'est pas disponible sur ce poste : les tâches tournent seulement quand Jarvis est ouvert.",
+  "application.runWhenClosed.unsupported": "Disponible dans l'application Linux.",
   "application.setting.compaction.title": "Résumer la discussion au-delà de",
   "application.setting.compaction.description":
     "Quand le contexte dépasse cette taille, Jarvis résume les messages anciens en arrière-plan pour que la discussion continue. Un modèle à la fenêtre plus petite se résume avant de la remplir.",

@@ -95,6 +95,7 @@ import {
   type TerminalExitEvent,
   type TerminalPanelSnapshot,
   type TerminalSize,
+  type BackgroundTasksState,
 } from "../contracts/ipc";
 import type { ExtensionActionEffect, ExtensionActionRequest } from "../contracts/extension-actions";
 import type { DesktopEditorList } from "../contracts/editors";
@@ -408,6 +409,8 @@ contextBridge.exposeInMainWorld("piApp", {
   synthesizeSpeech: (text: string) =>
     ipcRenderer.invoke(desktopIpc.speechSynthesize, text) as Promise<SpeechAudio>,
   cancelSpeech: () => ipcRenderer.send(desktopIpc.speechCancel),
+  getBackgroundTasks: () =>
+    ipcRenderer.invoke(desktopIpc.getBackgroundTasks) as Promise<BackgroundTasksState>,
   getMailState: () => ipcRenderer.invoke(desktopIpc.mailState) as Promise<MailState>,
   listMailFolders: () => ipcRenderer.invoke(desktopIpc.mailFolders) as Promise<MailFolder[]>,
   listMail: (options: MailListOptions) =>

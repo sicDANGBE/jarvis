@@ -328,16 +328,16 @@ Les limites de la revue et des captures (nombre de fichiers, tailles, délais) s
 Code : [`src/features/scheduled-tasks`](../apps/desktop/src/features/scheduled-tasks),
 [`electron/scheduled-tasks`](../apps/desktop/electron/scheduled-tasks).
 
-| Fonctionnalité                                                                                                | État                                                                                              |
-| ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| Planification : une fois, chaque jour, chaque semaine (jours choisis), à intervalle régulier ; fuseau horaire | ✅                                                                                                |
-| Cible : nouveau fil dans un dossier, ou fil existant                                                          | ✅                                                                                                |
-| Liste filtrable (actives, en pause, terminées), mise en pause, modification, suppression                      | ✅                                                                                                |
-| Création par l'agent après un entretien avec l'utilisateur (outils ci-dessus)                                 | ✅                                                                                                |
-| Exécution **uniquement quand l'application est ouverte**                                                      | ✅                                                                                                |
-| Exécution application fermée par un daemon `systemd --user`                                                   | 🧱 (unités générées par `user-daemon.ts`, mais `--daemon --run-due` n'est pas géré par `main.ts`) |
-| Démarrage à l'ouverture de session (autostart XDG, `--background`)                                            | 🧱 (fichier `.desktop` généré, option `--background` non gérée)                                   |
-| Déclencheur `at-login` (briefing du matin)                                                                    | 📐                                                                                                |
+| Fonctionnalité                                                                                                | État                                                                                            |
+| ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| Planification : une fois, chaque jour, chaque semaine (jours choisis), à intervalle régulier ; fuseau horaire | ✅                                                                                              |
+| Cible : nouveau fil dans un dossier, ou fil existant                                                          | ✅                                                                                              |
+| Liste filtrable (actives, en pause, terminées), mise en pause, modification, suppression                      | ✅                                                                                              |
+| Création par l'agent après un entretien avec l'utilisateur (outils ci-dessus)                                 | ✅                                                                                              |
+| Exécution **uniquement quand l'application est ouverte**                                                      | ✅                                                                                              |
+| Exécution application fermée par un daemon `systemd --user`                                                   | ✅ (#37 : réglage dans Réglages › Application, `--daemon --run-due`, repli application ouverte) |
+| Démarrage à l'ouverture de session (autostart XDG, `--background`)                                            | 🧱 (fichier `.desktop` généré, option `--background` non gérée)                                 |
+| Déclencheur `at-login` (briefing du matin)                                                                    | 📐                                                                                              |
 
 ### Veilles (décision D26)
 
@@ -487,7 +487,7 @@ Détails : [securite.md](securite.md).
 | Coffre-fort : références `{{secret:nom}}` dans les outils, autorisations, masquage des sorties                            | ✅   |
 | Filtre « ceci ressemble à un secret » pour la mémoire                                                                     | 🧱   |
 | Refus de démarrer en root (message, arrêt avant toute écriture)                                                           | ✅   |
-| Autostart et daemon `systemd --user`                                                                                      | 🧱   |
+| Daemon `systemd --user` des tâches planifiées (#37) ; autostart `--background` géré mais non installé                     | ✅   |
 | Connexion OIDC à un ou plusieurs Keycloak (PKCE, rôles, session gardée chiffrée), y compris par carte à puce via Keycloak | ✅   |
 
 ## Modules métier

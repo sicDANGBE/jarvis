@@ -128,6 +128,13 @@ if [ "$action" = "uninstall" ]; then
   rm -f "$CACHE_DIR"/jarvis-*-x86_64.AppImage "$CACHE_DIR"/jarvis-*-x86_64.AppImage.part
   rmdir "$CACHE_DIR" 2>/dev/null || true
   find "$ICON_ROOT" -path '*/apps/jarvis.png' -type f -exec rm -f {} + 2>/dev/null || true
+  # Minuterie des tâches application fermée (#37), si elle a été posée.
+  units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
+  if [ -f "$units/jarvis-tasks.timer" ] || [ -f "$units/jarvis-tasks.service" ]; then
+    systemctl --user disable --now jarvis-tasks.timer >/dev/null 2>&1 || true
+    rm -f "$units/jarvis-tasks.timer" "$units/jarvis-tasks.service"
+    systemctl --user daemon-reload >/dev/null 2>&1 || true
+  fi
   refresh_desktop_caches
   say "désinstallé. Vos données restent dans ~/.config/Jarvis."
   exit 0

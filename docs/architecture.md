@@ -230,14 +230,15 @@ Trois mécanismes coexistent.
 
 ## Module `electron/jarvis/` (ajouts propres à Jarvis)
 
-| Fichier                                                                  | Rôle                                                                                   |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------- |
-| [`managed-config.ts`](../apps/desktop/electron/jarvis/managed-config.ts) | Lecture, vérification Ed25519 et mise en cache du bundle de configuration de l'agence. |
-| [`egress-guard.ts`](../apps/desktop/electron/jarvis/egress-guard.ts)     | Liste d'hôtes autorisés et `fetch` gardé qui refuse les redirections hors liste.       |
-| [`secret-vault.ts`](../apps/desktop/electron/jarvis/secret-vault.ts)     | Coffre chiffré par `safeStorage`, références `{{secret:nom}}`, masquage des sorties.   |
-| [`watches.ts`](../apps/desktop/electron/jarvis/watches.ts)               | Veilles : l'agent suit seul un travail et réagit aux événements (D26).                 |
-| [`watch-repairs.ts`](../apps/desktop/electron/jarvis/watch-repairs.ts)   | Commande de réparation accordée d'avance pour une veille (D27).                        |
-| [`user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts)       | Refus de root, autostart XDG, unités `systemd --user` des tâches planifiées.           |
+| Fichier                                                                                                                                          | Rôle                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| [`managed-config.ts`](../apps/desktop/electron/jarvis/managed-config.ts)                                                                         | Lecture, vérification Ed25519 et mise en cache du bundle de configuration de l'agence.                      |
+| [`egress-guard.ts`](../apps/desktop/electron/jarvis/egress-guard.ts)                                                                             | Liste d'hôtes autorisés et `fetch` gardé qui refuse les redirections hors liste.                            |
+| [`secret-vault.ts`](../apps/desktop/electron/jarvis/secret-vault.ts)                                                                             | Coffre chiffré par `safeStorage`, références `{{secret:nom}}`, masquage des sorties.                        |
+| [`watches.ts`](../apps/desktop/electron/jarvis/watches.ts)                                                                                       | Veilles : l'agent suit seul un travail et réagit aux événements (D26).                                      |
+| [`watch-repairs.ts`](../apps/desktop/electron/jarvis/watch-repairs.ts)                                                                           | Commande de réparation accordée d'avance pour une veille (D27).                                             |
+| [`user-daemon.ts`](../apps/desktop/electron/jarvis/user-daemon.ts)                                                                               | Refus de root, autostart XDG, unités `systemd --user` des tâches planifiées (#37).                          |
+| [`launch-mode.ts`](../apps/desktop/electron/jarvis/launch-mode.ts), [`background-tasks.ts`](../apps/desktop/electron/jarvis/background-tasks.ts) | Modes sans fenêtre (`--daemon --run-due`, `--background`) et réglage qui pose ou retire la minuterie (#37). |
 
 Ces modules sont couverts par
 [`tests/unit/jarvis-security.spec.ts`](../apps/desktop/tests/unit/jarvis-security.spec.ts)

@@ -242,10 +242,17 @@ test("install, up to date, remembered channel, cache, resume, rollback, uninstal
     expect(result.status).toBe(0);
     expect(read(path.join(installDir(home), "channel"))).toBe("stable");
 
-    // The user's settings were never touched; uninstall keeps them too.
+    // The user's settings were never touched; uninstall keeps them too, and removes the timer of
+    // the tasks run while Jarvis is closed (#37).
+    const units = path.join(home, ".config", "systemd", "user");
+    mkdirSync(units, { recursive: true });
+    writeFileSync(path.join(units, "jarvis-tasks.timer"), "[Timer]\n");
+    writeFileSync(path.join(units, "jarvis-tasks.service"), "[Service]\n");
     result = await run(home, script, ["--uninstall"]);
     expect(result.status).toBe(0);
     expect(existsSync(installDir(home))).toBe(false);
+    expect(existsSync(path.join(units, "jarvis-tasks.timer"))).toBe(false);
+    expect(existsSync(path.join(units, "jarvis-tasks.service"))).toBe(false);
     expect(read(path.join(home, ".config", "Jarvis", "jarvis-settings.json"))).toBe(
       '{"garde":true}',
     );

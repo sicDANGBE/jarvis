@@ -79,6 +79,9 @@ import {
   trialSystemPrompt,
 } from "./jarvis/assistant-workshop";
 import { ProjectAssistants } from "./jarvis/assistant-projects";
+import { parseLaunchMode, waitUntilIdle } from "./jarvis/launch-mode";
+import { BackgroundTasks } from "./jarvis/background-tasks";
+import { resolveLaunchPath } from "./jarvis/user-daemon";
 import { MissionService } from "./jarvis/missions";
 import { WatchService } from "./jarvis/watches";
 import { createWatchesExtension, parseWatchInput } from "./jarvis/watches-extension";
@@ -289,6 +292,11 @@ if (process.getuid?.() === 0 && process.env.JARVIS_ALLOW_ROOT_FOR_TESTS !== "1")
   app.exit(1);
   process.exit(1);
 }
+
+// Windowless modes (D8, issue #37): the systemd --user timer runs `--daemon --run-due`, the
+// session autostart runs `--background`. The single-instance lock below is the lock shared with
+// the open application: when Jarvis is already running, it runs the due tasks itself.
+let launchMode = parseLaunchMode(process.argv);
 
 // Set once the settings and the trace log exist (issue #42).
 let recordInternetTrace: ((event: NetworkActivityEvent) => void) | undefined;
@@ -1640,6 +1648,7 @@ const managedSettings = new ManagedSettings(
   path.join(configuredUserDataDir, "jarvis-settings.json"),
   (key) => {
     if (key.startsWith("network.") || key === "traces.internet.upload") applyNetworkPolicy();
+    if (key === "tasks.runWhenClosed") backgroundTasks.sync().catch(console.error);
     auditLog.record({
       type: "setting-changed",
       target: key,
@@ -1648,6 +1657,22 @@ const managedSettings = new ManagedSettings(
     });
   },
 );
+// Scheduled tasks while Jarvis is closed (D8, issue #37): a systemd --user timer under $HOME.
+// Only a packaged Linux build has a stable launcher; tests point HOME elsewhere explicitly.
+const integrationTestHome = !app.isPackaged ? process.env.JARVIS_TEST_INTEGRATION_HOME : undefined;
+const backgroundTasks = new BackgroundTasks({
+  supported: process.platform === "linux" && (app.isPackaged || integrationTestHome !== undefined),
+  homeDir: integrationTestHome ?? homedir(),
+  enabled: () => managedSettings.getBoolean("tasks.runWhenClosed"),
+  launchPath: () => resolveLaunchPath(),
+  ...(integrationTestHome
+    ? {
+        env: { ...process.env, XDG_CONFIG_HOME: path.join(integrationTestHome, ".config") },
+        // Test containers run as root, which the startup check already allows for tests.
+        ...(process.env.JARVIS_ALLOW_ROOT_FOR_TESTS === "1" ? { uid: 1000 } : {}),
+      }
+    : {}),
+});
 // Internet traces (issue #42): kept 48 h on this computer; when their upload is required and has
 // not succeeded for 48 h, the harness is in fault and Internet is cut (local and intranet only).
 // Vault (issue #13): opened on first use, after the app is ready (safeStorage needs it).
@@ -2711,6 +2736,11 @@ if (!hasSingleInstanceLock) {
 app.on("second-instance", () => {
   const window = windowOwner.foreground();
   if (!window) {
+    // Started without a window: a launch by the user opens one, and Jarvis then stays open.
+    if (launchMode !== "window" && app.isReady()) {
+      launchMode = "window";
+      createAppWindow();
+    }
     return;
   }
   if (window.isMinimized()) {
@@ -3207,10 +3237,12 @@ app
     void notebookService.start().catch((error: unknown) => {
       console.error("[notebook] start failed", error);
     });
-    void missionService.start().catch((error: unknown) => {
+    const missionsStarted = missionService.start().catch((error: unknown) => {
       console.error("[missions] start failed", error);
     });
-    if (!isDev && (process.platform !== "win32" || !app.isPackaged)) {
+    if (launchMode === "run-due") {
+      // A one-shot run neither checks for updates nor asks anything.
+    } else if (!isDev && (process.platform !== "win32" || !app.isPackaged)) {
       if (agencyConfig?.updates?.autoCheck !== false) stopUpdateChecker = appUpdates.start();
     } else if (!isDev) {
       stopUpdateChecker = initUpdateChecker({
@@ -3367,6 +3399,7 @@ app
         dictation: dictationService,
         speech: speechService,
         mail: mailService,
+        backgroundTasks,
         chooseOfficeProgram: async (window) => {
           const result = await dialog.showOpenDialog(window, {
             title: mainT("office.choose"),
@@ -3676,10 +3709,30 @@ app
       },
     });
 
-    createAppWindow();
+    if (launchMode === "window") createAppWindow();
+    if (launchMode !== "run-due") backgroundTasks.sync().catch(console.error);
+    if (launchMode === "run-due") {
+      const runningStore = store;
+      const missions = missionService;
+      runDueThenQuit({
+        initialize: () => runningStore.initialize(),
+        fire: async () => {
+          await runningStore.fireDueScheduledTasks();
+          await missionsStarted;
+        },
+        busy: async () => {
+          const state = await runningStore.getState();
+          return (
+            state.workspaces.some((workspace) =>
+              workspace.sessions.some((session) => session.status === "running"),
+            ) || missions.state().runs.some((run) => run.status === "running")
+          );
+        },
+      }).catch(console.error);
+    }
     void store
       .initialize()
-      .then(restoreDetachedWindows)
+      .then(() => (launchMode === "window" ? restoreDetachedWindows() : undefined))
       .catch((error: unknown) => {
         console.error("[main] restoring detached windows failed", error);
       });
@@ -4188,4 +4241,25 @@ function describeProbeError(error: unknown, target: string): string {
     return error.message;
   }
   return String(error);
+}
+
+/**
+ * `--daemon --run-due`: runs what is due, waits for it to finish, then quits, unless the user
+ * opened a window meanwhile (issue #37).
+ */
+async function runDueThenQuit(steps: {
+  readonly initialize: () => Promise<unknown>;
+  readonly fire: () => Promise<unknown>;
+  readonly busy: () => Promise<boolean>;
+}): Promise<void> {
+  try {
+    await steps.initialize();
+    await steps.fire();
+    const finished = await waitUntilIdle({ busy: steps.busy });
+    if (!finished) console.warn("[daemon] runs still under way after 30 minutes; quitting");
+  } catch (error) {
+    console.error("[daemon] run failed", error);
+    process.exitCode = 1;
+  }
+  if (launchMode === "run-due") app.quit();
 }

@@ -148,6 +148,8 @@ export async function installUserIntegration(options: {
   readonly launchPath: string;
   readonly everyMinutes?: number;
   readonly enableDaemon: boolean;
+  /** Lancement à l'ouverture de session (`--background`) ; vrai par défaut. */
+  readonly autostart?: boolean;
   readonly systemctl?: SystemctlRunner;
   readonly env?: NodeJS.ProcessEnv;
   /** Injectable pour les tests ; par défaut l'uid du process. */
@@ -155,10 +157,15 @@ export async function installUserIntegration(options: {
 }): Promise<InstallResult> {
   assertNotRoot(options.uid ?? process.getuid?.());
   const paths = userIntegrationPaths(options.homeDir, options.env);
-  await mkdir(join(paths.autostartFile, ".."), { recursive: true });
-  await writeFile(paths.autostartFile, renderAutostartEntry(options.launchPath), { mode: 0o644 });
+  const autostart = options.autostart !== false;
+  if (autostart) {
+    await mkdir(join(paths.autostartFile, ".."), { recursive: true });
+    await writeFile(paths.autostartFile, renderAutostartEntry(options.launchPath), {
+      mode: 0o644,
+    });
+  }
 
-  if (!options.enableDaemon) return { autostart: true, daemon: false };
+  if (!options.enableDaemon) return { autostart, daemon: false };
 
   const systemctl = options.systemctl ?? defaultSystemctl;
   const units = renderSystemdUserUnits({
@@ -170,11 +177,11 @@ export async function installUserIntegration(options: {
   await writeFile(paths.timerFile, units.timer, { mode: 0o644 });
 
   const reload = await systemctl(["daemon-reload"]);
-  if (!reload.ok) return { autostart: true, daemon: false, detail: reload.output };
+  if (!reload.ok) return { autostart, daemon: false, detail: reload.output };
   const enable = await systemctl(["enable", "--now", `${APP_ID}-tasks.timer`]);
   return enable.ok
-    ? { autostart: true, daemon: true }
-    : { autostart: true, daemon: false, detail: enable.output };
+    ? { autostart, daemon: true }
+    : { autostart, daemon: false, detail: enable.output };
 }
 
 export async function uninstallUserIntegration(options: {

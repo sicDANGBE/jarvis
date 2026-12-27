@@ -63,6 +63,8 @@ export const SETTING_DEFINITIONS = {
   "subagents.maxDepth": { type: "string", jarvisDefault: "2" },
   /** Leçons du carnet (A5) acceptées sans relecture ; désactivé : l'utilisateur relit chacune. */
   "assistants.lessons.autoAccept": { type: "boolean", jarvisDefault: false },
+  /** Tâches planifiées application fermée (D8, #37) : minuterie `systemd --user` sous $HOME. */
+  "tasks.runWhenClosed": { type: "boolean", jarvisDefault: false },
   /** Dictée (#46) : bouton micro du champ de saisie, quand un point d'accès est réglé. */
   "voice.dictation": { type: "boolean", jarvisDefault: true },
   /** Point d'accès de reconnaissance vocale, compatible OpenAI (`http://serveur:8000/v1`). */
