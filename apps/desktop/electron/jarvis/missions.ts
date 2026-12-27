@@ -182,17 +182,18 @@ export class MissionService {
     // A new MCP trigger starts from a new baseline.
     const sameTrigger = JSON.stringify(current.trigger) === JSON.stringify(input.trigger);
     const baseline = sameTrigger && lastPollAt ? { lastEventDigest, lastPollAt } : {};
-    const mission = {
+    const merged = {
       ...kept,
       ...input,
       ...baseline,
       ...(pins && Object.keys(pins).length > 0 ? { pins } : {}),
       updatedAt: now.toISOString(),
     } as MissionDefinition;
-    if (current.status === "active") Object.assign(mission, this.nextRun(mission, now));
-    for (const key of Object.keys(mission) as (keyof MissionDefinition)[]) {
-      if (mission[key] === undefined) delete (mission as Record<string, unknown>)[key];
-    }
+    const scheduled =
+      current.status === "active" ? { ...merged, ...this.nextRun(merged, now) } : merged;
+    const mission = Object.fromEntries(
+      Object.entries(scheduled).filter(([, value]) => value !== undefined),
+    ) as unknown as MissionDefinition;
     this.replace(mission);
     await this.persist();
     this.disarmFolder(id);
