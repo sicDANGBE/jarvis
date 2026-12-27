@@ -83,6 +83,13 @@ import { parseLaunchMode, waitUntilIdle } from "./jarvis/launch-mode";
 import { BackgroundTasks } from "./jarvis/background-tasks";
 import { resolveLaunchPath } from "./jarvis/user-daemon";
 import { MissionService } from "./jarvis/missions";
+import {
+  InitClient,
+  initNetworkPolicy,
+  nextInitDelay,
+  readInitServerConfig,
+  startupFieldsChanged,
+} from "./jarvis/init-server";
 import { WatchService } from "./jarvis/watches";
 import { createWatchesExtension, parseWatchInput } from "./jarvis/watches-extension";
 import { WatchRepairs } from "./jarvis/watch-repairs";
@@ -165,7 +172,7 @@ import {
   type SecretCipher,
   type SecretVault,
 } from "./jarvis/secret-vault";
-import { DEFAULT_APPROVALS } from "./jarvis/managed-config";
+import { DEFAULT_APPROVALS, type ManagedConfigBundle } from "./jarvis/managed-config";
 import { mainLocale, mainT, setMainLocale } from "./i18n/main-messages";
 import { sshEffectiveOptions, sshFirstHop } from "./remote/ssh-config";
 import { TEST_ONLY_CIPHER } from "./jarvis/vault-service";
@@ -177,7 +184,7 @@ import {
   readLocalConfigText,
   saveLocalConfigText,
 } from "./jarvis/config-editor";
-import type { AppConfigState } from "../contracts/app-config";
+import type { AppConfigState, InitServerView } from "../contracts/app-config";
 import type { DesktopUser } from "../contracts/user";
 import type { NetworkActivityEvent } from "../contracts/network";
 import { DesktopAppStore } from "./application/app-store";
@@ -1351,7 +1358,39 @@ const localConfig = loadLocalDevConfig({
   packaged: app.isPackaged,
   version: app.getVersion(),
 });
-const agencyConfig = localConfig.status === "loaded" ? localConfig.config : undefined;
+// Initialization call (issue #100, docs/api-initialisation.md): with a `server` block in
+// jarvis-config.json, the agency's signed configuration replaces the local file. Startup uses the
+// last valid envelope; the server is asked once the app is ready, then every 6 hours.
+const initSetup = readInitServerConfig(localConfigPath(configuredUserDataDir));
+const initClient: InitClient | undefined =
+  initSetup.status === "loaded"
+    ? new InitClient({
+        server: initSetup.server,
+        directory: configuredUserDataDir,
+        // Chromium's network stack (the agency's internal CA), after the gateway's decision.
+        fetch: async (url, init) => {
+          const decision = await networkGateway.checkUrl(url);
+          if (!decision.allowed) throw new Error(`Accès réseau refusé : ${decision.reason}`);
+          return net.fetch(url, init);
+        },
+        accessToken: (): string | undefined => authSession?.currentAccessToken(),
+        refreshAccessToken: () => authSession?.refreshAccessToken() ?? Promise.resolve(),
+      })
+    : undefined;
+const initCache = initClient?.readCache();
+/** The server refused this user (403): Jarvis stays locked with its message. */
+let initDenial = initClient?.readDenial();
+/** No valid configuration from the server: intranet only, until it answers. */
+let initRestricted = initClient !== undefined && (!initCache || initCache.expired);
+let initLastSuccessAt: string | undefined;
+let initError: string | undefined = initSetup.status === "invalid" ? initSetup.error : undefined;
+let initRestartRequired = false;
+// An expired configuration still frames Jarvis (locks, identity) while the network is restricted.
+let agencyConfig: ManagedConfigBundle | undefined = initClient
+  ? initCache?.bundle
+  : localConfig.status === "loaded"
+    ? localConfig.config
+    : undefined;
 
 // In-app update (issue #35): GitHub when the network gateway lets Jarvis reach it, otherwise the
 // agency's update server; signed manifest, verified download, replacement at restart.
@@ -1598,7 +1637,7 @@ function keyringCipher(): SecretCipher | undefined {
     return undefined;
   }
 }
-const authSession = agencyConfig?.auth
+const authSession: AuthSession | undefined = agencyConfig?.auth
   ? new AuthSession({
       providers: agencyConfig.auth.providers,
       storePath: path.join(configuredUserDataDir, "auth-session.enc"),
@@ -1619,23 +1658,32 @@ const authSession = agencyConfig?.auth
         await shell.openExternal(url);
       },
       onChange: (state) => {
-        for (const window of BrowserWindow.getAllWindows()) {
-          if (!window.isDestroyed()) window.webContents.send(desktopIpc.authStateChanged, state);
-        }
+        broadcastAuthState();
+        // A signed-in user may get a configuration of their own (bundle by role, issue #100).
+        if (state.status === "signed-in" && initClient && app.isReady()) scheduleInitRefresh(0);
       },
     })
   : undefined;
+function broadcastAuthState(): void {
+  const state = authCapability.state();
+  for (const window of BrowserWindow.getAllWindows()) {
+    if (!window.isDestroyed()) window.webContents.send(desktopIpc.authStateChanged, state);
+  }
+}
 function currentUser(): DesktopUser | undefined {
   return authSession ? authSession.currentUser() : deviceUser;
 }
 const authCapability = {
   state: (): AuthState =>
-    authSession?.state() ?? {
-      required: false,
-      providers: [],
-      status: deviceUser ? "signed-in" : "signed-out",
-      ...(deviceUser ? { user: deviceUser } : {}),
-    },
+    // Refused by the agency's server (403): locked, with its message and no way to sign in.
+    initDenial
+      ? { required: true, providers: [], status: "signed-out", error: initDenial }
+      : (authSession?.state() ?? {
+          required: false,
+          providers: [],
+          status: deviceUser ? "signed-in" : "signed-out",
+          ...(deviceUser ? { user: deviceUser } : {}),
+        }),
   signIn: (providerId: string) =>
     authSession ? authSession.signIn(providerId) : Promise.reject(new Error("Aucun fournisseur")),
   cancel: () => authSession?.cancel(),
@@ -1721,12 +1769,16 @@ function applyNetworkPolicy(): void {
     });
   }
   inTraceFault = fault;
+  const open = !fault && !initRestricted;
+  const policy = networkPolicyFromConfig(
+    agencyConfig,
+    managedSettings.getBoolean("network.internet") && open,
+    open ? managedSettings.getList("network.hosts") : [],
+  );
   networkGateway.setPolicy(
-    networkPolicyFromConfig(
-      agencyConfig,
-      managedSettings.getBoolean("network.internet") && !fault,
-      fault ? [] : managedSettings.getList("network.hosts"),
-    ),
+    initSetup.status === "loaded"
+      ? initNetworkPolicy(policy, initSetup.server.url, initRestricted)
+      : policy,
   );
 }
 recordInternetTrace = (event) => {
@@ -2708,7 +2760,8 @@ function appConfigState(): AppConfigState {
     ...file,
     status: localConfig.status,
     ...(localConfig.status === "invalid" ? { error: localConfig.error } : {}),
-    restartRequired: appConfigSaved,
+    restartRequired: appConfigSaved || initRestartRequired,
+    ...(initSetup.status !== "absent" ? { server: initServerView() } : {}),
   };
 }
 const appConfigCapability = {
@@ -2725,6 +2778,104 @@ const appConfigCapability = {
     app.quit();
   },
 };
+
+// Initialization call (issue #100): asked once the app is ready, then every 6 hours, sooner after
+// a failure (1 minute, doubling) and at each sign-in.
+let initTimer: NodeJS.Timeout | undefined;
+let initFailures = 0;
+let initRefreshing = false;
+let initRestrictedNotified = false;
+function initServerView(): InitServerView {
+  if (initSetup.status === "invalid") return { status: "invalid", error: initSetup.error };
+  const url = initSetup.status === "loaded" ? initSetup.server.url : undefined;
+  const status: InitServerView["status"] = initDenial
+    ? "denied"
+    : initRestricted
+      ? "restricted"
+      : initLastSuccessAt
+        ? "ok"
+        : initError
+          ? "stale"
+          : "pending";
+  return {
+    status,
+    ...(url ? { url } : {}),
+    ...(agencyConfig && initClient
+      ? { issuedAt: agencyConfig.issuedAt, expiresAt: agencyConfig.expiresAt }
+      : {}),
+    ...(initLastSuccessAt ? { lastSuccessAt: initLastSuccessAt } : {}),
+    ...(initDenial ? { error: initDenial } : initError ? { error: initError } : {}),
+  };
+}
+function scheduleInitRefresh(delayMs: number): void {
+  if (!initClient) return;
+  clearTimeout(initTimer);
+  initTimer = setTimeout(() => {
+    refreshInitConfig().catch((error: unknown) => console.error("[init] refresh failed", error));
+  }, delayMs);
+  initTimer.unref();
+}
+async function refreshInitConfig(): Promise<void> {
+  if (!initClient || initRefreshing) return;
+  initRefreshing = true;
+  const deniedBefore = initDenial;
+  try {
+    const outcome = await initClient.refresh();
+    if (outcome.kind === "failed") {
+      initFailures += 1;
+      initError = outcome.error;
+      console.warn(`[init] configuration de l'agence non reçue : ${outcome.error}`);
+    } else {
+      initFailures = 0;
+      initError = undefined;
+      if (outcome.kind === "denied") {
+        initDenial = outcome.message;
+      } else {
+        initDenial = undefined;
+        initLastSuccessAt = new Date().toISOString();
+        if (outcome.kind === "updated") applyInitBundle(outcome.bundle);
+      }
+    }
+    if (initRestricted && !initRestrictedNotified) {
+      initRestrictedNotified = true;
+      broadcastNetworkActivity({
+        id: Date.now(),
+        at: new Date().toISOString(),
+        source: "node",
+        host: initSetup.status === "loaded" ? new URL(initSetup.server.url).host : "init",
+        allowed: false,
+        reason: mainT("init.restricted"),
+      });
+    }
+    if (initDenial !== deniedBefore) broadcastAuthState();
+  } finally {
+    initRefreshing = false;
+    scheduleInitRefresh(nextInitDelay(initFailures));
+  }
+}
+function applyInitBundle(bundle: ManagedConfigBundle): void {
+  const changed = startupFieldsChanged(agencyConfig, bundle);
+  agencyConfig = bundle;
+  initRestricted = false;
+  initRestrictedNotified = false;
+  // Applied at once: settings and locks, network, assistants, prompt, approvals, features.
+  managedSettings.setAgency(bundle.settings ?? {});
+  assistantStore.reload();
+  applyNetworkPolicy();
+  auditLog.record({
+    type: "setting-changed",
+    target: "agency-configuration",
+    decidedBy: "automatic",
+    detail: bundle.issuedAt,
+  });
+  if (changed.length === 0) return;
+  // Read at startup only (gateway to the models, identity, sandbox...): a restart is offered.
+  initRestartRequired = true;
+  console.log(`[init] redémarrage nécessaire pour : ${changed.join(", ")}`);
+  if (Notification.isSupported()) {
+    new Notification({ title: "Jarvis", body: mainT("init.restartRequired") }).show();
+  }
+}
 
 const hasSingleInstanceLock = app.requestSingleInstanceLock();
 if (!hasSingleInstanceLock) {
@@ -3709,9 +3860,18 @@ app
       },
     });
 
-    if (launchMode === "window") createAppWindow();
+    const firstWindow = launchMode === "window" ? createAppWindow() : undefined;
+    // The first call waits for the window, so the user sees its network notice (issue #100).
+    if (initClient && firstWindow) {
+      firstWindow.webContents.once("did-finish-load", () => scheduleInitRefresh(1_000));
+    } else if (initClient && launchMode !== "run-due") {
+      scheduleInitRefresh(0);
+    }
     if (launchMode !== "run-due") backgroundTasks.sync().catch(console.error);
-    if (launchMode === "run-due") {
+    if (launchMode === "run-due" && initDenial) {
+      // Refused by the agency (403): nothing runs on this user's behalf.
+      app.quit();
+    } else if (launchMode === "run-due") {
       const runningStore = store;
       const missions = missionService;
       runDueThenQuit({

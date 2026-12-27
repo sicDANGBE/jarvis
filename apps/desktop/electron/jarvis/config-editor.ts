@@ -7,6 +7,7 @@
  * précédente est gardée dans `jarvis-config.json.bak`. Le texte est enregistré tel quel : la
  * mise en forme et l'ordre des clés choisis par l'utilisateur sont conservés.
  */
+import { parseServerBlock } from "./init-server";
 import { copyFileSync, existsSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -50,6 +51,10 @@ export function checkLocalConfigText(text: string): AppConfigCheck {
   }
   try {
     const config = parseLocalDevConfig(raw);
+    // Initialization server (issue #100): checked here too, read at every start.
+    if (raw !== null && typeof raw === "object" && "server" in raw) {
+      parseServerBlock((raw as { server: unknown }).server);
+    }
     const warnings: string[] = [];
     if (config.llm?.apiKey && !config.llm.apiKey.startsWith("$")) {
       warnings.push(

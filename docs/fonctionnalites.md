@@ -480,7 +480,7 @@ Détails : [securite.md](securite.md).
 | Fonctionnalité                                                                                                            | État |
 | ------------------------------------------------------------------------------------------------------------------------- | ---- |
 | Lanceur Linux qui choisit la sandbox Chromium ; profil AppArmor optionnel pour l'admin                                    | ✅   |
-| Configuration centrale signée Ed25519 (prompt système, sorties réseau, modèles, paquets, savoirs)                         | 🧱   |
+| Configuration centrale signée Ed25519 servie par l'appel d'initialisation (#100), cache, mode restreint, refus (`403`)    | ✅   |
 | Passerelle réseau : intranet seulement par défaut, chaque tentative d'accès réseau signalée à l'utilisateur               | ✅   |
 | Garde de sortie réseau (liste d'hôtes autorisés, refus des redirections hors liste)                                       | 🧱   |
 | Coffre-fort : écran de gestion (Réglages › Coffre-fort), valeurs chiffrées et jamais affichées                            | ✅   |

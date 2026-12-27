@@ -11,6 +11,41 @@
       "description": "Chemin de ce schéma, pour l'autocomplétion de l'éditeur.",
       "default": "./jarvis-config.schema.json"
     },
+    "server": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["url", "publicKeys"],
+      "description": "Serveur d'initialisation de l'agence (issue #100, docs/api-initialisation.md). Lu dans toutes les versions : Jarvis lui demande sa configuration signée au démarrage, toutes les 6 heures et à chaque connexion ; cette configuration remplace alors le reste de ce fichier. Sans configuration valide du serveur, Jarvis reste en intranet seul. Défaut de Jarvis : aucun serveur (mode local).",
+      "properties": {
+        "url": {
+          "type": "string",
+          "pattern": "^https://|^http://(localhost|127\\.0\\.0\\.1|\\[::1\\])[:/]",
+          "description": "Adresse complète de l'appel, en https (http seulement vers la boucle locale). Chemin recommandé : /v1/jarvis/init."
+        },
+        "publicKeys": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 5,
+          "description": "Clés publiques Ed25519 qui vérifient la configuration servie. Pendant une rotation, la liste en porte deux ; l'enveloppe désigne la sienne par keyId.",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["pem"],
+            "properties": {
+              "keyId": {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9._-]{1,64}$",
+                "description": "Identifiant de la clé, repris par le champ keyId de l'enveloppe."
+              },
+              "pem": {
+                "type": "string",
+                "description": "Clé publique au format PEM (SPKI)."
+              }
+            }
+          }
+        }
+      }
+    },
     "version": {
       "const": 1,
       "default": 1,
