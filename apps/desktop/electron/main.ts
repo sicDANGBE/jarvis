@@ -110,6 +110,7 @@ import { runTeam, teamProgressText, teamResultText, type TeamHost } from "./jarv
 import type { AssistantDefinition } from "../contracts/assistants";
 import { ApprovalModes } from "./jarvis/approval-modes";
 import { createApprovalsExtension } from "./jarvis/approvals-extension";
+import { createToolPolicyExtension } from "./jarvis/tool-policy-extension";
 import { floorVerdict } from "./jarvis/approvals";
 import { createObjectiveExtension } from "./jarvis/objective";
 import { parseMaxDepth, SubagentReporter, subagentDepth } from "./jarvis/subagents";
@@ -3073,6 +3074,23 @@ app
             extraEnv: () => proxyEnv(sandboxProxy.port || undefined),
           }),
         },
+        // Tools the agency has not validated are withdrawn, then refused (issue #33).
+        {
+          name: "jarvis-tool-policy",
+          factory: createToolPolicyExtension({
+            allowed: () => agencyConfig?.tools?.allowed,
+            refusal: (tool) => mainT("tools.notValidated", { tool }),
+            audit: (sessionId, tool) =>
+              auditLog.record({
+                type: "approval",
+                sessionId,
+                tool,
+                decision: "denied",
+                decidedBy: "rule",
+                reason: "tools.allowed",
+              }),
+          }),
+        },
         // First: an action is approved before a secret is asked for (issue #53).
         { name: "jarvis-approvals", factory: approvalsExtension },
         { name: "jarvis-secrets", factory: secretsExtension },
@@ -3453,6 +3471,7 @@ app
             store.setPackageActive(workspaceId, path, scope, active),
           chooseTitle: (kind) =>
             mainT(kind === "folder" ? "packages.chooseFolder" : "packages.chooseArchive"),
+          suggested: () => agencyConfig?.tools?.suggested ?? [],
         }),
         vault: vaultService,
         appConfig: appConfigCapability,
@@ -3523,7 +3542,11 @@ app
             }),
           () => jarvisSystemInstructions(agencyConfig?.systemPrompt),
         ),
-        appFeatures: () => ({ developerMode: agencyConfig?.features.developerMode ?? true }),
+        appFeatures: () => ({
+          developerMode: agencyConfig?.features.developerMode ?? true,
+          ...(agencyConfig?.tools?.allowed ? { toolsAllowed: agencyConfig.tools.allowed } : {}),
+          ...(agencyConfig?.tools?.suggested.length ? { toolsSuggested: true } : {}),
+        }),
         // The office row follows the suite Jarvis will use, the user's choice included (#30).
         desktopTools: async () => {
           const [tools, suite] = await Promise.all([detectDesktopTools(), officeSuite()]);

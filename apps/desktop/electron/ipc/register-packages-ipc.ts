@@ -10,6 +10,8 @@ export interface PackageCapabilities {
   prepare(source: PackageSource): Promise<PackagePreview>;
   choose(window: BrowserWindow, kind: "folder" | "archive"): Promise<PackagePreview | null>;
   install(token: string, workspaceId: string, everywhere: boolean): Promise<PackagesState>;
+  /** A package the agency offers: the agency vouches for it, so any user may install it. */
+  installSuggested(id: string): Promise<PackagesState>;
   discard(token: string): Promise<void>;
   remove(path: string): Promise<PackagesState>;
   setActive(
@@ -78,6 +80,11 @@ export function registerPackagesIpc(
       };
     }),
     ({ token, workspaceId, everywhere }) => packages.install(token, workspaceId, everywhere),
+  );
+  handle(
+    desktopIpc.installSuggestedPackage,
+    (id) => text(id, "id"),
+    (id) => packages.installSuggested(id),
   );
   handle(
     desktopIpc.discardPackage,

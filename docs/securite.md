@@ -111,6 +111,29 @@ versions ; la configuration servie remplace alors le reste du fichier.
 - L'appel avec le jeton OIDC est vérifié par les tests unitaires ; son e2e demande le Keycloak de
   développement.
 
+## Outils validés par l'agence — ✅ (issue #33, décision D13)
+
+Le champ `tools` de la configuration de l'agence (servie par son serveur ou locale) :
+
+- `allowed` liste les outils que l'agent peut appeler : des noms (`read`), des préfixes terminés
+  par `*` (`office_*`) ou `*` pour tous. Absent, tous les outils restent disponibles.
+- Un outil hors de la liste est **retiré** des outils de la session au démarrage et avant chaque
+  tour : le modèle ne le voit pas. Un appel qui arriverait quand même est **refusé** avant toute
+  demande d'accord, journalisé (`approval`, `denied`, `rule`, raison `tools.allowed`), et l'agent
+  reçoit la raison. L'extension `jarvis-tool-policy`, cachée et toujours chargée, passe avant les
+  validations.
+- Le filtre vaut pour tous les outils : ceux de Pi, des extensions, des paquets, et les outils MCP
+  tels que Pi les nomme. Un assistant ne peut que restreindre cette liste.
+- Réglages › Application marque « Non validé par l'agence » les outils hors de la liste.
+- `suggested` propose jusqu'à 50 paquets d'outils (`id` = nom du paquet, libellé, source git en
+  https/ssh, dossier ou archive). Ils apparaissent dans Réglages › Paquets, groupe « Proposés par
+  l'agence », et s'installent **en un clic pour tous les projets, par tout utilisateur** : l'agence
+  s'en porte garante. La page Paquets s'ouvre alors aux utilisateurs ordinaires, réduite à ce
+  groupe. Jarvis refuse un paquet reçu dont le nom diffère de l'`id` proposé, et un `id` que
+  l'agence ne propose pas. Le téléchargement git passe par la passerelle réseau.
+
+Limite : un outil proposé n'est pas ajouté d'office à `allowed` ; l'agence liste aussi ses outils.
+
 ## Passerelle réseau — ✅
 
 Règle du projet : **aucune métrique ni télémétrie ne sort du poste**, **intranet par défaut**, et

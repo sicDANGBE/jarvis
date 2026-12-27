@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 
 import type { RuntimeSnapshot } from "@jarvis/session-driver/runtime-types";
 import type { DesktopToolStatus, SandboxStatus } from "../../../contracts/app-config";
+import { toolAllowed } from "../../../contracts/tool-policy";
+import { useAppFeatures } from "../../app/app-features";
 import { useTranslation, type MessageKey } from "../../i18n";
 import { SettingsGroup, SettingsRow } from "./settings-utils";
 
@@ -42,11 +44,12 @@ const SANDBOX_MODE_KEYS: Record<SandboxStatus["mode"], MessageKey> = {
   off: "tools.sandbox.modeOff",
 };
 
-type ToolState = "available" | "disabled" | "missing";
+type ToolState = "available" | "disabled" | "missing" | "refused";
 const STATE_KEYS: Record<ToolState, MessageKey> = {
   available: "tools.state.available",
   disabled: "tools.state.disabled",
   missing: "tools.state.missing",
+  refused: "tools.state.notValidated",
 };
 
 /**
@@ -55,6 +58,7 @@ const STATE_KEYS: Record<ToolState, MessageKey> = {
  */
 export function SettingsToolsGroups({ runtime }: { readonly runtime?: RuntimeSnapshot }) {
   const { t } = useTranslation();
+  const { toolsAllowed } = useAppFeatures();
   const [desktop, setDesktop] = useState<readonly DesktopToolStatus[] | undefined>();
   const [sandbox, setSandbox] = useState<SandboxStatus | undefined>();
   useEffect(() => {
@@ -96,7 +100,9 @@ export function SettingsToolsGroups({ runtime }: { readonly runtime?: RuntimeSna
         ) : null}
         {PI_TOOLS.map((tool) => (
           <SettingsRow key={tool.name} title={tool.name} description={t(tool.description)}>
-            <ToolStateBadge state="available" />
+            <ToolStateBadge
+              state={toolAllowed(tool.name, toolsAllowed) ? "available" : "refused"}
+            />
           </SettingsRow>
         ))}
         {extensionTools.map(({ tool, extension }) => (
@@ -108,7 +114,15 @@ export function SettingsToolsGroups({ runtime }: { readonly runtime?: RuntimeSna
               extension: extension.displayName,
             })}
           >
-            <ToolStateBadge state={extension.enabled ? "available" : "disabled"} />
+            <ToolStateBadge
+              state={
+                !toolAllowed(tool.name, toolsAllowed)
+                  ? "refused"
+                  : extension.enabled
+                    ? "available"
+                    : "disabled"
+              }
+            />
           </SettingsRow>
         ))}
       </SettingsGroup>

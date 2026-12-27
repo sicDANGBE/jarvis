@@ -82,6 +82,30 @@ le fait [`build-catalog.mjs`](../apps/desktop/scripts/build-catalog.mjs).
 
 ## Proposer une bibliothèque
 
+### Outils proposés par l'agence
+
+La configuration de l'agence peut proposer des paquets d'outils dans `tools.suggested` :
+
+```json
+"tools": {
+  "allowed": ["read", "write", "edit", "office_*", "outils_jira_*"],
+  "suggested": [
+    {
+      "id": "@agence/outils-jira",
+      "label": { "fr": "Jira", "en": "Jira" },
+      "description": "Lire et commenter les tickets de l'agence.",
+      "source": { "kind": "git", "url": "https://git.agence.fr/outils-jira.git" }
+    }
+  ]
+}
+```
+
+Ils apparaissent dans Réglages › Paquets, groupe « Proposés par l'agence », pour tous les
+utilisateurs, et s'installent en un clic pour tous les projets. L'`id` doit être le nom du paquet
+(`package.json`). Pensez à lister ses outils dans `allowed` si la liste existe.
+
+### Catalogue
+
 Un catalogue est un dossier qui contient un sous-dossier par paquet. Ajoutez son chemin absolu au
 réglage `packages.catalogs` de la [configuration](exploitation.md#configuration-locale-de-développement),
 par exemple un partage monté. Les paquets apparaissent dans « Disponibles » ; une version différente

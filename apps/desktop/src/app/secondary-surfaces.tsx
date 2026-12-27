@@ -72,17 +72,18 @@ export function SecondarySurfaces({
 }: SecondarySurfacesProps) {
   const { t } = useTranslation();
   // Rebuilt only when the locale changes, so the nav list keeps a stable identity.
-  const { developerMode } = useAppFeatures();
+  const { developerMode, toolsSuggested } = useAppFeatures();
   const isAdmin = useAuthState()?.user?.isAdmin === true;
+  // Tools the agency offers are for everyone: the Packages page then opens to all (issue #33).
+  const adminOnly = (id: string) =>
+    !isAdmin && ADMIN_SECTION_IDS.has(id) && !(id === "packages" && toolsSuggested === true);
   // Extensions and skills are developer tools (issue #4); some pages are for administrators (#32).
   const navItems = useMemo(
     () =>
       settingsNavItems(t).filter(
-        (item) =>
-          (developerMode || item.id !== CUSTOMIZE_SECTION_ID) &&
-          (isAdmin || !ADMIN_SECTION_IDS.has(item.id)),
+        (item) => (developerMode || item.id !== CUSTOMIZE_SECTION_ID) && !adminOnly(item.id),
       ),
-    [t, developerMode, isAdmin],
+    [t, developerMode, isAdmin, toolsSuggested],
   );
   const [notificationPermissionStatus, setNotificationPermissionStatus] =
     useState<DesktopNotificationPermissionStatus>("unknown");
@@ -473,7 +474,7 @@ export function SecondarySurfaces({
               : undefined
           }
           // An ordinary user never lands on an administrator's page (issue #32).
-          section={!isAdmin && ADMIN_SECTION_IDS.has(settingsSection) ? "general" : settingsSection}
+          section={adminOnly(settingsSection) ? "general" : settingsSection}
           notificationPreferences={snapshot.notificationPreferences}
           notificationPermissionStatus={notificationPermissionStatus}
           notificationPermissionPending={notificationPermissionPending}

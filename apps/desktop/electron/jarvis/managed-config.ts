@@ -8,6 +8,8 @@
 import { APPROVAL_MODES, isApprovalMode, type ApprovalsConfig } from "../../contracts/approvals";
 import type { AssistantDefinition } from "../../contracts/assistants";
 import type { AuditConfig } from "../../contracts/audit";
+import type { LocalizedText, PackageSource } from "../../contracts/packages";
+import type { SuggestedTool, ToolsConfig } from "../../contracts/tool-policy";
 import { parseAssistant } from "./assistants";
 import type { SandboxConfig } from "./sandbox";
 import { parseAgencySettings, type AgencySettings } from "./managed-settings";
@@ -60,6 +62,8 @@ export interface ManagedConfigBundle {
   readonly approvals?: ApprovalsConfig;
   /** Assistants de l'agence (issue #44) : verrouillés, l'utilisateur peut les restreindre. */
   readonly assistants?: readonly AssistantDefinition[];
+  /** Outils validés et proposés par l'agence (issue #33, décision D13). */
+  readonly tools?: ToolsConfig;
   /** Fournisseurs d'identité OIDC (issue #16) : sans eux, pas d'écran de connexion. */
   readonly auth?: {
     readonly providers: readonly OidcProviderConfig[];
@@ -422,8 +426,10 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
   const updates = raw.updates === undefined ? undefined : parseUpdates(raw.updates);
   const assistants =
     raw.assistants === undefined ? undefined : parseAgencyAssistants(raw.assistants);
+  const tools = raw.tools === undefined ? undefined : parseTools(raw.tools);
   return {
     ...bundle,
+    ...(tools ? { tools } : {}),
     ...(assistants ? { assistants } : {}),
     ...(updates ? { updates } : {}),
     ...(approvals ? { approvals } : {}),
@@ -435,6 +441,76 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
     ...(llm ? { llm } : {}),
     ...(settings ? { settings } : {}),
   };
+}
+
+const TOOL_PATTERN = /^[A-Za-z0-9_.:-]+\*?$|^\*$/;
+const PACKAGE_ID = /^(@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*$/;
+
+function localizedText(value: unknown, field: string): LocalizedText {
+  if (typeof value === "string" && value.trim() && value.length <= 500) return value;
+  if (
+    isRecord(value) &&
+    typeof value.fr === "string" &&
+    value.fr.trim() &&
+    value.fr.length <= 500 &&
+    (value.en === undefined || (typeof value.en === "string" && value.en.length <= 500))
+  ) {
+    return value.en === undefined ? { fr: value.fr } : { fr: value.fr, en: value.en };
+  }
+  fail(`${field} : texte ou { fr, en } de 500 caractères au plus`);
+}
+
+function suggestedSource(value: unknown, field: string): PackageSource {
+  if (!isRecord(value)) fail(`${field} : { kind, url } ou { kind, path } attendu`);
+  if (value.kind === "git") {
+    if (typeof value.url !== "string" || !/^(https:\/\/|git@|ssh:\/\/)/.test(value.url)) {
+      fail(`${field}.url : dépôt git en https ou ssh`);
+    }
+    return { kind: "git", url: value.url };
+  }
+  if (value.kind === "folder" || value.kind === "archive") {
+    if (typeof value.path !== "string" || !value.path.startsWith("/")) {
+      fail(`${field}.path : chemin absolu attendu`);
+    }
+    return { kind: value.kind, path: value.path };
+  }
+  fail(`${field}.kind : git, folder ou archive`);
+}
+
+/** Bloc `tools` : motifs des outils validés, paquets d'outils proposés (issue #33). */
+function parseTools(raw: unknown): ToolsConfig {
+  if (!isRecord(raw)) fail("tools doit être un objet");
+  let allowed: string[] | undefined;
+  if (raw.allowed !== undefined) {
+    allowed = stringArray(raw.allowed, "tools.allowed");
+    if (allowed.length > 500) fail("tools.allowed : 500 motifs au plus");
+    for (const pattern of allowed) {
+      if (!TOOL_PATTERN.test(pattern)) fail(`tools.allowed : motif invalide « ${pattern} »`);
+    }
+  }
+  const suggestedRaw = raw.suggested ?? [];
+  if (!Array.isArray(suggestedRaw) || suggestedRaw.length > 50) {
+    fail("tools.suggested : liste de 50 paquets au plus");
+  }
+  const ids = new Set<string>();
+  const suggested = suggestedRaw.map((entry: unknown, index): SuggestedTool => {
+    const at = `tools.suggested[${index}]`;
+    if (!isRecord(entry)) fail(`${at} doit être un objet`);
+    if (typeof entry.id !== "string" || !PACKAGE_ID.test(entry.id)) {
+      fail(`${at}.id : nom du paquet (package.json)`);
+    }
+    if (ids.has(entry.id)) fail(`${at}.id en double : ${entry.id}`);
+    ids.add(entry.id);
+    return {
+      id: entry.id,
+      label: localizedText(entry.label, `${at}.label`),
+      ...(entry.description === undefined
+        ? {}
+        : { description: localizedText(entry.description, `${at}.description`) }),
+      source: suggestedSource(entry.source, `${at}.source`),
+    };
+  });
+  return allowed ? { allowed, suggested } : { suggested };
 }
 
 /** Assistants fournis par l'agence : 50 au plus, identifiants uniques, chacun validé. */

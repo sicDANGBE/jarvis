@@ -257,6 +257,8 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.preparePackage, source) as Promise<PackagePreview>,
   choosePackage: (kind: "folder" | "archive") =>
     ipcRenderer.invoke(desktopIpc.choosePackage, kind) as Promise<PackagePreview | null>,
+  installSuggestedPackage: (id: string) =>
+    ipcRenderer.invoke(desktopIpc.installSuggestedPackage, id) as Promise<PackagesState>,
   installPackage: (token: string, workspaceId: string, everywhere: boolean) =>
     ipcRenderer.invoke(desktopIpc.installPackage, {
       token,

@@ -5,6 +5,8 @@
  */
 
 /** A text in the interface's languages; French is the reference. */
+import type { SuggestedToolView } from "./tool-policy";
+
 export type LocalizedText = string | { readonly fr: string; readonly en?: string };
 
 export const packageCategories = ["code", "documents", "data", "tracking", "other"] as const;
@@ -65,6 +67,8 @@ export interface PackagesState {
   readonly available: readonly AvailablePackage[];
   /** Catalogues that could not be read, with the reason. */
   readonly catalogErrors: readonly { readonly catalog: string; readonly message: string }[];
+  /** Tool packages the agency offers (issue #33), installed in one click. */
+  readonly suggested: readonly SuggestedToolView[];
 }
 
 /** A package read and waiting for the user's agreement. Nothing of it has run. */

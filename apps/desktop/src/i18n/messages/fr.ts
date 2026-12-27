@@ -267,6 +267,7 @@ export const fr: Partial<Messages> = {
   "tools.desktop.gitDescription": "Gestion de versions des dossiers de projet.",
   "tools.state.available": "Disponible",
   "tools.state.disabled": "Désactivé",
+  "tools.state.notValidated": "Non validé par l'agence",
   "tools.state.missing": "Non installé",
   "account.menu.label": "Menu du compte",
   "account.menu.settings": "Paramètres",
@@ -2347,6 +2348,11 @@ export const fr: Partial<Messages> = {
   "packages.builtin": "Fonctions de Jarvis",
   "packages.builtin.description":
     "Livrées avec l'application. Une fonction désactivée disparaît de l'interface et n'est plus proposée au modèle.",
+  "packages.suggested": "Proposés par l'agence",
+  "packages.suggested.description":
+    "Des outils validés par votre agence. Installés pour tous les projets.",
+  "packages.suggested.installed": "Installé ({version})",
+  "packages.suggested.installing": "Installation…",
   "packages.installed": "Installés",
   "packages.installed.none": "Aucun paquet ajouté.",
   "packages.available": "Disponibles",

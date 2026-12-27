@@ -29,6 +29,7 @@ const en = {
   "dialog.openFolder.title": "Open workspace folder",
   "dialog.attachFiles.title": "Attach files",
   "dialog.localConfigInvalid": "The local configuration is invalid and was ignored.",
+  "tools.notValidated": "The tool {tool} is not validated by the agency: it is not available.",
   "init.restricted":
     "No valid configuration from the agency's server: intranet only until it answers.",
   "init.restartRequired":
@@ -599,6 +600,7 @@ const fr: Record<MainMessageKey, string> = {
   "dialog.openFolder.title": "Ouvrir un dossier de travail",
   "dialog.attachFiles.title": "Joindre des fichiers",
   "dialog.localConfigInvalid": "La configuration locale est invalide et a été ignorée.",
+  "tools.notValidated": "L'outil {tool} n'est pas validé par l'agence : il n'est pas disponible.",
   "init.restricted":
     "Aucune configuration valide du serveur de l'agence : intranet seul jusqu'à sa réponse.",
   "init.restartRequired":

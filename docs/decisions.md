@@ -430,6 +430,10 @@ un administrateur), la valeur par défaut quand la traçabilité est activée.
 - Des **sessions administrateur** donnent bien plus d'options que les sessions ordinaires.
 - On doit pouvoir **proposer facilement des serveurs MCP** et une **bibliothèque de plugins**.
 
+**Livré (issue #33).** Champ `tools` de la configuration : `allowed` (noms ou préfixes `*`),
+`suggested` (paquets installés en un clic par tout utilisateur). Voir
+[securite.md](securite.md#outils-validés-par-lagence--issue-33-décision-d13).
+
 **Conséquences.** La liste des outils autorisés fait partie de la réponse d'initialisation
 ([D4](#d4--configuration-propre-à-jarvis-et-initialisation)). Le rôle administrateur vient de
 l'identité ([D6](#d6--authentification)), par exemple un groupe Keycloak. L'écran **MCP servers**

@@ -189,7 +189,7 @@ export class PackageStore {
     return join(this.root, name.replace(/^@/, "").replace("/", "__"));
   }
 
-  private installedVersion(name: string): string | undefined {
+  installedVersion(name: string): string | undefined {
     const dir = this.folderOf(name);
     try {
       return existsSync(dir) ? readPackageManifest(dir).version : undefined;

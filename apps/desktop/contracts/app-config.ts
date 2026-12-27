@@ -39,6 +39,10 @@ export type AppConfigCheck =
  */
 export interface AppFeatures {
   readonly developerMode: boolean;
+  /** Tools validated by the agency (issue #33); absent: every tool is available. */
+  readonly toolsAllowed?: readonly string[];
+  /** The agency offers tool packages: the Packages page opens to every user. */
+  readonly toolsSuggested?: boolean;
 }
 
 /** A desktop program the agent can drive, as found on this computer (issue #43). */

@@ -255,6 +255,7 @@ export const en = {
   "tools.desktop.gitDescription": "Version control for project folders.",
   "tools.state.available": "Available",
   "tools.state.disabled": "Turned off",
+  "tools.state.notValidated": "Not validated by the agency",
   "tools.state.missing": "Not installed",
   "account.menu.label": "Account menu",
   "account.menu.settings": "Settings",
@@ -2263,6 +2264,10 @@ export const en = {
   "packages.builtin": "Jarvis functions",
   "packages.builtin.description":
     "Shipped with the application. A function that is off leaves the interface and is no longer offered to the model.",
+  "packages.suggested": "Offered by the agency",
+  "packages.suggested.description": "Tools your agency has validated. Installed for every project.",
+  "packages.suggested.installed": "Installed ({version})",
+  "packages.suggested.installing": "Installing…",
   "packages.installed": "Installed",
   "packages.installed.none": "No package added.",
   "packages.available": "Available",

@@ -3,6 +3,7 @@ import { dialog, type BrowserWindow } from "electron";
 
 import type { DesktopAppState } from "../../contracts/desktop-state";
 import type { PackagesState } from "../../contracts/packages";
+import type { SuggestedTool, SuggestedToolView } from "../../contracts/tool-policy";
 import type { PackageCapabilities } from "../ipc/register-packages-ipc";
 import { PackageError } from "./package-manifest";
 import type { PackageStore } from "./package-store";
@@ -17,6 +18,8 @@ interface PackageHost {
     active: boolean,
   ) => Promise<DesktopAppState>;
   readonly chooseTitle: (kind: "folder" | "archive") => string;
+  /** Tool packages the agency offers (issue #33). */
+  readonly suggested: () => readonly SuggestedTool[];
 }
 
 export function createPackageCapabilities(host: PackageHost): PackageCapabilities {
@@ -25,7 +28,16 @@ export function createPackageCapabilities(host: PackageHost): PackageCapabilitie
       host.store.installed(host.workspaces()),
       host.store.available(),
     ]);
-    return { installed, ...catalogs };
+    const suggested = host.suggested().map(({ id, label, description }): SuggestedToolView => {
+      const installedVersion = host.store.installedVersion(id);
+      return {
+        id,
+        label,
+        ...(description === undefined ? {} : { description }),
+        ...(installedVersion === undefined ? {} : { installedVersion }),
+      };
+    });
+    return { installed, ...catalogs, suggested };
   };
   const setActive = async (
     workspaceId: string,
@@ -58,6 +70,22 @@ export function createPackageCapabilities(host: PackageHost): PackageCapabilitie
     install: async (token, workspaceId, everywhere) => {
       const path = await host.store.commit(token);
       await setActive(workspaceId, path, everywhere ? "user" : "project", true);
+      return state();
+    },
+    installSuggested: async (id) => {
+      const suggestion = host.suggested().find((entry) => entry.id === id);
+      if (!suggestion) throw new PackageError("L'agence ne propose pas ce paquet.");
+      const first = host.workspaces()[0];
+      if (!first) throw new PackageError("Ouvrez d'abord un dossier de travail.");
+      const preview = await host.store.prepare(suggestion.source);
+      if (preview.manifest.name !== id) {
+        await host.store.discard(preview.token);
+        throw new PackageError(
+          `Le paquet reçu s'appelle « ${preview.manifest.name} », l'agence proposait « ${id} ».`,
+        );
+      }
+      const path = await host.store.commit(preview.token);
+      await setActive(first.id, path, "user", true);
       return state();
     },
     discard: (token) => host.store.discard(token),

@@ -11,6 +11,7 @@ import {
 } from "../../../contracts/packages";
 import { packageOffered, useAppFeatures } from "../../app/app-features";
 import { useTranslation, type MessageKey } from "../../i18n";
+import { useAuthState } from "../auth/auth-gate";
 import { SearchIcon } from "../../ui/icons";
 import { SettingsSelect, SettingsSwitch } from "../settings/settings-controls";
 import { SettingsGroup, SettingsRow } from "../settings/settings-utils";
@@ -38,6 +39,8 @@ export function ipcMessage(error: unknown): string {
 export function PackagesPage({ folders }: { readonly folders: readonly PackageFolder[] }) {
   const { t, locale } = useTranslation();
   const features = useAppFeatures();
+  // An ordinary user sees only the tools the agency offers (issue #33).
+  const isAdmin = useAuthState()?.user?.isAdmin === true;
   const { disabledPackages } = features;
   const [state, setState] = useState<PackagesState | undefined>();
   const [query, setQuery] = useState("");
@@ -104,6 +107,9 @@ export function PackagesPage({ folders }: { readonly folders: readonly PackageFo
       entry.installedVersion !== entry.manifest.version &&
       matches(manifestText(entry.manifest), entry.manifest.category),
   );
+  const suggested = (state?.suggested ?? []).filter((entry) =>
+    `${entry.id} ${localizedText(entry.label, locale)}`.toLowerCase().includes(words),
+  );
   const filtering = words.length > 0 || category !== "all";
 
   const readGit = (event: FormEvent) => {
@@ -151,137 +157,176 @@ export function PackagesPage({ folders }: { readonly folders: readonly PackageFo
         </p>
       ) : null}
 
-      {builtins.length > 0 ? (
+      {suggested.length > 0 ? (
         <SettingsGroup
-          title={t("packages.builtin")}
-          description={t("packages.builtin.description")}
+          title={t("packages.suggested")}
+          description={t("packages.suggested.description")}
         >
-          {builtins.map((id) => (
+          {suggested.map((entry) => (
             <SettingsRow
-              key={id}
-              title={t(`packages.builtin.${id}`)}
-              description={t(`packages.builtin.${id}.sub`)}
+              key={entry.id}
+              title={localizedText(entry.label, locale)}
+              description={entry.description ? localizedText(entry.description, locale) : entry.id}
             >
-              <SettingsSwitch
-                checked={!disabledPackages.includes(id)}
-                disabled={pending}
-                label={t(`packages.builtin.${id}`)}
-                onChange={(enabled) => act(() => api.setBuiltinPackageEnabled(id, enabled))}
-              />
+              {entry.installedVersion ? (
+                <span className="tool-state" data-state="available">
+                  {t("packages.suggested.installed", { version: entry.installedVersion })}
+                </span>
+              ) : (
+                <button
+                  className="button button--primary"
+                  data-testid="install-suggested"
+                  disabled={pending}
+                  type="button"
+                  onClick={() =>
+                    act(async () => setState(await api.installSuggestedPackage(entry.id)))
+                  }
+                >
+                  {t(pending ? "packages.suggested.installing" : "packages.install")}
+                </button>
+              )}
             </SettingsRow>
           ))}
         </SettingsGroup>
       ) : null}
 
-      <SettingsGroup title={t("packages.installed")}>
-        {installed.length === 0 ? (
-          <SettingsRow title={t(filtering ? "packages.noMatch" : "packages.installed.none")} />
-        ) : (
-          installed.map((entry) => (
-            <InstalledRow
-              key={entry.id}
-              entry={entry}
-              folders={folders}
-              pending={pending}
-              onRemove={() => act(async () => setState(await api.removePackage(entry.path)))}
-              onSetActive={(target, active) =>
-                act(async () => setState(await api.setPackageActive(entry.path, target, active)))
-              }
-            />
-          ))
-        )}
-      </SettingsGroup>
-
-      <SettingsGroup title={t("packages.available")}>
-        {available.length === 0 ? (
-          <SettingsRow title={t(filtering ? "packages.noMatch" : "packages.available.none")} />
-        ) : (
-          available.map((entry) => (
-            <SettingsRow
-              key={entry.path}
-              title={localizedText(entry.manifest.title, locale)}
-              description={localizedText(entry.manifest.description, locale)}
+      {isAdmin ? (
+        <>
+          {builtins.length > 0 ? (
+            <SettingsGroup
+              title={t("packages.builtin")}
+              description={t("packages.builtin.description")}
             >
+              {builtins.map((id) => (
+                <SettingsRow
+                  key={id}
+                  title={t(`packages.builtin.${id}`)}
+                  description={t(`packages.builtin.${id}.sub`)}
+                >
+                  <SettingsSwitch
+                    checked={!disabledPackages.includes(id)}
+                    disabled={pending}
+                    label={t(`packages.builtin.${id}`)}
+                    onChange={(enabled) => act(() => api.setBuiltinPackageEnabled(id, enabled))}
+                  />
+                </SettingsRow>
+              ))}
+            </SettingsGroup>
+          ) : null}
+
+          <SettingsGroup title={t("packages.installed")}>
+            {installed.length === 0 ? (
+              <SettingsRow title={t(filtering ? "packages.noMatch" : "packages.installed.none")} />
+            ) : (
+              installed.map((entry) => (
+                <InstalledRow
+                  key={entry.id}
+                  entry={entry}
+                  folders={folders}
+                  pending={pending}
+                  onRemove={() => act(async () => setState(await api.removePackage(entry.path)))}
+                  onSetActive={(target, active) =>
+                    act(async () =>
+                      setState(await api.setPackageActive(entry.path, target, active)),
+                    )
+                  }
+                />
+              ))
+            )}
+          </SettingsGroup>
+
+          <SettingsGroup title={t("packages.available")}>
+            {available.length === 0 ? (
+              <SettingsRow title={t(filtering ? "packages.noMatch" : "packages.available.none")} />
+            ) : (
+              available.map((entry) => (
+                <SettingsRow
+                  key={entry.path}
+                  title={localizedText(entry.manifest.title, locale)}
+                  description={localizedText(entry.manifest.description, locale)}
+                >
+                  <button
+                    className="button button--secondary"
+                    disabled={pending}
+                    type="button"
+                    onClick={() =>
+                      act(async () =>
+                        setPreview(await api.preparePackage({ kind: "folder", path: entry.path })),
+                      )
+                    }
+                  >
+                    {entry.installedVersion
+                      ? t("packages.update", { version: entry.manifest.version })
+                      : t("packages.install")}
+                  </button>
+                </SettingsRow>
+              ))
+            )}
+          </SettingsGroup>
+          {state?.catalogErrors.map((entry) => (
+            <p className="settings-warning" key={entry.catalog}>
+              {t("packages.catalogError", { catalog: entry.catalog, message: entry.message })}
+            </p>
+          ))}
+
+          <SettingsGroup title={t("packages.add")} description={t("packages.add.description")}>
+            <div className="settings-row package-sources">
               <button
                 className="button button--secondary"
                 disabled={pending}
                 type="button"
-                onClick={() =>
-                  act(async () =>
-                    setPreview(await api.preparePackage({ kind: "folder", path: entry.path })),
-                  )
-                }
+                onClick={() => choose("folder")}
               >
-                {entry.installedVersion
-                  ? t("packages.update", { version: entry.manifest.version })
-                  : t("packages.install")}
+                {t("packages.add.folder")}
               </button>
-            </SettingsRow>
-          ))
-        )}
-      </SettingsGroup>
-      {state?.catalogErrors.map((entry) => (
-        <p className="settings-warning" key={entry.catalog}>
-          {t("packages.catalogError", { catalog: entry.catalog, message: entry.message })}
-        </p>
-      ))}
+              <button
+                className="button button--secondary"
+                disabled={pending}
+                type="button"
+                onClick={() => choose("archive")}
+              >
+                {t("packages.add.archive")}
+              </button>
+            </div>
+            <form className="settings-row network-host-form" onSubmit={readGit}>
+              <input
+                aria-label={t("packages.add.git")}
+                className="settings-search"
+                placeholder={t("packages.add.git")}
+                spellCheck={false}
+                value={gitUrl}
+                onChange={(event) => setGitUrl(event.currentTarget.value)}
+              />
+              <button
+                className="button button--secondary"
+                disabled={pending || !gitUrl.trim()}
+                type="submit"
+              >
+                {t(pending ? "packages.add.reading" : "packages.add.read")}
+              </button>
+            </form>
+          </SettingsGroup>
 
-      <SettingsGroup title={t("packages.add")} description={t("packages.add.description")}>
-        <div className="settings-row package-sources">
-          <button
-            className="button button--secondary"
-            disabled={pending}
-            type="button"
-            onClick={() => choose("folder")}
-          >
-            {t("packages.add.folder")}
-          </button>
-          <button
-            className="button button--secondary"
-            disabled={pending}
-            type="button"
-            onClick={() => choose("archive")}
-          >
-            {t("packages.add.archive")}
-          </button>
-        </div>
-        <form className="settings-row network-host-form" onSubmit={readGit}>
-          <input
-            aria-label={t("packages.add.git")}
-            className="settings-search"
-            placeholder={t("packages.add.git")}
-            spellCheck={false}
-            value={gitUrl}
-            onChange={(event) => setGitUrl(event.currentTarget.value)}
-          />
-          <button
-            className="button button--secondary"
-            disabled={pending || !gitUrl.trim()}
-            type="submit"
-          >
-            {t(pending ? "packages.add.reading" : "packages.add.read")}
-          </button>
-        </form>
-      </SettingsGroup>
-
-      {preview ? (
-        <PackageInstallDialog
-          error={error}
-          folders={folders}
-          pending={pending}
-          preview={preview}
-          onCancel={() => {
-            setPreview(undefined);
-            setError(undefined);
-            void api.discardPackage(preview.token).catch(() => undefined);
-          }}
-          onConfirm={(workspaceId, everywhere) =>
-            act(async () => {
-              setState(await api.installPackage(preview.token, workspaceId, everywhere));
-              setPreview(undefined);
-            })
-          }
-        />
+          {preview ? (
+            <PackageInstallDialog
+              error={error}
+              folders={folders}
+              pending={pending}
+              preview={preview}
+              onCancel={() => {
+                setPreview(undefined);
+                setError(undefined);
+                void api.discardPackage(preview.token).catch(() => undefined);
+              }}
+              onConfirm={(workspaceId, everywhere) =>
+                act(async () => {
+                  setState(await api.installPackage(preview.token, workspaceId, everywhere));
+                  setPreview(undefined);
+                })
+              }
+            />
+          ) : null}
+        </>
       ) : null}
     </>
   );

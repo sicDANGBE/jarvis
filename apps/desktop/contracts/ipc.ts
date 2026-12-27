@@ -268,6 +268,7 @@ export const desktopIpc = {
   preparePackage: "jarvis:prepare-package",
   choosePackage: "jarvis:choose-package",
   installPackage: "jarvis:install-package",
+  installSuggestedPackage: "jarvis:install-suggested-package",
   discardPackage: "jarvis:discard-package",
   removePackage: "jarvis:remove-package",
   setPackageActive: "jarvis:set-package-active",
@@ -946,6 +947,8 @@ export interface PiDesktopApi {
   choosePackage(kind: "folder" | "archive"): Promise<PackagePreview | null>;
   /** The user's agreement: puts the package in place and turns it on, everywhere or in a folder. */
   installPackage(token: string, workspaceId: string, everywhere: boolean): Promise<PackagesState>;
+  /** Installs, for every project, a package the agency offers (issue #33). */
+  installSuggestedPackage(id: string): Promise<PackagesState>;
   discardPackage(token: string): Promise<void>;
   removePackage(path: string): Promise<PackagesState>;
   setPackageActive(

@@ -532,6 +532,102 @@
         "type": "object"
       }
     },
+    "tools": {
+      "type": "object",
+      "additionalProperties": false,
+      "description": "Outils validés et proposés par l'agence (issue #33). Défaut de Jarvis : tous les outils disponibles, aucun proposé.",
+      "properties": {
+        "allowed": {
+          "type": "array",
+          "maxItems": 500,
+          "description": "Noms des outils que l'agent peut appeler ; un nom terminé par * vaut pour un préfixe (« office_* »), « * » pour tous. Absent : tous les outils. Un outil hors de la liste est retiré à l'agent et refusé s'il est appelé.",
+          "items": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_.:-]+\\*?$|^\\*$"
+          }
+        },
+        "suggested": {
+          "type": "array",
+          "maxItems": 50,
+          "description": "Paquets d'outils proposés, installés en un clic par tout utilisateur depuis Réglages › Paquets.",
+          "items": {
+            "type": "object",
+            "required": ["id", "label", "source"],
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "type": "string",
+                "description": "Nom du paquet (package.json), vérifié à l'installation."
+              },
+              "label": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "object",
+                    "required": ["fr"],
+                    "properties": {
+                      "fr": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "en": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "description": {
+                "oneOf": [
+                  {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  {
+                    "type": "object",
+                    "required": ["fr"],
+                    "properties": {
+                      "fr": {
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "en": {
+                        "type": "string",
+                        "maxLength": 500
+                      }
+                    },
+                    "additionalProperties": false
+                  }
+                ]
+              },
+              "source": {
+                "type": "object",
+                "required": ["kind"],
+                "properties": {
+                  "kind": {
+                    "enum": ["git", "folder", "archive"]
+                  },
+                  "url": {
+                    "type": "string",
+                    "description": "Dépôt git en https ou ssh."
+                  },
+                  "path": {
+                    "type": "string",
+                    "description": "Chemin absolu d'un dossier ou d'une archive .tgz."
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
     "approvals": {
       "type": "object",
       "additionalProperties": false,

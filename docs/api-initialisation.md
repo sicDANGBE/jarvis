@@ -24,15 +24,15 @@ fonctionner hors ligne jusqu'à son expiration.
 
 ## Ce que l'appel transporte (besoins de l'issue)
 
-| Besoin                          | Champ du bundle                                                                      | État côté client                       |
-| ------------------------------- | ------------------------------------------------------------------------------------ | -------------------------------------- |
-| Configuration générale          | `systemPrompt`, `settings` (valeur, défaut, verrou), `approvals`, `sandbox`, `audit` | ✅ lu et appliqué (config locale)      |
-| Modèles                         | `llm` (passerelle LiteLLM), `models.allowed`, `models.default`                       | ✅                                     |
-| Réseau autorisé                 | `egress` (`intranet`, `allowlist`, `deny-all`, `open`), `traces`                     | ✅                                     |
-| Outils validés (D13)            | `packages`, `assistants` ; liste d'outils : **à définir avec #33**                   | 🧱 `packages` validé mais pas appliqué |
-| Métadonnées de mise à jour (D7) | `updates.server`, `updates.channel`, `updates.autoCheck`                             | ✅ (#35)                               |
-| Identité et rôles (D6, D13)     | `auth.providers[]` (OIDC, `adminRole`), `auth.destinations`                          | ✅ (#32)                               |
-| Assistants de l'agence (D25)    | `assistants`                                                                         | ✅ (#44)                               |
+| Besoin                          | Champ du bundle                                                                      | État côté client                  |
+| ------------------------------- | ------------------------------------------------------------------------------------ | --------------------------------- |
+| Configuration générale          | `systemPrompt`, `settings` (valeur, défaut, verrou), `approvals`, `sandbox`, `audit` | ✅ lu et appliqué (config locale) |
+| Modèles                         | `llm` (passerelle LiteLLM), `models.allowed`, `models.default`                       | ✅                                |
+| Réseau autorisé                 | `egress` (`intranet`, `allowlist`, `deny-all`, `open`), `traces`                     | ✅                                |
+| Outils validés (D13)            | `tools: { allowed, suggested }`, `packages`, `assistants`                            | ✅ `tools` (#33)                  |
+| Métadonnées de mise à jour (D7) | `updates.server`, `updates.channel`, `updates.autoCheck`                             | ✅ (#35)                          |
+| Identité et rôles (D6, D13)     | `auth.providers[]` (OIDC, `adminRole`), `auth.destinations`                          | ✅ (#32)                          |
+| Assistants de l'agence (D25)    | `assistants`                                                                         | ✅ (#44)                          |
 
 ## Requête
 
@@ -182,7 +182,7 @@ pour qu'un serveur puisse le servir sans changer le client.
 | `refreshAfterSeconds`                                                    | Rafraîchissement fixe à 6 h.                                                                                                                                                                               |
 | `profiles`                                                               | `assistants`, au format D25 livré avec #44.                                                                                                                                                                |
 | `endpoints` (voix, OCR, messagerie, traces)                              | Réglages administrés existants (`ocr.url`, `mail.imap`, `mail.caldav`, `voice.*` pour la dictée et la synthèse vocale), dans `settings`, avec valeur, défaut et verrou ; `traces` pour l'envoi des traces. |
-| `tools.allowed`, `tools.suggested`, `mcpServers`                         | Champ `tools` dédié, défini avec #33 ; catalogue MCP avec #34.                                                                                                                                             |
+| `tools.allowed`, `tools.suggested`, `mcpServers`                         | Champ `tools: { allowed, suggested }` livré avec #33 ; catalogue MCP avec #34.                                                                                                                             |
 | `llm.quota`                                                              | Absent : le quota relève de la passerelle LiteLLM, qui refuse au-delà.                                                                                                                                     |
 | `updates.latest`, `url`, `sha256`                                        | Le manifeste signé du canal de mise à jour (#35) ; la réponse ne cite que le serveur et le canal.                                                                                                          |
 
@@ -198,7 +198,7 @@ pour qu'un serveur puisse le servir sans changer le client.
 | 6   | Configuration initiale             | Bloc `server: { url, publicKeys }` dans `jarvis-config.json`.                                             |
 | 7   | `llm.apiKey`                       | Refusé dans un bundle servi ; toléré dans la configuration locale de développement.                       |
 | 8   | Rotation des clés                  | `keyId` dans l'enveloppe et liste `server.publicKeys`.                                                    |
-| 9   | Outils validés                     | Champ `tools` dédié, défini avec #33.                                                                     |
+| 9   | Outils validés                     | Champ `tools: { allowed, suggested }`, livré avec #33.                                                    |
 | 10  | Une route ou plusieurs             | Une seule ; les mises à jour gardent leur manifeste signé (#35).                                          |
 | 11  | Réglages que l'agence peut fixer   | Tout le catalogue des réglages administrés (`managed-settings.ts`) ; une clé inconnue est refusée.        |
 | —   | `403`                              | Jarvis se verrouille et affiche le message du serveur (texte brut, 300 caractères).                       |
