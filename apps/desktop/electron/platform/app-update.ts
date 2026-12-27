@@ -473,6 +473,9 @@ export async function applyStagedUpdate(update: StagedUpdate): Promise<string> {
     await rename(previous, app).catch(() => {});
     throw error;
   }
+  // Comme install.sh : la version remplacée est notée pour `install.sh --rollback` (issue #57).
+  const replaced = (await readFile(path.join(root, "version"), "utf8").catch(() => "")).trim();
+  if (replaced) await writeFile(path.join(root, "version.previous"), `${replaced}\n`);
   await writeFile(path.join(root, "version"), `${update.version}\n`);
   await rm(update.workDir, { recursive: true, force: true });
   await refreshDesktopEntryVersion(update.version);

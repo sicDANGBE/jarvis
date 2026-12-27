@@ -295,6 +295,8 @@ test("an install.sh installation is replaced by the extracted update, keeping th
   expect(readFileSync(program, "utf8")).toContain("echo new");
   expect(readFileSync(path.join(root, "app.previous", "AppRun"), "utf8")).toContain("old");
   expect(readFileSync(path.join(root, "version"), "utf8").trim()).toBe("1.1.0-nightly.40");
+  // Noted for install.sh --rollback (issue #57).
+  expect(readFileSync(path.join(root, "version.previous"), "utf8").trim()).toBe("1.1.0-nightly.39");
   expect(existsSync(work)).toBe(false);
 });
 
