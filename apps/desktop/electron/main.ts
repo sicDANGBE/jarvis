@@ -78,6 +78,7 @@ import {
   parseEditedAssistant,
   trialSystemPrompt,
 } from "./jarvis/assistant-workshop";
+import { ProjectAssistants } from "./jarvis/assistant-projects";
 import { MissionService } from "./jarvis/missions";
 import { WatchService } from "./jarvis/watches";
 import { createWatchesExtension, parseWatchInput } from "./jarvis/watches-extension";
@@ -1758,8 +1759,13 @@ const assistantStore = new AssistantStore(
   path.join(configuredUserDataDir, "assistants"),
   // Assistants brought by packages switched on everywhere (A3, issue #94).
   () => packageAssistantDirs(path.join(agentDirSetup.agentDir, "settings.json")),
+  // Assistants provided by the agency's configuration, locked (issue #44).
+  () => agencyConfig?.assistants ?? [],
 );
 const assistantWorkshop = new AssistantWorkshop(assistantStore);
+const projectAssistants = new ProjectAssistants(
+  path.join(configuredUserDataDir, "assistant-projects.json"),
+);
 /** A trial (A3): the first answer of an assistant version, in a tool-less side conversation. */
 async function runAssistantTrial(raw: unknown, request: string) {
   let assistant: AssistantDefinition;
@@ -2833,6 +2839,7 @@ app
         {
           name: "jarvis-assistants",
           factory: createAssistantsExtension({
+            projects: projectAssistants,
             assistants: () => {
               assistantStore.reload();
               return assistantStore.list();

@@ -179,6 +179,8 @@ export class AssistantStore {
     private readonly builtinDir: string,
     readonly userDir: string,
     private readonly packageDirs: () => readonly string[] = () => [],
+    /** Assistants de la configuration de l'agence (issue #44), déjà validés. */
+    private readonly agency: () => readonly AssistantDefinition[] = () => [],
   ) {
     this.reload();
   }
@@ -192,10 +194,20 @@ export class AssistantStore {
       ...this.packageDirs().map((dir): [string, AssistantDefinition["origin"]] => [dir, "package"]),
       [this.userDir, "user"],
     ];
+    const agency = new Map(this.agency().map((assistant) => [assistant.id, assistant]));
     for (const [dir, origin] of sources) {
+      if (origin === "user") {
+        for (const assistant of agency.values()) {
+          next.set(assistant.id, assistant);
+          shipped.set(assistant.id, assistant.version);
+        }
+      }
       for (const file of jsonFiles(dir)) {
         try {
-          const assistant = readAssistantFile(file, origin);
+          const read = readAssistantFile(file, origin);
+          const locked = agency.get(read.id);
+          if (locked && origin !== "user") continue;
+          const assistant = locked ? narrowToAgency(read, locked) : read;
           next.set(assistant.id, assistant);
           if (origin !== "user") shipped.set(assistant.id, assistant.version);
         } catch (error) {
@@ -230,6 +242,50 @@ export class AssistantStore {
   loadErrors(): readonly AssistantLoadError[] {
     return this.errors;
   }
+
+  /** L'assistant de l'agence, si elle en fournit un sous cet identifiant. */
+  agencyVersion(id: string): AssistantDefinition | undefined {
+    return this.agency().find((assistant) => assistant.id === id);
+  }
+}
+
+/**
+ * La version de l'utilisateur d'un assistant de l'agence ne peut que restreindre (issue #44) :
+ * ses outils sont ceux de l'agence qu'il garde ; modèle, dossiers, réseau et budget restent ceux
+ * de l'agence. Les consignes et la fiche métier sont les siennes.
+ */
+export function narrowToAgency(
+  user: AssistantDefinition,
+  agency: AssistantDefinition,
+): AssistantDefinition {
+  const allowed = agency.technical.tools;
+  const tools = allowed
+    ? (user.technical.tools ?? allowed).filter((tool) => allowed.includes(tool))
+    : user.technical.tools;
+  const { model, folders, network, budget } = agency.technical;
+  const { model: _m, folders: _f, network: _n, budget: _b, tools: _t, ...rest } = user.technical;
+  return {
+    ...user,
+    technical: {
+      ...rest,
+      ...(tools ? { tools } : {}),
+      ...(model ? { model } : {}),
+      ...(folders ? { folders } : {}),
+      ...(network ? { network } : {}),
+      ...(budget ? { budget } : {}),
+    },
+  };
+}
+
+/** Outils qu'une version de l'utilisateur ajouterait à l'assistant verrouillé de l'agence. */
+export function toolsBeyondAgency(
+  user: AssistantDefinition,
+  agency: AssistantDefinition,
+): string[] {
+  const allowed = agency.technical.tools;
+  if (!allowed) return [];
+  if (!user.technical.tools) return ["*"];
+  return user.technical.tools.filter((tool) => !allowed.includes(tool));
 }
 
 /** Lit et valide un fichier d'assistant. */

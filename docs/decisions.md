@@ -756,6 +756,16 @@ demande reconnue), chacune avec une **raison métier**. Un assistant a une **dou
 réactions de l'utilisateur, relues avant d'être appliquées. Des **missions** régulières ou
 déclenchées par un événement sont confiées à un ou plusieurs assistants.
 
+**Livré (issue #44).** Les critères des profils sont tenus :
+
+- généraliste par défaut ;
+- les outils transmis à Pi sont ceux de l'assistant, et l'e2e le vérifie ;
+- jamais plus de droits que la discussion (#99) ;
+- assistants fournis par la configuration de l'agence, verrouillés ;
+- dernier choix retenu par dossier.
+
+Voir [assistants.md](assistants.md#assistants-de-lagence-et-mémoire-par-projet-44-livrés).
+
 **Pourquoi.** C'est l'état de l'art des systèmes d'agents fiables : spécialisation, divulgation
 progressive (seul un catalogue court entre dans le contexte), délégation dans un contexte séparé,
 moindre privilège, mémoire explicite plutôt qu'un apprentissage opaque, jeux d'essai.

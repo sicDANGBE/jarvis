@@ -31,6 +31,7 @@ import {
   parseAssistant,
   readAssistantFile,
   serializeAssistant,
+  toolsBeyondAgency,
 } from "./assistants";
 
 const ID = /^[a-z0-9][a-z0-9-]{0,47}$/;
@@ -99,6 +100,15 @@ export class AssistantWorkshop {
   /** Enregistre une nouvelle version ; le numéro suit la plus haute version connue. */
   save(raw: unknown): AssistantDefinition {
     const parsed = parseAssistant(withVersion(raw, 1), "user");
+    const locked = this.store.agencyVersion(parsed.id);
+    const beyond = locked ? toolsBeyondAgency(parsed, locked) : [];
+    if (beyond.length > 0) {
+      throw new AssistantError(
+        beyond[0] === "*"
+          ? "Assistant de l'agence : choisissez ses outils parmi les siens."
+          : `Assistant de l'agence : outils non permis (${beyond.join(", ")}).`,
+      );
+    }
     this.store.reload();
     const known = [
       this.store.get(parsed.id)?.version ?? 0,

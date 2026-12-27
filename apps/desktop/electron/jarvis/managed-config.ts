@@ -6,7 +6,9 @@
  * Règle de sûreté : un bundle invalide, mal signé ou expiré n'écrase jamais le dernier bundle valide.
  */
 import { APPROVAL_MODES, isApprovalMode, type ApprovalsConfig } from "../../contracts/approvals";
+import type { AssistantDefinition } from "../../contracts/assistants";
 import type { AuditConfig } from "../../contracts/audit";
+import { parseAssistant } from "./assistants";
 import type { SandboxConfig } from "./sandbox";
 import { parseAgencySettings, type AgencySettings } from "./managed-settings";
 import { createModelAllowList, parseModelRef } from "./model-policy";
@@ -58,6 +60,8 @@ export interface ManagedConfigBundle {
   readonly sandbox?: SandboxConfig;
   /** Validation des actions de l'agent (issue #53) ; absent : « demander », modifiable. */
   readonly approvals?: ApprovalsConfig;
+  /** Assistants de l'agence (issue #44) : verrouillés, l'utilisateur peut les restreindre. */
+  readonly assistants?: readonly AssistantDefinition[];
   /** Fournisseurs d'identité OIDC (issue #16) : sans eux, pas d'écran de connexion. */
   readonly auth?: {
     readonly providers: readonly OidcProviderConfig[];
@@ -418,8 +422,11 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
   const approvals = raw.approvals === undefined ? undefined : parseApprovals(raw.approvals);
   const sandbox = raw.sandbox === undefined ? undefined : parseSandbox(raw.sandbox);
   const updates = raw.updates === undefined ? undefined : parseUpdates(raw.updates);
+  const assistants =
+    raw.assistants === undefined ? undefined : parseAgencyAssistants(raw.assistants);
   return {
     ...bundle,
+    ...(assistants ? { assistants } : {}),
     ...(updates ? { updates } : {}),
     ...(approvals ? { approvals } : {}),
     ...(sandbox ? { sandbox } : {}),
@@ -430,6 +437,24 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
     ...(llm ? { llm } : {}),
     ...(settings ? { settings } : {}),
   };
+}
+
+/** Assistants fournis par l'agence : 50 au plus, identifiants uniques, chacun validé. */
+function parseAgencyAssistants(raw: unknown): AssistantDefinition[] {
+  if (!Array.isArray(raw) || raw.length > 50)
+    fail("assistants : une liste de 50 assistants au plus");
+  const seen = new Set<string>();
+  return raw.map((entry, index) => {
+    let assistant: AssistantDefinition;
+    try {
+      assistant = parseAssistant(entry, "agency");
+    } catch (error) {
+      fail(`assistants[${index}] : ${(error as Error).message}`);
+    }
+    if (seen.has(assistant.id)) fail(`assistants[${index}] : « ${assistant.id} » est en double`);
+    seen.add(assistant.id);
+    return assistant;
+  });
 }
 
 /** Vérifie la signature Ed25519 puis valide le contenu. Lève une erreur au moindre doute. */

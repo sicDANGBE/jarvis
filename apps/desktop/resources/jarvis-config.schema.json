@@ -485,6 +485,14 @@
       },
       "required": ["enabled"]
     },
+    "assistants": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Assistants fournis par l'agence (issue #44), au format d'un fichier d'assistant (docs/assistants.md). Verrouillés : l'utilisateur peut restreindre leurs outils, pas les étendre ; modèle, dossiers, réseau et budget restent ceux de l'agence.",
+      "items": {
+        "type": "object"
+      }
+    },
     "approvals": {
       "type": "object",
       "additionalProperties": false,

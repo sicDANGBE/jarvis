@@ -327,6 +327,32 @@ budget), `sandbox-extension.ts` et `sandbox-proxy.ts` (bac à sable), `agent-bro
 (navigateur). Tests : `tests/unit/jarvis-assistant-limits.spec.ts`,
 `tests/core/assistant-limits.spec.ts`.
 
+## Assistants de l'agence et mémoire par projet (#44, livrés)
+
+Ils ferment ce qui restait des « profils d'agent » de D17.
+
+- **Généraliste par défaut** : une discussion commence avec Jarvis seul et tous ses outils, tant
+  que l'utilisateur, une mission ou la reconnaissance (A2) n'ont pas confié la demande à un
+  assistant.
+- **Les outils réellement transmis à Pi** : quand un assistant est actif, Pi ne reçoit que les
+  outils de sa fiche technique parmi ceux de la discussion, jamais plus (`setActiveTools`).
+  L'e2e `assistant-agency` vérifie la liste d'outils de chaque requête au modèle.
+- **Assistants de la configuration** : la clé `assistants` de `jarvis-config.json`, ou du bundle
+  signé de l'agence en mode administré, liste jusqu'à 50 assistants au format d'un fichier
+  d'assistant. Chacun est validé comme un fichier, et une erreur rend la configuration invalide.
+  - Ils remplacent un assistant de Jarvis ou d'un paquet de même identifiant.
+  - Ils sont **verrouillés** : l'utilisateur peut garder moins d'outils, réécrire les consignes et
+    la fiche métier ; le modèle, les dossiers, le réseau et le budget restent ceux de l'agence.
+  - L'atelier refuse d'enregistrer une version qui ajoute un outil. Un fichier modifié à la main
+    est ramené aux outils de l'agence à la lecture.
+  - « Revenir à la version livrée » rend la version de l'agence. La liste les marque « Fourni par
+    l'agence ».
+- **Mémoire par projet** : le dernier assistant choisi par l'utilisateur dans un dossier
+  (sélecteur ou `/assistant`) est repris par les nouvelles discussions de ce dossier, avec un
+  message qui le dit. `/assistant off` ou « Jarvis » dans le sélecteur l'oublie. Une mention
+  `@assistant` ou une proposition acceptée ne change pas ce choix. Fichier
+  `<userData>/assistant-projects.json` (droits 0600, 500 dossiers au plus).
+
 ## Missions (A4, livrée)
 
 Réglages › Missions, aussi dans la barre latérale.

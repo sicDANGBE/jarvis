@@ -81,6 +81,11 @@ export interface AssistantsExtensionDeps {
   readonly onNetworkRefused?: (host: string, assistant: AssistantDefinition) => void;
   /** Restreint les navigations du navigateur intégré pendant un de ses outils, ou lève la limite. */
   readonly limitBrowser?: (allows: ((url: string) => boolean) | undefined) => void;
+  /** Assistant retenu par dossier (issue #44) : repris par les nouvelles discussions. */
+  readonly projects?: {
+    readonly get: (folder: string) => string | undefined;
+    readonly set: (folder: string, assistantId: string | undefined) => void;
+  };
 }
 
 /** Une entrée d'activation de cet assistant. */
@@ -256,14 +261,18 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
       return assistant;
     };
 
-    const activate = async (ctx: ExtensionContext, assistant: AssistantDefinition) => {
+    const activate = async (
+      ctx: ExtensionContext,
+      assistant: AssistantDefinition,
+      notice: "assistants.activated" | "assistants.remembered" = "assistants.activated",
+    ) => {
       pi.appendEntry<AssistantEntryData>(ASSISTANT_ENTRY, {
         id: assistant.id,
         version: assistant.version,
       });
       refresh(ctx);
       resetSpend(ctx, assistant);
-      const notes = [deps.t("assistants.activated", { name: deps.displayName(assistant) })];
+      const notes = [deps.t(notice, { name: deps.displayName(assistant) })];
       const modelNote = await applyModel(pi, ctx, assistant, deps);
       if (modelNote) notes.push(modelNote);
       if (assistant.technical.thinking) pi.setThinkingLevel(assistant.technical.thinking);
@@ -278,12 +287,21 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
       ctx.ui.notify(deps.t("assistants.deactivated"), "info");
     };
 
-    pi.on("session_start", (_event, ctx) => {
+    pi.on("session_start", async (_event, ctx) => {
       baseline = undefined;
       declined.clear();
       teamRequested = false;
       teamDeclined = false;
-      refresh(ctx);
+      const branch = ctx.sessionManager.getBranch();
+      const fresh =
+        !branch.some((entry) => entry.type === "message") &&
+        !branch.some((entry) => entry.type === "custom" && entry.customType === ASSISTANT_ENTRY);
+      const rememberedId = fresh ? deps.projects?.get(ctx.cwd) : undefined;
+      const remembered = rememberedId
+        ? deps.assistants().find((assistant) => assistant.id === rememberedId)
+        : undefined;
+      if (remembered) await activate(ctx, remembered, "assistants.remembered");
+      else refresh(ctx);
     });
 
     // `@serveurs …` en tête de message : l'assistant prend la main, le reste part comme message.
@@ -728,6 +746,7 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
           return;
         }
         if (OFF.has(query.toLowerCase())) {
+          deps.projects?.set(ctx.cwd, undefined);
           if (active(ctx)) deactivate(ctx);
           return;
         }
@@ -736,6 +755,8 @@ export function createAssistantsExtension(deps: AssistantsExtensionDeps): Extens
           ctx.ui.notify(deps.t("assistants.unknown", { name: query }), "warning");
           return;
         }
+        // The user's own choice is remembered for this folder (issue #44).
+        deps.projects?.set(ctx.cwd, assistant.id);
         await activate(ctx, assistant);
       },
     });

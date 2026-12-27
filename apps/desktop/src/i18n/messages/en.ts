@@ -1250,6 +1250,7 @@ export const en = {
     "Create, try and share business assistants; when Jarvis hands a request over.",
   "assistants.origin.builtin": "Shipped with Jarvis.",
   "assistants.origin.package": "From a package.",
+  "assistants.origin.agency": "Provided by the agency: you can narrow it, not widen it.",
   "assistants.origin.user": "Yours.",
   "assistants.workshop.title": "Workshop",
   "assistants.workshop.description":

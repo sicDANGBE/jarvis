@@ -416,6 +416,8 @@ const en = {
   "assistants.current": "Active assistant: {name}. /assistant off to go back to Jarvis.",
   "assistants.none": "No assistant is active. Available assistants:",
   "assistants.deactivated": "Back to Jarvis: no assistant is active.",
+  "assistants.remembered":
+    "{name} takes over, as last time in this folder. /assistant off goes back to Jarvis.",
   "assistants.unknown": "No assistant is called « {name} ». Type /assistant to list them.",
   "assistants.activated":
     "Assistant {name} active: it follows its instructions and uses only its tools.",
@@ -562,6 +564,8 @@ const fr: Record<MainMessageKey, string> = {
   "assistants.current": "Assistant actif : {name}. /assistant off pour revenir à Jarvis.",
   "assistants.none": "Aucun assistant n'est actif. Assistants disponibles :",
   "assistants.deactivated": "Retour à Jarvis : aucun assistant n'est actif.",
+  "assistants.remembered":
+    "{name} prend la main, comme la dernière fois dans ce dossier. /assistant off revient à Jarvis.",
   "assistants.unknown":
     "Aucun assistant ne s'appelle « {name} ». Tapez /assistant pour les lister.",
   "assistants.activated":

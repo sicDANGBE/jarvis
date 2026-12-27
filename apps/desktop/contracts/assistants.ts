@@ -57,8 +57,11 @@ export interface AssistantBudget {
 export interface AssistantDefinition {
   readonly id: string;
   readonly version: number;
-  /** Shipped with Jarvis, brought by an installed package, or written by the user. */
-  readonly origin: "builtin" | "package" | "user";
+  /**
+   * Shipped with Jarvis, brought by an installed package, provided by the agency's configuration
+   * (locked: the user can narrow it, never widen it), or written by the user.
+   */
+  readonly origin: "builtin" | "package" | "agency" | "user";
   readonly name: LocalizedText;
   readonly icon?: string;
   readonly business: AssistantBusinessSheet;

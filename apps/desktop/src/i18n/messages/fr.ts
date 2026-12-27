@@ -1303,6 +1303,7 @@ export const fr: Partial<Messages> = {
     "Créer, essayer et partager des assistants métier ; quand Jarvis leur passe la main.",
   "assistants.origin.builtin": "Livré avec Jarvis.",
   "assistants.origin.package": "Venu d'un paquet.",
+  "assistants.origin.agency": "Fourni par l'agence : vous pouvez le restreindre, pas l'étendre.",
   "assistants.origin.user": "Le vôtre.",
   "assistants.workshop.title": "Atelier",
   "assistants.workshop.description":

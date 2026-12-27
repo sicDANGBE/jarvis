@@ -13,6 +13,7 @@ import { assistantToForm, emptyAssistantForm, type AssistantForm } from "./assis
 const ORIGIN_KEYS: Record<AssistantDefinition["origin"], MessageKey> = {
   builtin: "assistants.origin.builtin",
   package: "assistants.origin.package",
+  agency: "assistants.origin.agency",
   user: "assistants.origin.user",
 };
 
