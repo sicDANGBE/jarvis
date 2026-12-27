@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "issuedAt": "2026-12-27T08:00:00.000Z",
+  "expiresAt": "2027-01-10T08:00:00.000Z",
+  "systemPrompt": "Tu assistes les collaborateurs de l'agence. Réponds en français.",
+  "egress": { "mode": "intranet", "hosts": ["llm.agence.lan", "sso.agence.lan"] },
+  "llm": {
+    "baseUrl": "https://llm.agence.lan/v1",
+    "providerId": "agence",
+    "models": [
+      { "id": "mistral-small", "label": "Mistral Small", "contextWindow": 131072 },
+      { "id": "qwen-coder", "label": "Qwen Coder", "contextWindow": 131072, "reasoning": true }
+    ]
+  },
+  "models": { "allowed": ["agence/*"], "default": "agence/mistral-small" },
+  "auth": {
+    "providers": [
+      {
+        "id": "agence",
+        "label": "Compte de l'agence",
+        "issuer": "https://sso.agence.lan/realms/agence",
+        "clientId": "jarvis",
+        "adminRole": "jarvis-admin"
+      }
+    ]
+  },
+  "updates": { "server": "https://maj.agence.lan/jarvis", "channel": "stable" },
+  "settings": {
+    "network.internet": { "value": false, "locked": true },
+    "tasks.runWhenClosed": { "default": true }
+  },
+  "approvals": { "defaultMode": "ask", "offeredModes": ["read-only", "ask"] },
+  "assistants": [
+    {
+      "id": "expert-excel",
+      "version": 1,
+      "name": { "fr": "Expert Excel", "en": "Excel expert" },
+      "business": {
+        "reason": "Les classeurs de l'agence.",
+        "mission": "Construire et vérifier les classeurs.",
+        "whenToCall": ["Un tableau à préparer ou à vérifier"],
+        "instructions": "Suis le gabarit de l'agence."
+      },
+      "technical": { "tools": ["read", "office_read", "office_write"] }
+    }
+  ],
+  "packages": [],
+  "knowledge": [],
+  "features": { "developerMode": false }
+}
