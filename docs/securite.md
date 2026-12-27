@@ -11,7 +11,7 @@ que sous forme de socle (code testé mais non branché) ou de spécification.
 | Isolation des vues d'extension                          | ✅ Opérationnel       | [`electron/extensions/`](../apps/desktop/electron/extensions)                                    |
 | Lanceur Linux et sandbox Chromium                       | ✅ Opérationnel       | [`scripts/after-pack-linux-launcher.cjs`](../apps/desktop/scripts/after-pack-linux-launcher.cjs) |
 | Profil AppArmor pour l'admin                            | ✅ Fourni, à déployer | [`resources/linux/apparmor-jarvis`](../apps/desktop/resources/linux/apparmor-jarvis)             |
-| Configuration signée Ed25519                            | 🧱 Socle non branché  | [`electron/jarvis/managed-config.ts`](../apps/desktop/electron/jarvis/managed-config.ts)         |
+| Configuration signée Ed25519                            | ✅ (issue #100)       | [`electron/jarvis/init-server.ts`](../apps/desktop/electron/jarvis/init-server.ts)               |
 | Passerelle réseau (intranet par défaut)                 | ✅ Opérationnel       | [`electron/jarvis/network-gateway.ts`](../apps/desktop/electron/jarvis/network-gateway.ts)       |
 | `fetch` gardé des outils (`egress-guard`)               | 🧱 Socle non branché  | [`electron/jarvis/egress-guard.ts`](../apps/desktop/electron/jarvis/egress-guard.ts)             |
 | Coffre-fort : écran de gestion (Réglages › Coffre-fort) | ✅ Opérationnel       | [`electron/jarvis/vault-service.ts`](../apps/desktop/electron/jarvis/vault-service.ts)           |
@@ -58,45 +58,58 @@ revérifiées dans le process main et limitées aux fils du dossier de la vue.
 > Ces protections concernent la **vue** (le panneau). Le code « backend » d'une extension Pi, lui,
 > s'exécute dans le process main avec les droits de l'utilisateur, comme dans Pi en terminal.
 
-## Configuration centrale signée Ed25519 — 🧱
+## Configuration centrale signée Ed25519 — ✅ (issue #100, contrat de l'issue #6)
 
-Le serveur de l'agence publie une enveloppe JSON :
+Quand `jarvis-config.json` porte un bloc `server: { url, publicKeys }`, Jarvis demande sa
+configuration au serveur de l'agence ([contrat](api-initialisation.md),
+[`init-server.ts`](../apps/desktop/electron/jarvis/init-server.ts)). Ce bloc est lu dans toutes les
+versions ; la configuration servie remplace alors le reste du fichier.
 
-```json
-{ "payload": "<bundle JSON encodé en base64>", "signature": "<signature Ed25519 en base64>" }
-```
+**L'appel**
 
-La signature porte sur les octets exacts du payload décodé. `openSignedConfig` :
+- C'est un `GET` sans donnée du poste : seulement `Accept`, `User-Agent: Jarvis`, `If-None-Match`
+  et, une fois l'utilisateur connecté, son jeton OIDC.
+- Il passe par la passerelle réseau et la pile réseau de Chromium (autorité de certification de
+  l'agence). L'hôte du serveur reste joignable quelle que soit la politique réseau.
+- HTTPS est obligatoire, sauf vers la boucle locale.
 
-1. vérifie que la clé publique fournie est bien une clé Ed25519 ;
-2. vérifie la signature ;
-3. valide le contenu (`parseManagedConfig`) :
-   - `version` vaut `1` ;
-   - `systemPrompt` est une chaîne de 64 000 caractères au plus ;
-   - `egress.mode` vaut `open`, `allowlist` (avec `hosts`) ou `deny-all` ;
-   - `models.default`, s'il est présent, figure dans `models.allowed` ;
-   - chaque entrée de `knowledge` a un `id` et une `url` en `https` ;
-   - `packages` est une liste de chaînes ; `features.developerMode` vaut `false` par défaut ;
-4. refuse un bundle expiré (`expiresAt`) ou daté de plus de 5 minutes dans le futur (`issuedAt`).
+**La vérification de l'enveloppe** (`openInitEnvelope`, puis `openSignedConfig`)
 
-`loadManagedConfig` récupère l'enveloppe en `https` uniquement. Si elle est valide, elle est mise en
-cache par écriture atomique ; sinon, l'application retombe sur le dernier bundle valide du cache.
-Un bundle invalide n'écrase jamais le cache.
+1. `keyId` choisit la clé parmi `server.publicKeys` ; sans `keyId`, chaque clé est essayée
+   (rotation des clés).
+2. La signature Ed25519 porte sur les octets exacts du payload.
+3. Le contenu est validé (`parseManagedConfig`), y compris les réglages : une clé inconnue est
+   refusée.
+4. Un bundle expiré ou daté de plus de 5 minutes dans le futur est refusé.
+5. Un bundle qui porte `llm.apiKey` est refusé : aucune clé en clair ne vient du serveur.
+6. Un bundle plus ancien que le cache est refusé (anti-retour arrière, #5).
 
-Le format et la procédure de signature sont décrits dans [exploitation.md](exploitation.md).
+**Le cache et l'application**
+
+- L'enveloppe valide est gardée telle quelle (`init-config.json`, droits 0600) et revérifiée à
+  chaque démarrage. Un bundle invalide n'écrase jamais le cache.
+- S'appliquent à chaud : les réglages et leurs verrous, le réseau, les assistants, le prompt, les
+  validations et le mode développeur.
+- Le reste (passerelle LiteLLM, identité, bac à sable, audit, mises à jour, paquets) demande un
+  redémarrage, que Jarvis propose par une notification et un bouton dans Réglages › Application.
+
+**Les cas défavorables**
+
+- **Mode restreint** : sans configuration valide (cache absent ou expiré), Jarvis reste en intranet
+  seul. Internet et les hôtes ouverts par l'utilisateur sont fermés, et l'utilisateur en est
+  averti. Une configuration expirée continue d'encadrer Jarvis : verrous et identité.
+- **`403`** : Jarvis se verrouille avec le message du serveur (texte brut, 300 caractères) et ne
+  lance plus de tâche planifiée en son absence. Le refus est gardé (`init-denied.json`) jusqu'à la
+  prochaine réponse favorable.
 
 **Limites connues**
 
-- Rien n'appelle ce code : pas d'URL de serveur, pas d'emplacement de clé publique, pas de
-  rafraîchissement horaire, et aucun champ du bundle n'est appliqué (prompt système, modèles,
-  paquets, savoirs, mode développeur).
-- **Pas de protection contre le retour en arrière** : un bundle plus ancien mais encore valide
-  (signé, non expiré) est accepté et remplace le cache. Il n'y a pas de comparaison d'`issuedAt`
-  avec le bundle en cache, ni de numéro de séquence.
-- Pas de rotation de clé : une seule clé publique est acceptée à la fois.
-- Quand le cache est utilisé, sa date d'expiration s'applique toujours : au-delà, l'application
-  n'a plus de configuration (`source: "none"`) ; le comportement attendu dans ce cas n'est pas
-  défini.
+- Le bloc `server` est dans un fichier que l'utilisateur peut modifier : un utilisateur qui retire
+  ce bloc repasse en mode local. Empêcher cela suppose un fichier qui n'appartient pas à
+  l'utilisateur (droits du système, AppArmor), hors du périmètre d'une installation sans root.
+- Le verrou du `403` est celui de l'interface, comme la connexion OIDC.
+- L'appel avec le jeton OIDC est vérifié par les tests unitaires ; son e2e demande le Keycloak de
+  développement.
 
 ## Passerelle réseau — ✅
 

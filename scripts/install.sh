@@ -12,6 +12,8 @@
 #   --force                    réinstalle même si la version proposée est déjà installée
 #   --rollback                 rétablit la version précédente, gardée à chaque mise à jour
 #   --file <AppImage>          installe un fichier déjà téléchargé, sans aucun accès réseau
+#   --config <fichier>         dépose la configuration de l'agence (jarvis-config.json, avec son
+#                              bloc « server ») dans ~/.config/Jarvis ; l'ancienne est gardée en .bak
 #   --uninstall                retire Jarvis (les données de ~/.config/Jarvis sont conservées)
 #
 # Codes de sortie : 0 installé ou mis à jour, 3 déjà à jour, 1 erreur, 2 option incorrecte.
@@ -41,6 +43,7 @@ channel=""
 source_opt=""
 action="install"
 local_file=""
+config_file=""
 force=""
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -50,10 +53,12 @@ while [ $# -gt 0 ]; do
     --source=*) source_opt="${1#--source=}"; shift ;;
     --file) local_file="${2:-}"; [ -n "$local_file" ] || { echo "jarvis : --file attend un fichier" >&2; exit 2; }; shift 2 ;;
     --file=*) local_file="${1#--file=}"; shift ;;
+    --config) config_file="${2:-}"; [ -n "$config_file" ] || { echo "jarvis : --config attend un fichier" >&2; exit 2; }; shift 2 ;;
+    --config=*) config_file="${1#--config=}"; shift ;;
     --force) force=1; shift ;;
     --rollback) action="rollback"; shift ;;
     --uninstall) action="uninstall"; shift ;;
-    -h | --help) sed -n '2,23p' "$0" 2>/dev/null || true; exit 0 ;;
+    -h | --help) sed -n '2,25p' "$0" 2>/dev/null || true; exit 0 ;;
     *) echo "jarvis : option inconnue : $1" >&2; exit 2 ;;
   esac
 done
@@ -64,6 +69,21 @@ fail() { printf '%s\n' "jarvis : $*" >&2; exit 1; }
 
 if [ "$(id -u)" = "0" ]; then
   fail "lancez ce script avec votre compte utilisateur, pas en root ni avec sudo."
+fi
+
+# Configuration de l'agence (issue #100) : lue par Jarvis à chaque démarrage, quelle que soit la
+# version ; seul l'utilisateur peut la lire (elle peut citer des adresses internes).
+if [ -n "$config_file" ] && [ "$action" != "uninstall" ]; then
+  [ -f "$config_file" ] && [ -r "$config_file" ] || fail "configuration introuvable : $config_file"
+  grep -q '"server"' "$config_file" || fail "$config_file ne contient pas de bloc « server »."
+  config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/Jarvis"
+  mkdir -p "$config_dir"
+  chmod 700 "$config_dir"
+  target="$config_dir/jarvis-config.json"
+  if [ -f "$target" ] && ! cmp -s "$config_file" "$target"; then cp -p "$target" "$target.bak"; fi
+  (umask 077 && cp "$config_file" "$target.tmp") && mv "$target.tmp" "$target"
+  chmod 600 "$target"
+  say "configuration de l'agence déposée dans $target"
 fi
 
 refresh_desktop_caches() {

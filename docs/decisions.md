@@ -151,6 +151,8 @@ Scénario cible :
   l'AppImage, paramètre de premier lancement, valeur intégrée au build de l'agence).
 
 **Contrat validé le 2026-12-27 (issue #6) :** [api-initialisation.md](api-initialisation.md).
+**Livré (issue #100) :** un bloc `server` dans `jarvis-config.json` met le poste sous la
+configuration signée de l'agence ; sans lui, Jarvis reste en mode local (D21).
 
 **Précisions (2026-11-26).** Le contrat de l'appel d'initialisation sera **défini ensemble, à
 partir des besoins**. Il porte au moins la configuration, les modèles (servis par LiteLLM, voir

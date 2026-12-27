@@ -26,6 +26,16 @@ export const fr: Partial<Messages> = {
   "application.config.title": "Configuration",
   "application.config.description":
     "Le fichier de configuration de l'agence. Son schéma documente chaque champ et sa valeur par défaut.",
+  "application.server.ok": "Configuration reçue du serveur de l'agence",
+  "application.server.pending": "Serveur de l'agence : pas encore interrogé",
+  "application.server.stale":
+    "Serveur de l'agence injoignable : dernière configuration valide conservée",
+  "application.server.restricted":
+    "Aucune configuration valide du serveur de l'agence : intranet seul",
+  "application.server.denied": "Accès refusé par le serveur de l'agence",
+  "application.server.invalid": "Bloc server invalide dans jarvis-config.json",
+  "application.server.validity": "émise le {issued}, valable jusqu'au {expires}",
+  "application.server.lastSuccess": "dernière réponse {at}",
   "application.config.status.loaded": "Configuration appliquée",
   "application.config.status.absent":
     "Aucun fichier de configuration : intranet seul, réglages par défaut",

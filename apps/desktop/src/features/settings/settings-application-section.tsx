@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
-import type { AppConfigCheck, AppConfigState } from "../../../contracts/app-config";
+import type { AppConfigCheck, AppConfigState, InitServerView } from "../../../contracts/app-config";
 import type { BackgroundTasksState } from "../../../contracts/ipc";
 import type { ManagedSettingView } from "../../../contracts/managed-settings";
 import { useTranslation, type MessageKey } from "../../i18n";
@@ -61,6 +61,55 @@ const STATUS_KEYS: Record<AppConfigState["status"], MessageKey> = {
   invalid: "application.config.status.invalid",
   production: "application.config.status.production",
 };
+
+const SERVER_KEYS: Record<InitServerView["status"], MessageKey> = {
+  ok: "application.server.ok",
+  pending: "application.server.pending",
+  stale: "application.server.stale",
+  restricted: "application.server.restricted",
+  denied: "application.server.denied",
+  invalid: "application.server.invalid",
+};
+
+/** The agency's initialization server (issue #100): state, dates, last error, restart. */
+function InitServerRow({
+  server,
+  restartRequired,
+}: {
+  readonly server: InitServerView;
+  readonly restartRequired: boolean;
+}) {
+  const { t } = useTranslation();
+  const date = (value: string) => new Date(value).toLocaleString();
+  const details = [
+    server.url,
+    server.issuedAt && server.expiresAt
+      ? t("application.server.validity", {
+          issued: date(server.issuedAt),
+          expires: date(server.expiresAt),
+        })
+      : undefined,
+    server.lastSuccessAt
+      ? t("application.server.lastSuccess", { at: date(server.lastSuccessAt) })
+      : undefined,
+    server.error,
+  ].filter(Boolean);
+  return (
+    <SettingsRow title={t(SERVER_KEYS[server.status])} description={details.join(" — ")}>
+      {restartRequired ? (
+        <button
+          className="button button--secondary"
+          type="button"
+          onClick={() => {
+            window.piApp?.restartApp().catch(console.error);
+          }}
+        >
+          {t("application.config.restart")}
+        </button>
+      ) : null}
+    </SettingsRow>
+  );
+}
 
 function errorMessage(reason: unknown): string {
   return reason instanceof Error
@@ -304,10 +353,15 @@ export function SettingsApplicationSection({
           title={t("application.config.title")}
           description={t("application.config.description")}
         >
-          <SettingsRow
-            title={t(STATUS_KEYS[config.status])}
-            description={config.error ? `${config.path} — ${config.error}` : config.path}
-          />
+          {config.server ? null : (
+            <SettingsRow
+              title={t(STATUS_KEYS[config.status])}
+              description={config.error ? `${config.path} — ${config.error}` : config.path}
+            />
+          )}
+          {config.server ? (
+            <InitServerRow restartRequired={config.restartRequired} server={config.server} />
+          ) : null}
         </SettingsGroup>
       ) : null}
 

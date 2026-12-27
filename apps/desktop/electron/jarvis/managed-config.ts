@@ -15,9 +15,7 @@ import { createModelAllowList, parseModelRef } from "./model-policy";
 import type { OidcProviderConfig } from "./oidc";
 import type { RequestAuthRule } from "./request-auth";
 import { createPublicKey, verify } from "node:crypto";
-import { readFile } from "node:fs/promises";
 
-import { writeFileAtomicQueued } from "../persistence/atomic-file-write";
 import type { EgressPolicy } from "./egress-guard";
 
 export const MANAGED_CONFIG_VERSION = 1;
@@ -457,10 +455,13 @@ function parseAgencyAssistants(raw: unknown): AssistantDefinition[] {
   });
 }
 
-/** Vérifie la signature Ed25519 puis valide le contenu. Lève une erreur au moindre doute. */
+/**
+ * Vérifie la signature Ed25519 puis valide le contenu. Lève une erreur au moindre doute. Avec
+ * plusieurs clés (rotation, issue #100), une seule doit valider la signature.
+ */
 export function openSignedConfig(
   envelope: unknown,
-  publicKeyPem: string,
+  publicKeyPem: string | readonly string[],
   now: Date = new Date(),
 ): ManagedConfigBundle {
   if (
@@ -472,9 +473,14 @@ export function openSignedConfig(
   }
   const payload = Buffer.from(envelope.payload, "base64");
   const signature = Buffer.from(envelope.signature, "base64");
-  const key = createPublicKey(publicKeyPem);
-  if (key.asymmetricKeyType !== "ed25519") fail("la clé publique doit être Ed25519");
-  if (!verify(null, payload, key, signature)) fail("signature incorrecte");
+  const pems = typeof publicKeyPem === "string" ? [publicKeyPem] : publicKeyPem;
+  if (pems.length === 0) fail("aucune clé publique");
+  const verified = pems.some((pem) => {
+    const key = createPublicKey(pem);
+    if (key.asymmetricKeyType !== "ed25519") fail("la clé publique doit être Ed25519");
+    return verify(null, payload, key, signature);
+  });
+  if (!verified) fail("signature incorrecte");
 
   let json: unknown;
   try {
@@ -486,70 +492,4 @@ export function openSignedConfig(
   if (Date.parse(bundle.expiresAt) <= now.getTime()) fail("bundle expiré");
   if (Date.parse(bundle.issuedAt) > now.getTime() + 5 * 60_000) fail("bundle daté du futur");
   return bundle;
-}
-
-export interface ManagedConfigSourceOptions {
-  readonly url: string;
-  readonly publicKeyPem: string;
-  /** Fichier où l'enveloppe validée est mise en cache (userData). */
-  readonly cachePath: string;
-  readonly fetchImpl?: typeof fetch;
-  readonly now?: () => Date;
-}
-
-export type ManagedConfigResult =
-  | {
-      readonly source: "server" | "cache";
-      readonly bundle: ManagedConfigBundle;
-      readonly warning?: string;
-    }
-  | { readonly source: "none"; readonly error: string };
-
-/** Le bundle en cache s'il est lisible et valide (signature, dates) ; undefined sinon. */
-async function readCachedBundle(
-  cachePath: string,
-  publicKeyPem: string,
-  now: Date,
-): Promise<ManagedConfigBundle | undefined> {
-  try {
-    return openSignedConfig(JSON.parse(await readFile(cachePath, "utf8")), publicKeyPem, now);
-  } catch {
-    return undefined;
-  }
-}
-
-/** Récupère le bundle ; en cas d'échec, retombe sur le dernier bundle valide en cache. */
-export async function loadManagedConfig(
-  options: ManagedConfigSourceOptions,
-): Promise<ManagedConfigResult> {
-  const now = options.now ?? (() => new Date());
-  const fetchImpl = options.fetchImpl ?? fetch;
-  let serverError: string;
-  try {
-    if (!options.url.startsWith("https://")) fail("l'URL du serveur doit être en https");
-    const response = await fetchImpl(options.url, { headers: { accept: "application/json" } });
-    if (!response.ok) fail(`HTTP ${response.status}`);
-    const envelope: unknown = await response.json();
-    const bundle = openSignedConfig(envelope, options.publicKeyPem, now());
-    // Anti-retour arrière (issue #5) : un bundle valide mais plus ancien que celui en cache est
-    // refusé, sinon un tiers pourrait rejouer une ancienne configuration plus permissive.
-    const cached = await readCachedBundle(options.cachePath, options.publicKeyPem, now());
-    if (cached && Date.parse(bundle.issuedAt) < Date.parse(cached.issuedAt)) {
-      fail(
-        `bundle émis le ${bundle.issuedAt}, plus ancien que celui en cache (${cached.issuedAt}) : retour arrière refusé`,
-      );
-    }
-    await writeFileAtomicQueued(options.cachePath, JSON.stringify(envelope), (value) => value);
-    return { source: "server", bundle };
-  } catch (error) {
-    serverError = error instanceof Error ? error.message : String(error);
-  }
-  try {
-    const cached: unknown = JSON.parse(await readFile(options.cachePath, "utf8"));
-    const bundle = openSignedConfig(cached, options.publicKeyPem, now());
-    return { source: "cache", bundle, warning: serverError };
-  } catch (error) {
-    const cacheError = error instanceof Error ? error.message : String(error);
-    return { source: "none", error: `${serverError} ; cache : ${cacheError}` };
-  }
 }

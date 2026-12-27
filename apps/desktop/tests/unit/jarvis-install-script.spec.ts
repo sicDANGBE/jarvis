@@ -1,6 +1,14 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { tmpdir } from "node:os";
@@ -241,6 +249,22 @@ test("install, up to date, remembered channel, cache, resume, rollback, uninstal
     expect(result.output).toContain("empreinte lue dans SHA256SUMS.txt");
     expect(result.status).toBe(0);
     expect(read(path.join(installDir(home), "channel"))).toBe("stable");
+
+    // --config drops the agency's configuration (issue #100), readable by the user only; the
+    // previous one is kept as .bak, and a file without a server block is refused.
+    const agencyFile = path.join(home, "agence.json");
+    writeFileSync(agencyFile, '{"server":{"url":"https://jarvis.agence.lan/v1/jarvis/init"}}');
+    const configFile = path.join(home, ".config", "Jarvis", "jarvis-config.json");
+    writeFileSync(configFile, '{"ancienne":true}');
+    result = await run(home, script, ["--config", agencyFile]);
+    expect(result.output).toContain("configuration de l'agence déposée");
+    expect(read(configFile)).toContain("jarvis.agence.lan");
+    expect(statSync(configFile).mode & 0o777).toBe(0o600);
+    expect(read(`${configFile}.bak`)).toBe('{"ancienne":true}');
+    writeFileSync(agencyFile, "{}");
+    result = await run(home, script, ["--config", agencyFile]);
+    expect(result.status).toBe(1);
+    expect(result.output).toContain("bloc « server »");
 
     // The user's settings were never touched; uninstall keeps them too, and removes the timer of
     // the tasks run while Jarvis is closed (#37).

@@ -29,6 +29,10 @@ const en = {
   "dialog.openFolder.title": "Open workspace folder",
   "dialog.attachFiles.title": "Attach files",
   "dialog.localConfigInvalid": "The local configuration is invalid and was ignored.",
+  "init.restricted":
+    "No valid configuration from the agency's server: intranet only until it answers.",
+  "init.restartRequired":
+    "The agency's configuration has changed: restart Jarvis to apply all of it.",
   "update.available.message": "Version {latest} is available.",
   "update.available.detail": "You have {current}.",
   "update.installRestart": "Update and restart",
@@ -595,6 +599,10 @@ const fr: Record<MainMessageKey, string> = {
   "dialog.openFolder.title": "Ouvrir un dossier de travail",
   "dialog.attachFiles.title": "Joindre des fichiers",
   "dialog.localConfigInvalid": "La configuration locale est invalide et a été ignorée.",
+  "init.restricted":
+    "Aucune configuration valide du serveur de l'agence : intranet seul jusqu'à sa réponse.",
+  "init.restartRequired":
+    "La configuration de l'agence a changé : redémarrez Jarvis pour l'appliquer entièrement.",
   "update.available.message": "La version {latest} est disponible.",
   "update.available.detail": "Vous avez la {current}.",
   "update.installRestart": "Mettre à jour et redémarrer",

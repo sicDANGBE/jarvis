@@ -1,6 +1,6 @@
-# Appel d'initialisation — contrat (validé, issue #6)
+# Appel d'initialisation — contrat (validé, issue #6 ; implémenté, issue #100)
 
-> **Statut : contrat validé le 2026-12-27, pas encore implémenté.**
+> **Statut : contrat validé le 2026-12-27, implémenté par l'issue #100.**
 >
 > - [D4](decisions.md#d4--configuration-propre-à-jarvis-et-initialisation) prévoit un appel
 >   d'initialisation vers le serveur de l'agence. [D21](decisions.md#d21--mode-local-par-défaut)
@@ -8,8 +8,9 @@
 > - Ce document fixe le contrat pour le jour où une agence en fournit un.
 > - Le contenu de la réponse existe déjà côté client : c'est le bundle signé de
 >   [`managed-config.ts`](../apps/desktop/electron/jarvis/managed-config.ts), décrit par
->   [`jarvis-config.schema.json`](../apps/desktop/resources/jarvis-config.schema.json). Le
->   chargement depuis le serveur (`loadManagedConfig`) existe mais n'est pas encore branché.
+>   [`jarvis-config.schema.json`](../apps/desktop/resources/jarvis-config.schema.json). Le client
+>   est [`init-server.ts`](../apps/desktop/electron/jarvis/init-server.ts) ; la mise en service
+>   est décrite dans [exploitation.md](exploitation.md#configuration-centrale-signée).
 > - Les choix tranchés sont résumés dans « [Décisions](#décisions-validées-le-2026-12-27) ».
 > - Cette version remplace la première proposition de novembre 2026. Ses écarts sont repris dans
 >   « [Différences avec la première proposition](#différences-avec-la-première-proposition) ».
@@ -115,8 +116,9 @@ Le client refuse l'enveloppe, sans rien appliquer, dans chacun de ces cas :
 
 ## Rafraîchissement
 
-- Au démarrage, avant l'application des réglages réseau, avec 10 secondes au plus. Au-delà,
-  Jarvis démarre sur le cache.
+- Au démarrage, Jarvis applique aussitôt la dernière configuration valide en cache, puis
+  interroge le serveur dès que sa fenêtre est chargée (10 secondes au plus par appel), pour que
+  l'utilisateur voie l'accès réseau. La réponse s'applique sans redémarrage pour ce qui le permet.
 - Puis toutes les **6 heures** tant que Jarvis est ouvert, et à chaque connexion d'un utilisateur.
   La fréquence est fixe dans la première version : pas de champ `refreshHours`.
 - Un bundle plus récent qui change le réseau, les modèles ou les assistants s'applique à la
@@ -201,5 +203,5 @@ pour qu'un serveur puisse le servir sans changer le client.
 | 11  | Réglages que l'agence peut fixer   | Tout le catalogue des réglages administrés (`managed-settings.ts`) ; une clé inconnue est refusée.        |
 | —   | `403`                              | Jarvis se verrouille et affiche le message du serveur (texte brut, 300 caractères).                       |
 
-L'implémentation (bloc `server`, appel au démarrage et toutes les 6 h, `304`, mode restreint,
-`keyId`, refus de `llm.apiKey` servi) est suivie dans [#100](https://github.com/sicDANGBE/jarvis/issues/100).
+Implémenté par [#100](https://github.com/sicDANGBE/jarvis/issues/100). Seul écart : l'appel au démarrage attend
+la fenêtre au lieu de précéder l'application des réglages, et Jarvis démarre sur le cache.

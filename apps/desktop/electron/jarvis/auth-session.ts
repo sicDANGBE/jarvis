@@ -93,6 +93,11 @@ export class AuthSession {
     return this.accessToken;
   }
 
+  /** Rafraîchit le jeton d'accès maintenant (appel d'initialisation refusé en 401, issue #100). */
+  refreshAccessToken(): Promise<void> {
+    return this.refresh();
+  }
+
   /** Rouvre la session du lancement précédent, si un jeton de rafraîchissement est gardé. */
   async restore(): Promise<void> {
     const stored = this.readStored();

@@ -293,11 +293,16 @@ export class ManagedSettings {
   private userValues: Record<string, SettingValue>;
 
   constructor(
-    private readonly agency: AgencySettings,
+    private agency: AgencySettings,
     private readonly userFile: string,
     private readonly onChange: (key: SettingKey) => void = () => {},
   ) {
     this.userValues = readUserValues(userFile);
+  }
+
+  /** Nouveau bloc `settings` de l'agence (appel d'initialisation, issue #100). */
+  setAgency(agency: AgencySettings): void {
+    this.agency = agency;
   }
 
   get(key: SettingKey): ResolvedSetting {

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { expect, test } from "@playwright/test";
 
 import { createEgressGuard, createGuardedFetch } from "../../electron/jarvis/egress-guard";
-import { loadManagedConfig, openSignedConfig } from "../../electron/jarvis/managed-config";
+import { openSignedConfig } from "../../electron/jarvis/managed-config";
 import {
   createSafeStorageCipher,
   looksLikeSecret,
@@ -124,62 +124,6 @@ test.describe("configuration signée", () => {
         NOW,
       ),
     ).toThrow(/models.default/);
-  });
-
-  test("retombe sur le dernier bundle valide si le serveur échoue", async () => {
-    const { publicKeyPem, seal } = keys();
-    const dir = await mkdtemp(join(tmpdir(), "agence-config-"));
-    try {
-      const cachePath = join(dir, "managed-config.json");
-      const ok = (() => Promise.resolve(Response.json(seal(bundle())))) as typeof fetch;
-      const down = (() => Promise.reject(new Error("réseau coupé"))) as typeof fetch;
-      const url = "https://config.agence.fr/bundle.json";
-      expect(
-        (await loadManagedConfig({ url, publicKeyPem, cachePath, fetchImpl: ok, now: () => NOW }))
-          .source,
-      ).toBe("server");
-      const fallback = await loadManagedConfig({
-        url,
-        publicKeyPem,
-        cachePath,
-        fetchImpl: down,
-        now: () => NOW,
-      });
-      expect(fallback.source).toBe("cache");
-      const forged = (() =>
-        Promise.resolve(
-          Response.json(keys().seal(bundle({ egress: { mode: "open" } }))),
-        )) as typeof fetch;
-      const rejected = await loadManagedConfig({
-        url,
-        publicKeyPem,
-        cachePath,
-        fetchImpl: forged,
-        now: () => NOW,
-      });
-      expect(rejected.source).toBe("cache");
-      expect(await readFile(cachePath, "utf8")).not.toContain("open");
-
-      // Issue #5 : un bundle bien signé mais plus ancien que le cache est refusé.
-      const older = (() =>
-        Promise.resolve(
-          Response.json(
-            seal(bundle({ issuedAt: "2026-01-01T00:00:00Z", egress: { mode: "open" } })),
-          ),
-        )) as typeof fetch;
-      const replay = await loadManagedConfig({
-        url,
-        publicKeyPem,
-        cachePath,
-        fetchImpl: older,
-        now: () => NOW,
-      });
-      expect(replay.source).toBe("cache");
-      expect(replay.source === "cache" ? replay.warning : "").toMatch(/retour arrière refusé/);
-      expect(await readFile(cachePath, "utf8")).not.toContain("open");
-    } finally {
-      await rm(dir, { recursive: true, force: true });
-    }
   });
 });
 

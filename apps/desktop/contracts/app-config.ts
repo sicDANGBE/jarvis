@@ -11,6 +11,22 @@ export interface AppConfigState {
   readonly error?: string;
   /** Saved since startup: some changes apply only after a restart. */
   readonly restartRequired: boolean;
+  /** The agency's initialization server, when jarvis-config.json declares one (issue #100). */
+  readonly server?: InitServerView;
+}
+
+/** The initialization call as Settings › Application shows it (issue #100). */
+export interface InitServerView {
+  /**
+   * ok: answered since startup; pending: not asked yet; stale: unreachable, valid configuration
+   * kept; restricted: no valid configuration, intranet only; denied: 403; invalid: `server` block.
+   */
+  readonly status: "ok" | "pending" | "stale" | "restricted" | "denied" | "invalid";
+  readonly url?: string;
+  readonly issuedAt?: string;
+  readonly expiresAt?: string;
+  readonly lastSuccessAt?: string;
+  readonly error?: string;
 }
 
 export type AppConfigCheck =
