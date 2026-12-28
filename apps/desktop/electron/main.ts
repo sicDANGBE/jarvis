@@ -161,6 +161,7 @@ import { hostAllowed, restrictionOf } from "./jarvis/assistant-limits";
 import { reviewAction } from "./jarvis/reviewer";
 import { isApprovalMode, type ApprovalsConfig } from "../contracts/approvals";
 import { detectDesktopTools } from "./jarvis/desktop-tools";
+import { McpCatalog } from "./jarvis/mcp-catalog";
 import { EncryptedTextBackend, McpSecretBindings, moveMcpJsonSecrets } from "./jarvis/mcp-secrets";
 import { takeReleaseNotice } from "./jarvis/release-notice";
 import { buildUsageReport } from "./jarvis/usage-report";
@@ -2703,16 +2704,23 @@ function providerCredentialStore(): EncryptedCredentialStore | undefined {
 // MCP credentials (issue #15): OAuth tokens encrypted in mcp-auth.json.enc, plain keys of the
 // global mcp.json moved into the vault and bound to their server. Without a keyring, Pi keeps
 // its plain files and the reason is logged.
+// One instance: it caches the bindings, and the agency's catalogue adds to them (issue #34).
+let mcpBindings: McpSecretBindings | undefined;
+function mcpSecretBindings(cipher: SecretCipher): McpSecretBindings {
+  mcpBindings ??= new McpSecretBindings(
+    path.join(configuredUserDataDir, "mcp-secrets.enc"),
+    cipher,
+  );
+  return mcpBindings;
+}
+
 function mcpSecretOptions(): McpSecretOptions | undefined {
   const cipher = keyringCipher();
   if (!cipher) {
     console.warn("[jarvis] no secure keyring: MCP credentials stay in mcp-auth.json");
     return undefined;
   }
-  const bindings = new McpSecretBindings(
-    path.join(configuredUserDataDir, "mcp-secrets.enc"),
-    cipher,
-  );
+  const bindings = mcpSecretBindings(cipher);
   let vault: SecretVault | undefined;
   return {
     credentialsBackend: new EncryptedTextBackend({
@@ -3472,6 +3480,37 @@ app
           chooseTitle: (kind) =>
             mainT(kind === "folder" ? "packages.chooseFolder" : "packages.chooseArchive"),
           suggested: () => agencyConfig?.tools?.suggested ?? [],
+          mcpCatalog: new McpCatalog({
+            catalog: () => agencyConfig?.mcpServers ?? [],
+            installedNames: async () => {
+              const first = (await store.getState()).workspaces[0];
+              if (!first) return [];
+              return (await store.listMcpServers(first.id)).servers
+                .filter((server) => server.scope === "global")
+                .map((server) => server.name);
+            },
+            hasSecret: async (name) => (await vaultService.opened())?.has(name) ?? false,
+            storeSecret: async (name, value) => {
+              await vaultService.set(name, value);
+            },
+            bindSecret: (binding) => {
+              const cipher = keyringCipher();
+              if (!cipher) throw new Error(mainT("mcpCatalog.noKeyring"));
+              mcpSecretBindings(cipher).add(binding);
+            },
+            addServer: async (server) => {
+              const first = (await store.getState()).workspaces[0];
+              if (!first) throw new Error(mainT("mcpCatalog.noWorkspace"));
+              const next = await store.addMcpServer(first.id, server);
+              if (next.lastError) throw new Error(next.lastError);
+            },
+            removeServer: async (name) => {
+              const first = (await store.getState()).workspaces[0];
+              if (!first) throw new Error(mainT("mcpCatalog.noWorkspace"));
+              const next = await store.removeMcpServer(first.id, name);
+              if (next.lastError) throw new Error(next.lastError);
+            },
+          }),
         }),
         vault: vaultService,
         appConfig: appConfigCapability,
@@ -3545,7 +3584,9 @@ app
         appFeatures: () => ({
           developerMode: agencyConfig?.features.developerMode ?? true,
           ...(agencyConfig?.tools?.allowed ? { toolsAllowed: agencyConfig.tools.allowed } : {}),
-          ...(agencyConfig?.tools?.suggested.length ? { toolsSuggested: true } : {}),
+          ...(agencyConfig?.tools?.suggested.length || agencyConfig?.mcpServers?.length
+            ? { toolsSuggested: true }
+            : {}),
         }),
         // The office row follows the suite Jarvis will use, the user's choice included (#30).
         desktopTools: async () => {

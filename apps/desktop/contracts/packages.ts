@@ -5,6 +5,7 @@
  */
 
 /** A text in the interface's languages; French is the reference. */
+import type { McpCatalogView } from "./mcp-catalog";
 import type { SuggestedToolView } from "./tool-policy";
 
 export type LocalizedText = string | { readonly fr: string; readonly en?: string };
@@ -69,6 +70,8 @@ export interface PackagesState {
   readonly catalogErrors: readonly { readonly catalog: string; readonly message: string }[];
   /** Tool packages the agency offers (issue #33), installed in one click. */
   readonly suggested: readonly SuggestedToolView[];
+  /** The agency's MCP server catalogue (issue #34), installed in one click. */
+  readonly mcpCatalog: readonly McpCatalogView[];
 }
 
 /** A package read and waiting for the user's agreement. Nothing of it has run. */

@@ -2268,6 +2268,11 @@ export const en = {
   "packages.suggested.description": "Tools your agency has validated. Installed for every project.",
   "packages.suggested.installed": "Installed ({version})",
   "packages.suggested.installing": "Installing…",
+  "packages.mcpCatalog": "Agency MCP servers",
+  "packages.mcpCatalog.description":
+    "Servers your agency has prepared. Credentials are kept in the vault.",
+  "packages.mcpCatalog.installed": "Installed",
+  "packages.mcpCatalog.secret": "{label} (kept in the vault)",
   "packages.installed": "Installed",
   "packages.installed.none": "No package added.",
   "packages.available": "Available",

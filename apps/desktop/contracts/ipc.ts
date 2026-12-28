@@ -269,6 +269,9 @@ export const desktopIpc = {
   choosePackage: "jarvis:choose-package",
   installPackage: "jarvis:install-package",
   installSuggestedPackage: "jarvis:install-suggested-package",
+  removeSuggestedPackage: "jarvis:remove-suggested-package",
+  installCatalogMcpServer: "jarvis:install-catalog-mcp-server",
+  removeCatalogMcpServer: "jarvis:remove-catalog-mcp-server",
   discardPackage: "jarvis:discard-package",
   removePackage: "jarvis:remove-package",
   setPackageActive: "jarvis:set-package-active",
@@ -949,6 +952,13 @@ export interface PiDesktopApi {
   installPackage(token: string, workspaceId: string, everywhere: boolean): Promise<PackagesState>;
   /** Installs, for every project, a package the agency offers (issue #33). */
   installSuggestedPackage(id: string): Promise<PackagesState>;
+  removeSuggestedPackage(id: string): Promise<PackagesState>;
+  /** Installs a server of the agency's catalogue; `secrets` are the values the user typed. */
+  installCatalogMcpServer(
+    id: string,
+    secrets: Readonly<Record<string, string>>,
+  ): Promise<PackagesState>;
+  removeCatalogMcpServer(id: string): Promise<PackagesState>;
   discardPackage(token: string): Promise<void>;
   removePackage(path: string): Promise<PackagesState>;
   setPackageActive(

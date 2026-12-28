@@ -134,6 +134,20 @@ Le champ `tools` de la configuration de l'agence (servie par son serveur ou loca
 
 Limite : un outil proposé n'est pas ajouté d'office à `allowed` ; l'agence liste aussi ses outils.
 
+## Catalogue de serveurs MCP de l'agence — ✅ (issue #34, décision D13)
+
+- `mcpServers` (50 au plus) décrit des serveurs HTTP (`url`, `headers`) ou locaux (`command`,
+  `args`, `env`). Les valeurs ne citent que des secrets déclarés dans `secrets` de l'entrée, par
+  `{{secret:nom}}` ; un secret sert à un seul serveur du catalogue. Pas d'identifiants dans l'URL.
+- Tout utilisateur installe un serveur en un clic depuis Réglages › Paquets : l'agence s'en porte
+  garante. Jarvis l'écrit dans le `mcp.json` global avec les références seulement ; la valeur saisie
+  va au coffre (chiffré par le trousseau) et le secret est **lié** au serveur (nom et URL ou
+  commande), comme les clés déplacées par #15. Sans trousseau, l'installation est refusée.
+- Le main refuse un identifiant que l'agence ne propose pas ; les valeurs saisies sont validées
+  (10 au plus, 8 Kio chacune) et ne repassent jamais vers l'interface.
+- Retirer le serveur l'enlève du `mcp.json` ; le secret reste au coffre, où l'utilisateur le gère.
+- Un serveur local tourne dans le bac à sable des commandes, comme tout serveur stdio (#55).
+
 ## Passerelle réseau — ✅
 
 Règle du projet : **aucune métrique ni télémétrie ne sort du poste**, **intranet par défaut**, et

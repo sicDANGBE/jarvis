@@ -431,7 +431,8 @@ un administrateur), la valeur par défaut quand la traçabilité est activée.
 - On doit pouvoir **proposer facilement des serveurs MCP** et une **bibliothèque de plugins**.
 
 **Livré (issue #33).** Champ `tools` de la configuration : `allowed` (noms ou préfixes `*`),
-`suggested` (paquets installés en un clic par tout utilisateur). Voir
+`suggested` (paquets installés et retirés en un clic par tout utilisateur). Catalogue de serveurs
+MCP `mcpServers` (issue #34), identifiants demandés à l'installation et gardés au coffre. Voir
 [securite.md](securite.md#outils-validés-par-lagence--issue-33-décision-d13).
 
 **Conséquences.** La liste des outils autorisés fait partie de la réponse d'initialisation

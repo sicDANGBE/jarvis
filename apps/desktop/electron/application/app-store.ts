@@ -32,6 +32,7 @@ import {
   applyHostUiRequestToExtensionUiState,
   type GenerateThreadTitleOptions,
   isExtensionUiDialogRequest,
+  type NewMcpServer,
   PiSdkDriver,
   createSshAwareDriver,
   type PiSdkDriverConfig,
@@ -2268,7 +2269,11 @@ export class DesktopAppStore {
     };
   }
 
-  async addMcpServer(workspaceId: string, server: NewMcpServerInput): Promise<DesktopAppState> {
+  /** `NewMcpServer` adds headers or env, for the agency's catalogue (issue #34). */
+  async addMcpServer(
+    workspaceId: string,
+    server: NewMcpServerInput | NewMcpServer,
+  ): Promise<DesktopAppState> {
     // The global file reaches every folder, so a clash with any folder's project file counts.
     return this.withMcpConfigChange(workspaceId, "global", (ws) =>
       this.driver.runtimeSupervisor.addMcpServer(

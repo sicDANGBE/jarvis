@@ -259,6 +259,15 @@ contextBridge.exposeInMainWorld("piApp", {
     ipcRenderer.invoke(desktopIpc.choosePackage, kind) as Promise<PackagePreview | null>,
   installSuggestedPackage: (id: string) =>
     ipcRenderer.invoke(desktopIpc.installSuggestedPackage, id) as Promise<PackagesState>,
+  removeSuggestedPackage: (id: string) =>
+    ipcRenderer.invoke(desktopIpc.removeSuggestedPackage, id) as Promise<PackagesState>,
+  installCatalogMcpServer: (id: string, secrets: Readonly<Record<string, string>>) =>
+    ipcRenderer.invoke(desktopIpc.installCatalogMcpServer, {
+      id,
+      secrets,
+    }) as Promise<PackagesState>,
+  removeCatalogMcpServer: (id: string) =>
+    ipcRenderer.invoke(desktopIpc.removeCatalogMcpServer, id) as Promise<PackagesState>,
   installPackage: (token: string, workspaceId: string, everywhere: boolean) =>
     ipcRenderer.invoke(desktopIpc.installPackage, {
       token,

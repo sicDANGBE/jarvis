@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { builtinPackageIds, type BuiltinPackageId } from "../../../contracts/features";
+import type { McpCatalogView } from "../../../contracts/mcp-catalog";
 import {
   localizedText,
   packageCategories,
@@ -110,6 +111,9 @@ export function PackagesPage({ folders }: { readonly folders: readonly PackageFo
   const suggested = (state?.suggested ?? []).filter((entry) =>
     `${entry.id} ${localizedText(entry.label, locale)}`.toLowerCase().includes(words),
   );
+  const mcpCatalog = (state?.mcpCatalog ?? []).filter((entry) =>
+    `${entry.id} ${localizedText(entry.label, locale)}`.toLowerCase().includes(words),
+  );
   const filtering = words.length > 0 || category !== "all";
 
   const readGit = (event: FormEvent) => {
@@ -169,9 +173,22 @@ export function PackagesPage({ folders }: { readonly folders: readonly PackageFo
               description={entry.description ? localizedText(entry.description, locale) : entry.id}
             >
               {entry.installedVersion ? (
-                <span className="tool-state" data-state="available">
-                  {t("packages.suggested.installed", { version: entry.installedVersion })}
-                </span>
+                <>
+                  <span className="tool-state" data-state="available">
+                    {t("packages.suggested.installed", { version: entry.installedVersion })}
+                  </span>
+                  <button
+                    className="button button--secondary"
+                    data-testid="remove-suggested"
+                    disabled={pending}
+                    type="button"
+                    onClick={() =>
+                      act(async () => setState(await api.removeSuggestedPackage(entry.id)))
+                    }
+                  >
+                    {t("packages.remove")}
+                  </button>
+                </>
               ) : (
                 <button
                   className="button button--primary"
@@ -186,6 +203,25 @@ export function PackagesPage({ folders }: { readonly folders: readonly PackageFo
                 </button>
               )}
             </SettingsRow>
+          ))}
+        </SettingsGroup>
+      ) : null}
+
+      {mcpCatalog.length > 0 ? (
+        <SettingsGroup
+          title={t("packages.mcpCatalog")}
+          description={t("packages.mcpCatalog.description")}
+        >
+          {mcpCatalog.map((entry) => (
+            <McpCatalogRow
+              key={entry.id}
+              entry={entry}
+              pending={pending}
+              onInstall={(secrets) =>
+                act(async () => setState(await api.installCatalogMcpServer(entry.id, secrets)))
+              }
+              onRemove={() => act(async () => setState(await api.removeCatalogMcpServer(entry.id)))}
+            />
           ))}
         </SettingsGroup>
       ) : null}
@@ -329,6 +365,81 @@ export function PackagesPage({ folders }: { readonly folders: readonly PackageFo
         </>
       ) : null}
     </>
+  );
+}
+
+/** A server of the agency's catalogue: missing credentials are typed here, then kept in the vault. */
+function McpCatalogRow({
+  entry,
+  pending,
+  onInstall,
+  onRemove,
+}: {
+  readonly entry: McpCatalogView;
+  readonly pending: boolean;
+  readonly onInstall: (secrets: Readonly<Record<string, string>>) => void;
+  readonly onRemove: () => void;
+}) {
+  const { t, locale } = useTranslation();
+  const [values, setValues] = useState<Record<string, string>>({});
+  const missing = entry.secrets.filter((secret) => !secret.stored);
+  const ready = missing.every((secret) => values[secret.name]?.trim());
+  return (
+    <div className="package-row" data-testid="mcp-catalog-server">
+      <SettingsRow
+        title={localizedText(entry.label, locale)}
+        description={entry.description ? localizedText(entry.description, locale) : entry.id}
+      >
+        {entry.installed ? (
+          <>
+            <span className="tool-state" data-state="available">
+              {t("packages.mcpCatalog.installed")}
+            </span>
+            <button
+              className="button button--secondary"
+              disabled={pending}
+              type="button"
+              onClick={onRemove}
+            >
+              {t("packages.remove")}
+            </button>
+          </>
+        ) : (
+          <button
+            className="button button--primary"
+            data-testid="install-mcp-server"
+            disabled={pending || !ready}
+            type="button"
+            onClick={() => {
+              onInstall(values);
+              setValues({});
+            }}
+          >
+            {t("packages.install")}
+          </button>
+        )}
+      </SettingsRow>
+      {!entry.installed
+        ? missing.map((secret) => (
+            <label className="settings-row mcp-catalog-secret" key={secret.name}>
+              <span>
+                {t("packages.mcpCatalog.secret", { label: localizedText(secret.label, locale) })}
+              </span>
+              <input
+                aria-label={localizedText(secret.label, locale)}
+                autoComplete="off"
+                className="settings-search"
+                spellCheck={false}
+                type="password"
+                value={values[secret.name] ?? ""}
+                onChange={(event) =>
+                  setValues((current) => ({ ...current, [secret.name]: event.currentTarget.value }))
+                }
+              />
+            </label>
+          ))
+        : null}
+    </div>
   );
 }
 

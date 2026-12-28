@@ -5,6 +5,7 @@ import type { DesktopAppState } from "../../contracts/desktop-state";
 import type { PackagesState } from "../../contracts/packages";
 import type { SuggestedTool, SuggestedToolView } from "../../contracts/tool-policy";
 import type { PackageCapabilities } from "../ipc/register-packages-ipc";
+import type { McpCatalog } from "./mcp-catalog";
 import { PackageError } from "./package-manifest";
 import type { PackageStore } from "./package-store";
 
@@ -20,6 +21,8 @@ interface PackageHost {
   readonly chooseTitle: (kind: "folder" | "archive") => string;
   /** Tool packages the agency offers (issue #33). */
   readonly suggested: () => readonly SuggestedTool[];
+  /** The agency's MCP catalogue (issue #34); absent: empty. */
+  readonly mcpCatalog?: McpCatalog;
 }
 
 export function createPackageCapabilities(host: PackageHost): PackageCapabilities {
@@ -37,7 +40,8 @@ export function createPackageCapabilities(host: PackageHost): PackageCapabilitie
         ...(installedVersion === undefined ? {} : { installedVersion }),
       };
     });
-    return { installed, ...catalogs, suggested };
+    const mcpCatalog = host.mcpCatalog ? await host.mcpCatalog.list() : [];
+    return { installed, ...catalogs, suggested, mcpCatalog };
   };
   const setActive = async (
     workspaceId: string,
@@ -86,6 +90,28 @@ export function createPackageCapabilities(host: PackageHost): PackageCapabilitie
       }
       const path = await host.store.commit(preview.token);
       await setActive(first.id, path, "user", true);
+      return state();
+    },
+    removeSuggested: async (id) => {
+      if (!host.suggested().some((entry) => entry.id === id)) {
+        throw new PackageError("L'agence ne propose pas ce paquet.");
+      }
+      const entry = (await host.store.installed(host.workspaces())).find(
+        (item) => item.manifest?.name === id && host.store.owns(item.path),
+      );
+      if (!entry) throw new PackageError("Ce paquet n'est pas installé.");
+      await turnOffEverywhere(entry.path);
+      await host.store.remove(entry.path);
+      return state();
+    },
+    installMcpServer: async (id, secrets) => {
+      if (!host.mcpCatalog) throw new PackageError("L'agence ne propose pas ce serveur.");
+      await host.mcpCatalog.install(id, secrets);
+      return state();
+    },
+    removeMcpServer: async (id) => {
+      if (!host.mcpCatalog) throw new PackageError("L'agence ne propose pas ce serveur.");
+      await host.mcpCatalog.remove(id);
       return state();
     },
     discard: (token) => host.store.discard(token),

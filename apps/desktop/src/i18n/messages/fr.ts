@@ -2353,6 +2353,11 @@ export const fr: Partial<Messages> = {
     "Des outils validés par votre agence. Installés pour tous les projets.",
   "packages.suggested.installed": "Installé ({version})",
   "packages.suggested.installing": "Installation…",
+  "packages.mcpCatalog": "Serveurs MCP de l'agence",
+  "packages.mcpCatalog.description":
+    "Des serveurs préparés par votre agence. Les identifiants sont gardés dans le coffre.",
+  "packages.mcpCatalog.installed": "Installé",
+  "packages.mcpCatalog.secret": "{label} (gardé dans le coffre)",
   "packages.installed": "Installés",
   "packages.installed.none": "Aucun paquet ajouté.",
   "packages.available": "Disponibles",

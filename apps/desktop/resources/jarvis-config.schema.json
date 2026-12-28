@@ -628,6 +628,138 @@
         }
       }
     },
+    "mcpServers": {
+      "type": "array",
+      "maxItems": 50,
+      "description": "Catalogue de serveurs MCP de l'agence (issue #34), installés en un clic par tout utilisateur depuis Réglages › Paquets. Les identifiants déclarés dans « secrets » sont demandés à l'installation et gardés dans le coffre ; les en-têtes et variables les citent par {{secret:nom}}.",
+      "items": {
+        "type": "object",
+        "required": ["id", "label"],
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9_-]{1,64}$",
+            "description": "Nom du serveur dans mcp.json."
+          },
+          "label": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "object",
+                "required": ["fr"],
+                "properties": {
+                  "fr": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "en": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "description": {
+            "oneOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "object",
+                "required": ["fr"],
+                "properties": {
+                  "fr": {
+                    "type": "string",
+                    "maxLength": 500
+                  },
+                  "en": {
+                    "type": "string",
+                    "maxLength": 500
+                  }
+                },
+                "additionalProperties": false
+              }
+            ]
+          },
+          "url": {
+            "type": "string",
+            "description": "Serveur HTTP (http ou https)."
+          },
+          "headers": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "En-têtes ; une valeur peut citer {{secret:nom}}."
+          },
+          "command": {
+            "type": "string",
+            "description": "Serveur local (stdio) : commande à lancer."
+          },
+          "args": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "env": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "maxLength": 2000
+            },
+            "description": "Variables ; une valeur peut citer {{secret:nom}}."
+          },
+          "secrets": {
+            "type": "array",
+            "maxItems": 10,
+            "items": {
+              "type": "object",
+              "required": ["name", "label"],
+              "additionalProperties": false,
+              "properties": {
+                "name": {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.-]{1,64}$",
+                  "description": "Nom du secret dans le coffre ; un secret sert à un seul serveur."
+                },
+                "label": {
+                  "oneOf": [
+                    {
+                      "type": "string",
+                      "maxLength": 500
+                    },
+                    {
+                      "type": "object",
+                      "required": ["fr"],
+                      "properties": {
+                        "fr": {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        "en": {
+                          "type": "string",
+                          "maxLength": 500
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "approvals": {
       "type": "object",
       "additionalProperties": false,

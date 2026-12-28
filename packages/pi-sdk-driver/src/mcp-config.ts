@@ -37,7 +37,17 @@ export interface McpServerListing {
 }
 
 export type NewMcpServer = { readonly name: string; readonly description?: string } & (
-  { readonly command: string; readonly args?: readonly string[] } | { readonly url: string }
+  | {
+      readonly command: string;
+      readonly args?: readonly string[];
+      /** Variables for the server; values may be `{{secret:name}}` references. */
+      readonly env?: Readonly<Record<string, string>>;
+    }
+  | {
+      readonly url: string;
+      /** Request headers; values may be `{{secret:name}}` references. */
+      readonly headers?: Readonly<Record<string, string>>;
+    }
 );
 
 export interface McpConfigLocation {
@@ -213,12 +223,18 @@ function transportConfig(server: NewMcpServer): Record<string, unknown> {
     if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
       throw new Error("MCP server URL must be a valid http:// or https:// URL");
     }
-    return { url };
+    return server.headers && Object.keys(server.headers).length > 0
+      ? { url, headers: { ...server.headers } }
+      : { url };
   }
   const command = server.command.trim();
   if (!command) throw new Error("MCP server command must not be empty");
   const args = server.args ?? [];
-  return args.length > 0 ? { command, args: [...args] } : { command };
+  return {
+    command,
+    ...(args.length > 0 ? { args: [...args] } : {}),
+    ...(server.env && Object.keys(server.env).length > 0 ? { env: { ...server.env } } : {}),
+  };
 }
 
 function summarizeServer(

@@ -30,6 +30,9 @@ const en = {
   "dialog.attachFiles.title": "Attach files",
   "dialog.localConfigInvalid": "The local configuration is invalid and was ignored.",
   "tools.notValidated": "The tool {tool} is not validated by the agency: it is not available.",
+  "mcpCatalog.noKeyring":
+    "No secure keyring on this computer: the server's credentials cannot be kept.",
+  "mcpCatalog.noWorkspace": "Open a working folder first.",
   "init.restricted":
     "No valid configuration from the agency's server: intranet only until it answers.",
   "init.restartRequired":
@@ -601,6 +604,9 @@ const fr: Record<MainMessageKey, string> = {
   "dialog.attachFiles.title": "Joindre des fichiers",
   "dialog.localConfigInvalid": "La configuration locale est invalide et a été ignorée.",
   "tools.notValidated": "L'outil {tool} n'est pas validé par l'agence : il n'est pas disponible.",
+  "mcpCatalog.noKeyring":
+    "Pas de trousseau sécurisé sur ce poste : les identifiants du serveur ne peuvent pas être gardés.",
+  "mcpCatalog.noWorkspace": "Ouvrez d'abord un dossier de travail.",
   "init.restricted":
     "Aucune configuration valide du serveur de l'agence : intranet seul jusqu'à sa réponse.",
   "init.restartRequired":

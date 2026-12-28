@@ -12,6 +12,10 @@ export interface PackageCapabilities {
   install(token: string, workspaceId: string, everywhere: boolean): Promise<PackagesState>;
   /** A package the agency offers: the agency vouches for it, so any user may install it. */
   installSuggested(id: string): Promise<PackagesState>;
+  removeSuggested(id: string): Promise<PackagesState>;
+  /** The agency's MCP catalogue (issue #34): vouched for by the agency, so open to any user. */
+  installMcpServer(id: string, secrets: Readonly<Record<string, string>>): Promise<PackagesState>;
+  removeMcpServer(id: string): Promise<PackagesState>;
   discard(token: string): Promise<void>;
   remove(path: string): Promise<PackagesState>;
   setActive(
@@ -85,6 +89,40 @@ export function registerPackagesIpc(
     desktopIpc.installSuggestedPackage,
     (id) => text(id, "id"),
     (id) => packages.installSuggested(id),
+  );
+  handle(
+    desktopIpc.removeSuggestedPackage,
+    (id) => text(id, "id"),
+    (id) => packages.removeSuggested(id),
+  );
+  handle(
+    desktopIpc.removeCatalogMcpServer,
+    (id) => text(id, "id"),
+    (id) => packages.removeMcpServer(id),
+  );
+  handle(
+    desktopIpc.installCatalogMcpServer,
+    (raw) => {
+      const input = raw as { id?: unknown; secrets?: unknown } | null;
+      const secrets: Record<string, string> = {};
+      const given = input?.secrets;
+      if (given !== undefined) {
+        if (typeof given !== "object" || given === null || Array.isArray(given)) {
+          throw new TypeError("secrets must be an object");
+        }
+        const entries = Object.entries(given);
+        if (entries.length > 10) throw new TypeError("Too many secrets");
+        for (const [name, value] of entries) {
+          if (!/^[A-Za-z0-9_.-]{1,64}$/.test(name)) throw new TypeError("Invalid secret name");
+          if (typeof value !== "string" || value.length > 8192) {
+            throw new TypeError("Invalid secret value");
+          }
+          secrets[name] = value;
+        }
+      }
+      return { id: text(input?.id, "id"), secrets };
+    },
+    ({ id, secrets }) => packages.installMcpServer(id, secrets),
   );
   handle(
     desktopIpc.discardPackage,

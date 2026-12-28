@@ -104,6 +104,31 @@ Ils apparaissent dans Réglages › Paquets, groupe « Proposés par l'agence »
 utilisateurs, et s'installent en un clic pour tous les projets. L'`id` doit être le nom du paquet
 (`package.json`). Pensez à lister ses outils dans `allowed` si la liste existe.
 
+Un paquet proposé se retire aussi en un clic (bouton Retirer du même groupe).
+
+### Serveurs MCP de l'agence
+
+La configuration de l'agence peut aussi proposer des serveurs MCP prêts à l'emploi (`mcpServers`,
+issue #34) :
+
+```json
+"mcpServers": [
+  {
+    "id": "docs",
+    "label": { "fr": "Documentation", "en": "Docs" },
+    "url": "https://mcp.agence.fr/docs",
+    "headers": { "Authorization": "Bearer {{secret:docs-token}}" },
+    "secrets": [{ "name": "docs-token", "label": { "fr": "Jeton", "en": "Token" } }]
+  },
+  { "id": "fichiers", "label": "Fichiers", "command": "npx", "args": ["-y", "serveur-fichiers"] }
+]
+```
+
+Ils apparaissent dans Réglages › Paquets, groupe « Serveurs MCP de l'agence », pour tous les
+utilisateurs. Un clic les écrit dans le `mcp.json` global ; les identifiants déclarés dans
+`secrets` sont saisis une fois, gardés dans le coffre et liés à ce serveur. Retirer le serveur
+laisse le secret dans le coffre (Réglages › Coffre), réutilisé s'il est réinstallé.
+
 ### Catalogue
 
 Un catalogue est un dossier qui contient un sous-dossier par paquet. Ajoutez son chemin absolu au

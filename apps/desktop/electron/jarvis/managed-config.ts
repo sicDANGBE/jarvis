@@ -10,6 +10,7 @@ import type { AssistantDefinition } from "../../contracts/assistants";
 import type { AuditConfig } from "../../contracts/audit";
 import type { LocalizedText, PackageSource } from "../../contracts/packages";
 import type { SuggestedTool, ToolsConfig } from "../../contracts/tool-policy";
+import { parseMcpCatalog, type McpCatalogEntry } from "./mcp-catalog";
 import { parseAssistant } from "./assistants";
 import type { SandboxConfig } from "./sandbox";
 import { parseAgencySettings, type AgencySettings } from "./managed-settings";
@@ -64,6 +65,8 @@ export interface ManagedConfigBundle {
   readonly assistants?: readonly AssistantDefinition[];
   /** Outils validés et proposés par l'agence (issue #33, décision D13). */
   readonly tools?: ToolsConfig;
+  /** Catalogue de serveurs MCP de l'agence (issue #34). */
+  readonly mcpServers?: readonly McpCatalogEntry[];
   /** Fournisseurs d'identité OIDC (issue #16) : sans eux, pas d'écran de connexion. */
   readonly auth?: {
     readonly providers: readonly OidcProviderConfig[];
@@ -427,9 +430,11 @@ export function parseManagedConfig(raw: unknown): ManagedConfigBundle {
   const assistants =
     raw.assistants === undefined ? undefined : parseAgencyAssistants(raw.assistants);
   const tools = raw.tools === undefined ? undefined : parseTools(raw.tools);
+  const mcpServers = raw.mcpServers === undefined ? undefined : parseMcpCatalog(raw.mcpServers);
   return {
     ...bundle,
     ...(tools ? { tools } : {}),
+    ...(mcpServers ? { mcpServers } : {}),
     ...(assistants ? { assistants } : {}),
     ...(updates ? { updates } : {}),
     ...(approvals ? { approvals } : {}),
